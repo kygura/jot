@@ -60,7 +60,7 @@ Anything in the person's column that hasn't been entered stays blank and the too
 ## What's mapped and what isn't
 
 - **Mapped (research):** waves 2016 to 2026 for writing, music, markets, athletics, AI, crypto and the conventional path. 69 bets with cost, what was knowable, base rate and low/typical/high outcomes. A first pass at each bet's process (hours, years, money, body, ties, reversibility, what it leaves, what the good outcome buys), mostly medium to low confidence.
-- **Not mapped:** everything on the person's side, and how each bet depends on each factor (which gates it has, which prices move it). Place is a list of factors, not data.
+- **Not mapped:** everything on the person's side, and how each bet depends on each factor (how strongly each factor moves its openness, cost and odds). Place is a list of factors, not data.
 
 ## Questions for you
 
