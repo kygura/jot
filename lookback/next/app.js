@@ -93,7 +93,7 @@ function laneWave(id) {
 function tideWave(id) { const s = SH.find(x => x.id === id); return t => interp(s && s.points, t); }
 
 // ---------------------------------------------------------------- layout (world units)
-const Y0 = 2016, Y1 = 2028.3, XS = 118, X0 = 60, ROW = 5.5, ROWE = 26;
+const Y0 = 2016, Y1 = 2028.3, XS = 118, X0 = 60, ROW = 5.5, ROWE = 32;
 const tx = y => X0 + (y - Y0) * XS;
 const WW = tx(Y1) + 24;
 const LAYOUT = { lanes: {}, tides: {}, H: 0, bandTop: 0 };
@@ -456,7 +456,7 @@ function buildCanvas() {
   // branches, in time order (tab order)
   const order = BETS.slice().sort((p, q) => p.a - q.a || p.z - q.z || p.y - q.y);
   ORDER = order.map(b => b.id); KEYORDER = order.filter(b => keys.has(b.id)).map(b => b.id);
-  const bg = sv('g');
+  const bg = sv('g'), labLayer = sv('g', { class: 'labs' });
   order.forEach(b => {
     const r = rec(b.id);
     const open = r ? r.open : 0.5, worth = r ? r.worth : 0.45, cost = r ? r.cost : 0.2;
@@ -466,23 +466,28 @@ function buildCanvas() {
     const dash = cost >= 0.7 ? '7 3' : cost >= 0.45 ? '14 2.5' : null;
     const label = b.title;
     const key = keys.has(b.id), tt = clamp(open * worth / 0.5, 0, 1);
-    const op = !r ? 0.35 : key ? 0.5 + 0.5 * tt : 0.12 + 0.2 * tt, sw = !r ? 1.6 : key ? 1 + open * 2.6 : 0.7 + open * 1.1;
+    const op = !r ? 0.3 : key ? 0.55 + 0.45 * tt : 0.07 + 0.1 * tt, sw = !r ? 1.4 : key ? 1.2 + open * 2.4 : 0.6 + open * 0.5;
     const g = sv('g', { class: 'br' + (omit.has(b.id) ? ' omit' : '') + (key ? ' key' : ''), tabindex: 0, role: 'button', 'data-id': b.id,
       'aria-label': b.title + ', open ' + windowText(b) + (r ? ', ' + WORDS.open(r.open) + ' for you' : '') });
     if (omit.has(b.id)) g.append(sv('path', { class: 'halo', d, 'stroke-width': sw + 6 }));
     g.append(sv('title', null, b.title));
-    g.append(sv('path', { class: 'ln', d, 'stroke-width': sw.toFixed(2), opacity: op.toFixed(2), 'stroke-dasharray': dash }));
+    g.append(sv('path', { class: 'ln', d, 'stroke-width': sw.toFixed(2), opacity: op.toFixed(2), 'stroke-dasharray': key || !r ? dash : null }));
     if (b.z > NOW + 0.02) g.append(sv('line', { class: 'fut', x1: x1, x2: tx(Math.min(b.z, Y1 - 0.2)), y1: b.y, y2: b.y }));
     g.append(sv('path', { class: 'hit', d }));
-    const lab = sv('text', { class: 'lab', x: 0, y: -4 }, b.title);
+    const lab = sv('text', { class: 'lab', x: 0, y: -7 }, b.title);
     lab._b = b; lab._full = label; lab._w = Math.max(x1, b.x0 + 34) - (b.x0 + 30); lab._key = key;
     lab._pri = (omit.has(b.id) ? 3 : key ? 2 : 1) + (r ? r.worth : 0); b._x1 = Math.max(x1, b.x0 + 34);
     labs.push(lab);
-    g.append(gl(b.x0 + 30, b.y, lab));
+    if (key) lab.classList.add('key');
+    lab.dataset.id = b.id;
+    const lg = gl(b.x0 + 30, b.y, lab); lg.dataset.id = b.id; labLayer.append(lg);
+    const hov = on => lab.classList.toggle('hov', on || selId === b.id);
+    g.addEventListener('mouseenter', () => hov(true)); g.addEventListener('mouseleave', () => hov(false));
+    g.addEventListener('blur', () => hov(false));
     const wb = walkedBranch(b.id);
     g.append(gl(b.x0, b.ruleY, sv('circle', { r: wb ? 4 : 3, fill: FCOL(b.home), stroke: wb ? 'var(--ink)' : 'var(--bg)', 'stroke-width': wb ? 1.4 : 1 }), 'sdot'));
     g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openPeek('path', b.id); } });
-    g.addEventListener('focus', () => ensureVisible(b));
+    g.addEventListener('focus', () => { ensureVisible(b); hov(true); });
     if (b.id === selId) g.classList.add('sel');
     bg.append(g);
   });
@@ -531,6 +536,7 @@ function buildCanvas() {
     });
     world.append(eg);
   }
+  world.append(labLayer);
   cv.append(world);
   buildChrome();
   lastS = -1;
@@ -577,35 +583,40 @@ function applyView(force) {
     lastS = vt.s;
     const inv = 1 / vt.s;
     glyphs.forEach(g => g.setAttribute('transform', 'translate(' + g._x + ' ' + g._y + ') scale(' + inv.toFixed(4) + ')'));
-    labs.forEach(l => { const px = l._w * vt.s - 6, n = Math.max(0, Math.floor(px / 5.7)); l.textContent = l._full.length <= n ? l._full : n > 3 ? l._full.slice(0, n - 1) + '…' : ''; });
+    labs.forEach(l => { const px = l._w * vt.s - 6, n = Math.max(0, Math.floor(px / 6.6)); l.textContent = l._full.length <= n ? l._full : n >= 12 ? l._full.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : ''; });
     cv.classList.toggle('show-labels', vt.s >= 1.15);
     cv.classList.toggle('show-om', vt.s >= 0.2);
   }
-  declutter();
   const R = $('#ruler').children;
   for (let i = 0; i < R.length; i++) R[i].style.left = (vt.x + tx(+R[i].dataset.t) * vt.s).toFixed(1) + 'px';
   const Ls = $('#labels').children;
   for (let i = 0; i < Ls.length; i++) { const y = vt.y + (+Ls[i].dataset.y) * vt.s - 21; Ls[i].style.top = y + 'px'; Ls[i].style.display = y < 26 ? 'none' : ''; }
+  declutter();
 }
 const MCTX = document.createElement('canvas').getContext('2d'), TW = new Map();
 function textW(t) {
-  if (!TW.has(t)) { MCTX.font = '400 11px ' + getComputedStyle(document.body).fontFamily; TW.set(t, MCTX.measureText(t).width); }
+  if (!TW.has(t)) { MCTX.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; TW.set(t, MCTX.measureText(t).width); }
   return TW.get(t);
 }
 // hide labels that would overlap on screen, keeping omissions and the highest-worth paths
 function declutter() {
   const all = vt.s >= 1.15, om = vt.s >= 0.2, z = size();
-  const placed = [];
+  const placed = [], cr = cvwrap.getBoundingClientRect();
+  const tags = [...document.querySelectorAll('#labels span')].filter(t => t.style.display !== 'none').map(t => { const r = t.getBoundingClientRect(); return { x: r.left - cr.left - 4, y: r.top - cr.top - 2, w: r.width + 8, h: r.height + 4 }; });
+  const hit = (x, y, w, hh, list) => list.some(o => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + hh);
   labs.slice().sort((p, q) => q._pri - p._pri).forEach(l => {
     const b = l._b, shown = all || (om && l._key);
     let clash = false;
     if (shown && l.textContent) {
       const x0s = vt.x + (b.x0 + 30) * vt.s, sh = clamp(8 - x0s, 0, Math.max(0, l._w * vt.s - 60));
       l.setAttribute('x', sh.toFixed(1));
-      const x = x0s + sh, y = vt.y + b.y * vt.s - 17, w = textW(l.textContent) + 8, hh = 17;
+      const x = x0s + sh, y = vt.y + b.y * vt.s - 22, w = textW(l.textContent) + 10, hh = 19;
       if (x + w > -200 && x < z.w + 200 && y + hh > -50 && y < z.h + 50) {
-        clash = placed.some(o => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + hh);
-        if (!clash) placed.push({ x, y, w, h: hh });
+        let xx = x;
+        const tg = tags.find(o => xx < o.x + o.w && o.x < xx + w && y < o.y + o.h && o.y < y + hh);
+        if (tg) { const nx = tg.x + tg.w + 4, extra = nx - xx; if (sh + extra <= Math.max(0, l._w * vt.s - 40)) { xx = nx; l.setAttribute('x', (sh + extra).toFixed(1)); } }
+        clash = hit(xx, y, w, hh, tags) || hit(xx, y, w, hh, placed);
+        if (!clash) placed.push({ x: xx, y, w, h: hh });
       }
     }
     l.classList.toggle('clash', clash);
@@ -637,6 +648,8 @@ function zoomAt(f, px, py) {
   const mid = () => { const a = [...ptrs.values()], r = cvwrap.getBoundingClientRect(); return { x: (a[0].x + a[1].x) / 2 - r.left, y: (a[0].y + a[1].y) / 2 - r.top }; };
   cv.addEventListener('click', e => {
     if (justDragged || (e.target.closest && e.target.closest('.en.link'))) return;
+    const hitL = e.target.closest && e.target.closest('.lab');
+    if (hitL && hitL.dataset.id) { openPeek('path', hitL.dataset.id); return; }
     const hitG = e.target.closest && e.target.closest('.br');
     if (hitG && (hitG.classList.contains('key') || lastPtr === 'mouse' || vt.s >= 1.15)) { openPeek('path', hitG.dataset.id); return; }
     const r = cvwrap.getBoundingClientRect();
@@ -835,6 +848,7 @@ function openPeek(kind, id, keep) {
   $('#howBtn').setAttribute('aria-pressed', String(kind === 'how'));
   selId = kind === 'path' ? id : null;
   cv.querySelectorAll('.br').forEach(g => g.classList.toggle('sel', g.dataset.id === selId));
+  labs.forEach(l => l.classList.toggle('hov', l.dataset.id === selId));
   const nav = $('#peeknav'); nav.hidden = kind !== 'path';
   if (kind === 'path') {
     if (!navList || !navList.includes(id)) navList = KEYORDER.includes(id) ? KEYORDER : ORDER;
@@ -856,6 +870,7 @@ function closePeek() {
   if (was && was.x0 != null) { const z = size(); vt.x = z.w / 2 - (was.x0 + 60) * vt.s; vt.y = z.h / 2 - was.y * vt.s; userMoved = true; applyView(); }
   $('#howBtn').setAttribute('aria-pressed', 'false');
   cv.querySelectorAll('.br.sel').forEach(g => g.classList.remove('sel'));
+  labs.forEach(l => l.classList.remove('hov'));
   if (lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
 $('#peekClose').addEventListener('click', closePeek);

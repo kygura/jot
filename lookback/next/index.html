@@ -92,7 +92,7 @@ svg{display:block}
 #ruler span{position:absolute;top:3px;font-size:11px;color:var(--dim);transform:translateX(-50%);white-space:nowrap}
 #ruler span.now{color:var(--ink);font-weight:500}
 #labels{position:absolute;left:0;top:0;bottom:0;pointer-events:none;overflow:hidden;width:100%}
-#labels span{position:absolute;left:8px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);background:color-mix(in srgb,var(--bg) 88%,transparent);padding:0 6px;border-radius:4px;line-height:18px}
+#labels span{position:absolute;left:8px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);background:var(--bg);padding:1px 8px 1px 6px;border-radius:5px;line-height:18px;box-shadow:0 0 0 1px var(--faint)}
 #labels span i{width:7px;height:7px;border-radius:50%;background:var(--c);display:block}
 #labels span.tide{text-transform:none;letter-spacing:0;font-weight:400}
 #note{position:absolute;left:12px;bottom:36px;right:68px;max-width:520px;display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--dim);background:color-mix(in srgb,var(--bg) 92%,transparent);padding:0 0 0 8px;border-radius:6px;border:1px solid var(--faint)}
@@ -105,11 +105,11 @@ svg{display:block}
 #legend svg{width:14px;height:10px;overflow:visible}
 
 /* canvas svg parts */
-.grid{stroke:var(--faint);stroke-width:1;vector-effect:non-scaling-stroke}
+.grid{opacity:.6;stroke:var(--faint);stroke-width:1;vector-effect:non-scaling-stroke}
 .nowline{stroke:var(--dim);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.7}
 .ahead{fill:var(--hover);opacity:.6}
-.rib{fill:var(--ink);opacity:.5}
-.rib.tide{opacity:.4}
+.rib{fill:var(--ink);opacity:.28}
+.rib.tide{opacity:.3}
 .br{cursor:pointer;outline:0}
 .br .ln{fill:none;stroke:var(--ink);vector-effect:non-scaling-stroke;stroke-linecap:butt;stroke-linejoin:round}
 .br .fut{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:1 4;vector-effect:non-scaling-stroke;opacity:.4}
@@ -118,20 +118,16 @@ svg{display:block}
 .br:hover .ln,.br:focus-visible .ln,.br.sel .ln{opacity:1!important;stroke-width:2px}
 .br:focus-visible .hit{stroke:var(--accent);stroke-width:3;opacity:.7}
 .br.sel .hit{stroke:var(--accent);stroke-width:2;opacity:.45}
-.br .lab{display:none;font:400 11px var(--font);fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
-.show-om .br.key .lab{display:block}
-.switch{stroke:var(--ink);stroke-width:1;opacity:.3;vector-effect:non-scaling-stroke}
-.show-labels .br .lab{display:block}
-.br:hover .lab,.br.sel .lab,.br:focus-visible .lab{display:block}
-#cv .br .lab.clash{display:none}
-.br .lab{pointer-events:auto;cursor:pointer}
-@media (pointer:coarse){#cv:not(.show-labels) .br:not(.key) .hit{pointer-events:none}}
-#cv .br:hover .lab.clash,#cv .br.sel .lab.clash,#cv .br:focus-visible .lab.clash{display:block}
+.lab{display:none;font:500 12.5px/1 var(--font);letter-spacing:-.005em;fill:var(--ink);cursor:pointer;paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+.lab:not(.key){font-weight:400;fill:var(--dim)}
+.show-om .lab.key,.show-labels .lab,.lab.hov{display:block}
+#cv .lab.clash{display:none}
+#cv .lab.clash.hov{display:block}
 #peeknav{display:flex;align-items:center;gap:2px;margin-right:auto}
 #peeknav[hidden]{display:none}
 #peekCount{font-size:12px;color:var(--dim);min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
 #peeknav button:disabled{opacity:.3;cursor:default}
-.connector{stroke:var(--dim);stroke-width:1;stroke-dasharray:1 3;vector-effect:non-scaling-stroke;opacity:.6}
+.connector{stroke:var(--dim);stroke-width:1;stroke-dasharray:1 3;vector-effect:non-scaling-stroke;opacity:.3}
 .walk{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .walkghost{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:1 5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.5}
 .en{cursor:default}
