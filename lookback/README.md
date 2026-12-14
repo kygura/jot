@@ -12,6 +12,10 @@ You rate the first two from 0 to 3. The third comes from the wave data. When a y
 
 **Shared waves** (AI, crypto) run behind every lane, because they moved the ground whatever you were chasing. For each one you log when you first noticed it and how far you went.
 
+**The fan.** From any year, every bet that was open fans out to when it closed. The path you actually walked (your main field each year) is one orange line through it: what entropy did, drawn.
+
+**Temperament.** Read from your own record, not a questionnaire: staying power, how often your main field switched, breadth, how often waves pulled you in, follow-through on bets, and how deep you went when you noticed something. The same bet carries different odds for a drifter and for someone who digs in.
+
 **Where paths intersect.** For each pair of fields (shared waves included) Lookback marks the years when both had a wave rising or at its top, names the waves on each side, and lists the researched crossing bets that join them, such as a markets newsletter or music for fitness content. A grid shows every pair across 2016 to now. A pair with no named bet may still be an opening nobody has named.
 
 **Not done.** Omissions leave no trace, so Lookback lists them: bets on waves you had noticed, and bets in fields you were already working in, that you didn't take. Each shows roughly what it paid, typical and high.

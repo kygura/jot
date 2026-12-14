@@ -438,6 +438,101 @@ function keptAt(id, y) {
   return n;
 }
 
+
+// ---------- temperament ----------
+// Read from the record itself: how long you stayed, how often you switched, what pulled you in.
+function mainField(y) {
+  let best = null, bv = 0;
+  domains().forEach(d => { const v = rating(d.id, y).input ?? 0; if (v > bv) { bv = v; best = d.id; } });
+  return bv >= 1 ? best : null;
+}
+function temperament() {
+  const ds = domains(), rated = YEARS.filter(y => y <= NOW && ds.some(d => rating(d.id, y).input != null));
+  if (rated.length < 2) return null;
+  // runs of real input per field
+  const runs = [];
+  ds.forEach(d => { let n = 0; YEARS.forEach(y => { if ((rating(d.id, y).input ?? 0) >= 2) n++; else { if (n) runs.push(n); n = 0; } }); if (n) runs.push(n); });
+  const stay = runs.length ? runs.reduce((a, b) => a + b, 0) / runs.length : 0;
+  // switches of main field
+  const mains = rated.map(mainField).filter(Boolean);
+  let sw = 0; for (let i = 1; i < mains.length; i++) if (mains[i] !== mains[i - 1]) sw++;
+  const switchEvery = sw ? mains.length / sw : null;
+  // breadth
+  const breadth = rated.reduce((a, y) => a + ds.filter(d => (rating(d.id, y).input ?? 0) >= 1).length, 0) / rated.length;
+  // what pulled you in: starts of a run while the field's wave was rising or at the top
+  let starts = 0, chase = 0;
+  ds.forEach(d => YEARS.forEach(y => {
+    const on = (rating(d.id, y).input ?? 0) >= 2, before = (rating(d.id, y - 1).input ?? 0) >= 2;
+    if (on && !before) { starts++; const bt = bestTiming(d, y); if (bt && (bt.t[0] === 'on' || bt.t[0] === 'early')) chase++; }
+  }));
+  // follow-through on bets you marked, and depth on waves you noticed
+  const marks = Object.values(S.took).filter(Boolean);
+  const took = marks.length ? marks.filter(v => v !== 'no').length / marks.length : null;
+  const notes = Object.values(S.notice).filter(n => n && n.t != null);
+  const depth = notes.length ? notes.reduce((a, n) => a + (n.depth ?? 0), 0) / notes.length : null;
+  return { stay, switchEvery, breadth, starts, chase, took, depth, years: rated.length };
+}
+function renderTemper() {
+  const T = temperament();
+  if (!T) { $('tlist').innerHTML = '<p class="mute">Rate a few years in two or more fields and this fills in.</p>'; $('tread').textContent = ''; return; }
+  const rows = [
+    ['Staying power', Math.min(T.stay / 4, 1), `${T.stay.toFixed(1)} years per stretch of real input`],
+    ['Switching', T.switchEvery ? Math.min(2 / T.switchEvery, 1) : 0, T.switchEvery ? `main field changes about every ${T.switchEvery.toFixed(1)} years` : 'one main field throughout'],
+    ['Breadth', Math.min(T.breadth / 3, 1), `${T.breadth.toFixed(1)} fields active in a typical year`],
+    ['Pulled by waves', T.starts ? T.chase / T.starts : 0, T.starts ? `${T.chase} of ${T.starts} starts came while the field was rising` : 'no starts yet'],
+    ['Follow-through', T.took ?? 0, T.took == null ? 'mark bets as taken or not to see this' : `took ${Math.round(T.took * 100)}% of the bets you marked`],
+    ['Depth when noticing', T.depth == null ? 0 : T.depth / 3, T.depth == null ? 'log when you noticed the shared waves' : `on average you ${DEPTH[Math.round(T.depth)].toLowerCase()}`]
+  ];
+  $('tlist').innerHTML = rows.map(([k, v, txt]) => `<div class="trow"><b>${k}</b><span class="meter"><i style="width:${Math.round(v * 100)}%"></i></span><span class="small">${esc(txt)}</span></div>`).join('');
+  const drifter = T.switchEvery && T.switchEvery < 2.5 && T.breadth >= 1.5;
+  $('tread').textContent = (drifter ? 'Drifter: several fields at once, main focus moving every couple of years. ' : T.stay >= 3 ? 'Digger: long stretches in one field. ' : 'Mixed: some stretches, some switching. ')
+    + 'This changes the odds of the same bet: a bet that needs years of compounding suits staying power, a bet that rewards being early at intersections suits breadth.';
+}
+
+// ---------- entropy fan ----------
+// From the selected year, every path that was open fans out; the one you walked is a single line through it.
+function renderFan() {
+  const svg = $('fan'), y0 = selYear, W = svg.clientWidth || 800;
+  const bets = allBets().filter(b => isOpen(b, y0));
+  const order = [...SHARED.map(w => SH + ':' + w.id), ...domains().map(d => d.id), 'cross'];
+  const name = id => id === 'cross' ? 'Crossings' : isSh(id) ? shw(shId(id)).name : dom(id).name;
+  const groups = order.map(id => ({ id, bets: bets.filter(b => b.src === id) })).filter(g => g.bets.length || dom(g.id));
+  const H = Math.max(260, groups.reduce((a, g) => a + Math.max(g.bets.length, 1) * 9 + 18, 0) + 30);
+  const LW = Math.min(110, W * 0.22), x0 = LW + 10, x1 = W - 10;
+  const x = t => x0 + (Math.min(Math.max(t, y0), T1) - y0) / Math.max(T1 - y0, 0.5) * (x1 - x0);
+  const oy = H / 2;
+  let yy = 20, g = '';
+  const laneY = {};
+  groups.forEach(G => {
+    const h = Math.max(G.bets.length, 1) * 9;
+    laneY[G.id] = yy + h / 2;
+    g += `<text x="${LW}" y="${yy + h / 2 + 4}" text-anchor="end" fill="var(--mute)">${esc(name(G.id))}</text>`;
+    g += `<line x1="${x0}" x2="${x1}" y1="${yy + h + 9}" y2="${yy + h + 9}" stroke="var(--line)"/>`;
+    G.bets.forEach((b, i) => {
+      const by = yy + i * 9 + 4, end = x(b.open[1]), mid = x(Math.min(y0 + 0.6, T1));
+      const t = S.took[b.id], took = t === 'yes' || t === 'part';
+      const col = took ? 'var(--acc)' : 'var(--w1)';
+      g += `<path d="M${x(y0)} ${oy} C${mid} ${oy} ${mid} ${by} ${Math.min(mid + 20, end)} ${by} L${end} ${by}" fill="none" stroke="${col}" stroke-width="${took ? 2.5 : 1.2}" opacity="${took ? 1 : .45}"><title>${esc(b.title + ' (' + fmtT(b.open[0]) + ' to ' + (b.open[1] >= T1 ? 'now' : fmtT(b.open[1])) + ')')}</title></path>`;
+      if (b.open[1] < T1) g += `<circle cx="${end}" cy="${by}" r="2" fill="${col}" opacity=".6"/>`;
+    });
+    yy += h + 18;
+  });
+  // the walked path: your main field each year
+  const pts = [[x(y0), oy]];
+  for (let yr = y0; yr <= Math.min(NOW, T1 - 1); yr++) { const m = mainField(yr); if (m && laneY[m] != null) pts.push([x(yr + 0.5), laneY[m]]); }
+  if (pts.length > 1) {
+    g += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.slice(1).forEach(p => { g += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--acc)"/>`; });
+  }
+  g += `<circle cx="${x(y0)}" cy="${oy}" r="6" fill="var(--ink)"/>`;
+  [y0, Math.round((y0 + T1) / 2), T1].filter((v, i, a) => a.indexOf(v) === i).forEach(t => { g += `<text x="${Math.min(x(t), x1)}" y="${H - 4}" text-anchor="${t === T1 ? 'end' : 'middle'}" fill="var(--mute)">${t === T1 ? 'now' : t}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  svg.innerHTML = g;
+  const takenN = bets.filter(b => ['yes', 'part'].includes(S.took[b.id])).length;
+  $('fantitle').textContent = `From ${y0}: ${bets.length} paths were open`;
+  $('fansub').textContent = `Each thin line is a bet open in ${y0}, running until it closed. The orange line is the path you walked: your main field each year.${takenN ? ` ${takenN} of these you took.` : ''}`;
+}
+
 // ---------- editor ----------
 function renderEditor() {
   if (isSh(selDom)) return renderNoticeEditor(shw(shId(selDom)));
@@ -546,7 +641,7 @@ function render() {
   if (!isSh(selDom) && !dom(selDom)) selDom = (domains()[0] || {}).id;
   $('note').textContent = S.example ? 'Showing a made-up example person. Clear it below to start your own.' : '';
   $('birth').value = S.birthYear || '';
-  renderReadout(); renderAxis(); renderLanes(); renderInter(); renderOmissions(); renderBranches(); renderEditor(); renderProfile();
+  renderReadout(); renderAxis(); renderLanes(); renderFan(); renderTemper(); renderInter(); renderOmissions(); renderBranches(); renderEditor(); renderProfile();
 }
 function select(y, d) {
   if (y != null) selYear = y;
@@ -720,7 +815,7 @@ $('imp').addEventListener('click', () => importText($('io').value));
 $('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(importText); });
 
 document.addEventListener('toggle', e => { const el = e.target; if (el.classList && el.classList.contains('bet')) { const id = el.id.slice(4); el.open ? openSet.add(id) : openSet.delete(id); } }, true);
-const ro = new ResizeObserver(() => { drawAll(); });
+const ro = new ResizeObserver(() => { drawAll(); renderFan(); });
 render();
 ro.observe($('lanes'));
 initResearch();

@@ -127,6 +127,9 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .judge .seg button{min-height:36px;min-width:36px;padding:0 8px}
 [hidden]{display:none!important}
 @media(max-width:600px){.opay{grid-template-columns:minmax(0,1fr)}}
+.trow{display:grid;grid-template-columns:11em 160px minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trow .meter i{background:var(--ink)}
+@media(max-width:600px){.trow{grid-template-columns:minmax(0,1fr) 120px}.trow .small{grid-column:1/-1}}
 .took-yes,.took-part{border-color:var(--acc);color:var(--acc)}
 
 .linkish{min-height:0;border:0;background:none;padding:0;text-decoration:underline;text-align:left}
@@ -162,6 +165,19 @@ a{color:var(--w1)}
       <p id="legendline" class="small mute">Curves: outside waves, labelled where they peak. Dotted grey: shared waves (AI, crypto) behind every lane. Dots: your entries; in the shared lane, when you noticed the wave. Ticks: dated signals. Bars under each year: input (left) and place (right), 0–3. Click anywhere in a lane to open that year.</p>
     </section>
     <p id="note"></p>
+
+    <section id="fansec" class="card" style="margin-top:24px">
+      <h2 id="fantitle">The fan</h2>
+      <p id="fansub" class="mute"></p>
+      <svg id="fan" role="img" aria-label="Paths open from the selected year, and the path walked" style="width:100%;display:block"></svg>
+    </section>
+
+    <section class="card" style="margin-top:24px">
+      <h2>Temperament, read from the record</h2>
+      <p class="mute">Not a test you fill in: it comes from how you rated your years, which waves you noticed and which bets you took.</p>
+      <div id="tlist"></div>
+      <p id="tread" style="margin-top:10px"></p>
+    </section>
 
     <section id="inter" class="card" style="margin-top:24px">
       <h2 id="ititle">Where paths intersect</h2>
