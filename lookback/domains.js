@@ -842,6 +842,396 @@ window.LOOKBACK_SHARED = [
     "confidence": "low"
    }
   ]
+ },
+ {
+  "id": "conventional",
+  "name": "Conventional path",
+  "confidence": "low",
+  "note": "Intensity = how well the conventional degree -> entry-level job route was paying off for new US graduates, 1 = best year in the window (about early-to-mid 2019: recent-grad unemployment 3.6% in Mar 2019 and 3.9% in Dec 2019, about 41% underemployed, with a strong labor market). The curve is a hand-set composite judged from dated series, NOT a measured index. Anchors: NY Fed Labor Market for Recent College Graduates (ages 22-27 with a bachelor's or higher; Sep 2015 unemployment just below 5% and underemployment 44.1%; Mar 2019 3.6%; Mar 2025 5.8%, highest since 2021; Q4 2025 about 5.7% with underemployment 42.5%, highest since 2020; Mar 2026 5.6% vs about 4.2% for all adults; Q3 2026 5.2% and 42.5%), NACE hiring projections (Class of 2022 +26.6% to +31.6%; Class of 2023 fall +14.7% cut to +3.9% in spring; Class of 2025 fall +7.3% cut to +0.6%; Class of 2026 fall +1.6%, spring update +5.6%), Indeed Hiring Lab (entry-level postings peaked 2022, down 7.5% YoY in May 2026), Handshake (postings -15-16% and applications per posting +26-30%, Aug 2024-Aug 2025), BLS earnings by education (2025: bachelor's $1,578/week and 2.8% unemployment vs high school $966 and 4.3%), and student debt ($1.656T, NY Fed Q3 2026). The 2020 dip, the 2021-22 rebound and the 2016-18 ramp are inferred from memory of the NY Fed series and from NACE; the NY Fed interactive's numeric series could not be opened, so 2016-2024 points are low-to-medium confidence. Key sign that the premium story is not one-way: the degree still pays on average (BLS 2025 bachelor's weekly earnings are about 63% above high school; recent grads' 5.6% unemployment is still below the 7.2% for same-age non-grads in Mar 2026), but the old recent-grad advantage over the overall unemployment rate has been gone since about 2021 and the first-job squeeze is concentrated in entry-level and software roles. The two series that move the curve most are unemployment relative to all workers and entry-level postings; wage premium and debt move it less. US focus. EU: Eurostat reports 82.3% of people aged 20-34 who left education 1-3 years earlier (ISCED 3-8, so not only graduates) were employed in 2024, from 69.6% in Italy to 91.6% in the Netherlands; a 2025 figure of 83.0% appears only in secondary reporting. OECD Education at a Glance 2025: tertiary workers earn about 54% more than upper-secondary on average (Chile 112%). Latin America: ILO reports youth (15-24) unemployment nearly three times the adult rate and 56% of young workers informal; no graduate-specific series was found, so there is no like-for-like LatAm graduate comparison here. 2026 values (all Q1-Q3 2026 NY Fed numbers, the 4.2% overall rate, NACE Apr 2026, Indeed Jul 2026) come from news reports and aggregator pages for the NY Fed items and are not checked against the NY Fed interactive itself. Not advice.",
+  "sources": [
+   "https://www.newyorkfed.org/research/college-labor-market",
+   "https://www.newyorkfed.org/newsevents/news/research/2016/an160129",
+   "https://news.bloomberglaw.com/new-york-brief/unemployment-for-recent-college-grads-remains-high-ny-fed-says",
+   "https://www.fingerlakes1.com/2026/11/10/college-graduate-unemployment-eases-but-many-still-work-in-jobs-that-dont-require-degrees/",
+   "https://incontext.indiana.edu/2025/sept-oct/article1.asp",
+   "https://www.yahoo.com/news/recent-college-grads-face-toughest-203938026.html",
+   "https://naceweb.org/about-us/press/2026/outlook-brightens-for-college-class-of-2026-entry-level-hiring",
+   "https://naceweb.org/research/reports/job-outlook/2026/",
+   "https://hiringlab.indeed.com/2026/07/23/the-labor-market-is-tilting-toward-seniority/",
+   "http://hiringlab.indeed.com/2026/04/23/new-grads-looking-for-work-the-struggle-is-real/",
+   "https://www.bls.gov/emp/tables/unemployment-earnings-education.htm",
+   "https://www.newyorkfed.org/newsevents/news/research/2026/20261110",
+   "https://www.stlouisfed.org/on-the-economy/2026/aug/how-does-college-premium-change-over-career",
+   "https://www.burningglassinstitute.org/s/Talent-Disrupted-03052024.pdf",
+   "https://digitaleconomy.stanford.edu/news/canariesaug26/",
+   "https://ec.europa.eu/eurostat/web/products-eurostat-news/w/ddn-20240821-1",
+   "https://www.oecd.org/en/about/news/press-releases/2025/09/educational-attainment-at-an-all-time-high-but-barriers-to-access-and-low-completion-rates-must-be-addressed-says-oecd.html",
+   "https://www.ilo.org/resource/news/employment-holds-steady-latin-america-and-caribbean-informality-and"
+  ],
+  "points": [
+   [
+    2016.0,
+    0.6
+   ],
+   [
+    2016.6,
+    0.64
+   ],
+   [
+    2017.5,
+    0.7
+   ],
+   [
+    2018.5,
+    0.8
+   ],
+   [
+    2019.2,
+    1.0
+   ],
+   [
+    2019.9,
+    0.97
+   ],
+   [
+    2020.3,
+    0.4
+   ],
+   [
+    2020.8,
+    0.42
+   ],
+   [
+    2021.4,
+    0.68
+   ],
+   [
+    2022.0,
+    0.88
+   ],
+   [
+    2022.5,
+    0.9
+   ],
+   [
+    2023.0,
+    0.82
+   ],
+   [
+    2023.6,
+    0.7
+   ],
+   [
+    2024.2,
+    0.58
+   ],
+   [
+    2024.8,
+    0.5
+   ],
+   [
+    2025.2,
+    0.4
+   ],
+   [
+    2025.6,
+    0.34
+   ],
+   [
+    2025.95,
+    0.27
+   ],
+   [
+    2026.2,
+    0.26
+   ],
+   [
+    2026.5,
+    0.3
+   ],
+   [
+    2026.8,
+    0.33
+   ],
+   [
+    2026.9,
+    0.33
+   ]
+  ],
+  "signals": [
+   {
+    "t": 2016.08,
+    "text": "Jan 29 2016: NY Fed launches its College Labor Market page. Recent-grad unemployment just below 5% (Sep 2015, down from 7.1% in Mar 2011), underemployment 44.1%, median recent-grad wage $43,000 vs $25,000 for same-age high-school-only workers; business management, fine arts and criminal justice over 60% underemployed, nursing and engineering under 20%."
+   },
+   {
+    "t": 2019.2,
+    "text": "Mar 2019: recent-grad unemployment 3.6% (NY Fed, reported May 2026). Dec 2019: 3.9% for ages 22-27 with a bachelor's vs 3.6% for all workers 16-65, underemployment about 41% (NY Fed page snapshots)."
+   },
+   {
+    "t": 2020.7,
+    "text": "Fall 2020: Council of Graduate Schools reports graduate applications +7.3% and first-time graduate enrollment +1.8% (domestic first-time +12.9%, international -37.4%); staying in school was a common response to the COVID labor market."
+   },
+   {
+    "t": 2022.0,
+    "text": "Class of 2022: NACE employers project +26.6% to +31.6% more new-graduate hires than 2021 (sources differ on the figure); Indeed entry-level postings peak in 2022 and trend down afterward."
+   },
+   {
+    "t": 2023.6,
+    "text": "2023: NACE Class of 2023 fall projection +14.7% is cut to +3.9% in the spring update; late 2022 onward, a bootcamp industry source says the sector 'began to crash' (IT Brew, Oct 2024)."
+   },
+   {
+    "t": 2024.15,
+    "text": "Feb 2024: Strada and Burning Glass Institute 'Talent Disrupted' finds 52% of bachelor's graduates underemployed one year after graduating and 45% still underemployed ten years later; major and internships explain most of the differences."
+   },
+   {
+    "t": 2025.05,
+    "text": "Jan 20 2025: US federal civilian hiring freeze (an Oct 15 2025 order largely kept it, with agency hiring committees); Jan 2025-Jan 2026 about 386,826 federal workers left and about 122,000 joined, 55% fewer hires than 2024 (Pew analysis cited by Fortune)."
+   },
+   {
+    "t": 2025.22,
+    "text": "Mar-May 2025: NY Fed recent-grad unemployment 5.8% in March, highest since 2021, and above the overall rate of about 4%; NACE Class of 2025 projection falls from +7.3% (fall 2024) to +0.6% (spring)."
+   },
+   {
+    "t": 2025.65,
+    "text": "Aug 2025: Handshake postings -15-16% YoY and applications per posting +26-30%; Stanford 'Canaries in the Coal Mine' finds a 16% relative employment decline for ages 22-25 in the most AI-exposed jobs (Aug 2026 revision: about 19%, ADP data through Jun 2026)."
+   },
+   {
+    "t": 2025.95,
+    "text": "Q4 2025: NY Fed recent-grad unemployment about 5.7% and underemployment 42.5%, the highest since 2020; the recent-grad rate has run above the overall rate since about 2021."
+   },
+   {
+    "t": 2026.35,
+    "text": "Apr-May 2026: NACE spring update lifts the Class of 2026 hiring projection to +5.6% (from +1.6% in fall 2025); NY Fed Mar 2026 recent-grad unemployment 5.6% vs 3.6% in Mar 2019; Indeed says entry-level postings are -7.5% YoY (May 2026) and the share of software-development postings that are entry-level is about 4.5% (Q1 2026)."
+   },
+   {
+    "t": 2026.85,
+    "text": "Nov 2026: NY Fed Q3 2026 recent-grad unemployment falls to 5.2%, lowest in over a year, while underemployment ticks up to 42.5%; student loan balances are $1.656T (NY Fed, Nov 10 2026)."
+   }
+  ],
+  "bets": [
+   {
+    "id": "conv-bachelors-2016-2020",
+    "title": "Enroll in a four-year bachelor's degree (2016-2020 entry)",
+    "open": [
+     2016.0,
+     2020.7
+    ],
+    "who": "Recent high school graduates (or later starters) able to enroll full-time and finish; outcomes depend heavily on major, internships and finishing.",
+    "cost": "Four to six years of tuition and forgone earnings; at graduation borrowers in the Class of 2024 averaged about $29,890 in debt (U.S. News survey via a secondary source; roughly $29,000-$30,000 across College Board, LendingTree and others; 2016-20 cohort figures not checked). Total US student debt is $1.656T (NY Fed, Q3 2026).",
+    "evidenceThen": "2016: NY Fed showed recent-grad unemployment just under 5%, median wage $43,000 vs $25,000 without a degree, underemployment 44.1%. Pre-pandemic NY Fed Dec 2019: recent-grad unemployment 3.9% vs 3.6% for all workers. Graduates of this cohort hit the COVID shock (2020) or the 2022-23 hiring boom depending on graduation year.",
+    "baseRate": "Six-year completion for the fall 2019 cohort was 61.1% (National Student Clearinghouse, Dec 2025), so roughly 39% had not finished within six years (9.0% were still enrolled); the fall 2017 cohort eight-year rate was 64.8%. Strada/Burning Glass: 52% of graduates underemployed one year out, 45% ten years out.",
+    "outcomes": {
+     "low": "No degree after six years (about 39%, some still enrolled) with debt and no credential; or a degree plus first job outside degree level that persists (45% underemployed at year ten).",
+     "typical": "Degree in a mid-demand major; roughly 40-44% of recent grads in jobs that do not typically need a degree (NY Fed 41-44% over the window); long-run weekly earnings in 2025 of $1,578 vs $966 for high school only and 2.8% vs 4.3% unemployment (BLS).",
+     "high": "Engineering, nursing or similar: underemployment under 20% (NY Fed) and early-career pay well above the $43,000 median of 2015."
+    },
+    "sources": [
+     "https://www.newyorkfed.org/newsevents/news/research/2016/an160129",
+     "https://www.studentclearinghouse.org/news/college-completion-rates-hold-steady-at-recent-highs/",
+     "https://www.highereddive.com/news/college-completion-rate-holds-steady-above-61/806963/",
+     "https://www.burningglassinstitute.org/s/Talent-Disrupted-03052024.pdf",
+     "https://www.bls.gov/emp/tables/unemployment-earnings-education.htm",
+     "https://wtop.com/news/2026/06/how-much-student-loan-debt-does-the-average-college-graduate-have/",
+     "https://www.newyorkfed.org/newsevents/news/research/2026/20261110"
+    ],
+    "confidence": "medium"
+   },
+   {
+    "id": "conv-bachelors-business-humanities",
+    "title": "Pick business or humanities as the bachelor's major",
+    "open": [
+     2016.0,
+     2027
+    ],
+    "who": "Students who want a broad degree without a licensed or technical track; later outcomes depend on internships, network and graduate study.",
+    "cost": "Same tuition as other majors but lower early-career pay and a higher chance of working below degree level; many humanities graduates add graduate school (NY Fed: 50.2% of history bachelor's holders also hold a graduate degree, Feb 2022 data).",
+    "evidenceThen": "NY Fed Jan 2016: underemployment over 60% for business management, fine arts and criminal justice (nursing and engineering under 20%); anthropology and geography unemployment nearly 9%. In 2024 data (released Feb 2026) anthropology had the highest recent-grad unemployment among 73 majors at 7.9%; criminal justice and performing arts had underemployment near two-thirds; education majors had very low unemployment (special education 0.7%, elementary 1.2%).",
+    "baseRate": "All recent grads: unemployment 5.6% and underemployment about 42% (2024 data, NY Fed). Strada/Burning Glass found major and internships explained more of the underemployment differences than any other factor. A figure for business or humanities specifically in 2026 could not be extracted from the NY Fed table.",
+    "outcomes": {
+     "low": "Anthropology-type unemployment near 8-9% and a first job outside degree level that sticks (45% still underemployed at year ten across all majors).",
+     "typical": "Underemployed in the first job at above-average rates (over 60% for business management in the 2016 NY Fed data), then moving into college-level work or graduate school.",
+     "high": "Finance, accounting or sales track with internships, entering at or above the overall median recent-grad wage ($43,000 in 2015, current figure not verified)."
+    },
+    "sources": [
+     "https://www.newyorkfed.org/newsevents/news/research/2016/an160129",
+     "https://e.vnexpress.net/news/tech/tech-news/us-s-computer-science-grads-face-5th-highest-unemployment-rate-5048578.html",
+     "http://hiringlab.indeed.com/2026/04/23/new-grads-looking-for-work-the-struggle-is-real/",
+     "https://www.newyorkfed.org/research/college-labor-market",
+     "https://www.burningglassinstitute.org/s/Talent-Disrupted-03052024.pdf"
+    ],
+    "confidence": "low"
+   },
+   {
+    "id": "conv-cs-degree",
+    "title": "Computer science degree (boom, then the 2023-26 entry-level squeeze)",
+    "open": [
+     2016.0,
+     2027
+    ],
+    "who": "Students with quantitative aptitude who can finish a demanding major; hiring odds depend on graduation year, internships and the entry-level software market.",
+    "cost": "Four years of tuition (same as other bachelor's) plus a recent signal of weaker returns for new entrants; second-fall retention for CS bachelor's students entering fall 2024 was 85.0%, lowest among the top ten majors (NSC).",
+    "evidenceThen": "2016-2022: software was the default 'safe' major and entry pay was the highest of any bachelor's (NACE 2026 projected class-of-2026 CS bachelor's about $81,535; CS master's $94,212). By 2025-26: NY Fed recent-grad CS unemployment 7.0% (2024 data, fifth highest of 73 majors) and computer engineering 7.8% (up from 2.3% in 2022), though underemployment stayed below 20% vs 42% overall; Indeed says software-development postings are about 27.5% below the pre-pandemic level and entry-level is only about 4.5% of software postings (Q1 2026); CS undergraduate enrollment fell 8.4% YoY in spring 2026 (NSC).",
+    "baseRate": "CS and computer engineering recent-grad unemployment about 7% in 2024 data vs 5.6% for all recent grads (NY Fed). 62% of 130 universities in a CRA survey reported falling CS enrollment in 2025-26 (secondary report, not checked). Stanford 'Canaries' (Aug 2026 revision): ages 22-25 in AI-exposed jobs are about 19% below peers' employment trend.",
+    "outcomes": {
+     "low": "Unemployed or underemployed after graduating into the 2024-26 entry-level squeeze; computer engineering 7.8% unemployment in 2024 data.",
+     "typical": "Landed a college-level job (underemployment under 20%) at about $81,000 projected class-of-2026 starting pay (NACE, via vnexpress, a secondary source), with a longer search than 2019-22 cohorts.",
+     "high": "Graduated in 2019-2022 into record software hiring (NACE Class of 2022 +26.6% to +31.6%) and a median software developer wage of $134,040 in May 2025 (BLS)."
+    },
+    "sources": [
+     "https://e.vnexpress.net/news/tech/tech-news/us-s-computer-science-grads-face-5th-highest-unemployment-rate-5048578.html",
+     "https://www.studentclearinghouse.org/nscblog/computer-science-enrollment-is-cooling/",
+     "https://fortune.com/2026/08/06/computer-science-enrollment-plunging-ai-college-campus/",
+     "https://hiringlab.indeed.com/2026/07/23/the-labor-market-is-tilting-toward-seniority/",
+     "https://www.bls.gov/ooh/computer-and-information-technology/software-developers.htm",
+     "https://digitaleconomy.stanford.edu/news/canariesaug26/"
+    ],
+    "confidence": "medium"
+   },
+   {
+    "id": "conv-masters",
+    "title": "Master's degree after the bachelor's",
+    "open": [
+     2016.0,
+     2027
+    ],
+    "who": "Bachelor's holders in fields where a master's is a hiring filter (CS, data, engineering, business) or who want to wait out a weak entry market; weak payoff for generalist programs.",
+    "cost": "One to two years of tuition and forgone earnings; graduate debt figure not verified here (memory: often $50,000-$100,000 on-campus, far less in low-cost online programs).",
+    "evidenceThen": "BLS 2025: master's holders earned a median $1,876/week vs $1,578 for bachelor's (+19%) with 2.6% vs 2.8% unemployment. Indeed: master's recipients' job-search profiles reached 169 in 2025 (2018 = 100), up 61% from 2023, so many are entering the same entry-level pool. CGS: first-time master's enrollment +2.8% in fall 2020. NACE 2026: CS master's projected starting pay $94,212 vs $81,535 for bachelor's.",
+    "baseRate": "Not isolated by the NY Fed (its recent-grad figures include graduate degree holders). Premium is an average and does not control for selection into master's programs.",
+    "outcomes": {
+     "low": "Debt without a pay or hiring gain, or entering a crowded post-master's pool (Indeed profile growth of 61% from 2023 to 2025).",
+     "typical": "About a 19% weekly-earnings premium over a bachelor's (BLS 2025) and a marginally lower unemployment rate.",
+     "high": "Technical master's (CS) with starting pay about $94,000 (about $12,700 above the bachelor's number, NACE 2026) and access to roles that filter on the credential."
+    },
+    "sources": [
+     "https://www.bls.gov/emp/tables/unemployment-earnings-education.htm",
+     "http://hiringlab.indeed.com/2026/04/23/new-grads-looking-for-work-the-struggle-is-real/",
+     "https://e.vnexpress.net/news/tech/tech-news/us-s-computer-science-grads-face-5th-highest-unemployment-rate-5048578.html",
+     "https://www.highereddive.com/news/graduate-school-applications-rose-73-in-fall-2020-report-finds/608435/"
+    ],
+    "confidence": "low"
+   },
+   {
+    "id": "conv-trades-apprenticeship",
+    "title": "Trades apprenticeship (electrician as the example)",
+    "open": [
+     2016.0,
+     2027
+    ],
+    "who": "School leavers or career-changers who can do physical, technical work and accept years of low starting pay; no degree required.",
+    "cost": "Mostly paid on-the-job training of 4-5 years (about 2,000 hours a year); entry education is a high school diploma (BLS). Little or no tuition debt is typical but a figure was not verified.",
+    "evidenceThen": "BLS May 2025: electrician median pay $63,190 ($30.38/hour), growth 9% for 2025-35, 'much faster than average'. The BLS bachelor's-and-higher median in Q1 2025 was $1,754/week ($91,200/year) vs $953/week for high school graduates, so the trade median is below the all-bachelor's median but without the degree cost or the entry-level hiring squeeze.",
+    "baseRate": "National active registered apprentices about 700,388 vs 702,191 the prior fiscal year, reportedly the first decline in 10 years (Bloomberg Law, undated). Completion rate not verified; state records show record apprentice counts (Wisconsin 18,524 in 2025; Michigan 23,200).",
+    "outcomes": {
+     "low": "Drop out of the apprenticeship or local slowdown in construction; pay stays near the early-apprentice wage (apprentice wage figure not verified).",
+     "typical": "Journeyperson electrician at about $63,000 median pay, no tuition debt.",
+     "high": "Master electrician or contractor with income well above the median (above the 75th percentile; figure not verified)."
+    },
+    "sources": [
+     "https://www.bls.gov/ooh/construction-and-extraction/electricians.htm",
+     "https://www.bls.gov/opub/ted/2025/median-weekly-earnings-by-educational-attainment-first-quarter-2025.htm",
+     "https://news.bloomberglaw.com/daily-labor-report/labor-department-losing-ground-on-key-trump-jobs-initiative",
+     "https://urbanmilwaukee.com/2026/02/22/wisconsin-sets-apprenticeship-record-for-fourth-year-in-a-row/"
+    ],
+    "confidence": "medium"
+   },
+   {
+    "id": "conv-public-sector",
+    "title": "Public-sector or government job",
+    "open": [
+     2016.0,
+     2027
+    ],
+    "who": "Graduates (and non-graduates) willing to go through slow application processes for stability, benefits and mission work.",
+    "cost": "Application time, usually modest pay vs private equivalents (not verified here); policy risk, as federal hiring and the workforce were cut sharply in 2025.",
+    "evidenceThen": "Pre-2025 federal hiring was steady (memory, not verified). 2025: federal hiring freeze from Jan 20 2025, cancelled internships and rescinded offers, and an Oct 15 2025 order largely kept the freeze with agency hiring committees. From Jan 2025 to Jan 2026 about 386,826 workers left (net -264,000) and about 122,000 joined, a 55% fall in hires from 2024 (Pew via Fortune). 2026: OPM launched an Early Career Talent Network (Mar 2026) and set a governmentwide goal of at least 33% of FY2027 federal hires being early-career (Federal News Network, Aug 2026, not opened in full).",
+    "baseRate": "Unknown. Federal hires still fell by about 6,000 jobs in June 2026 per BLS (secondary report). No verified entry-level conversion rate for Pathways.",
+    "outcomes": {
+     "low": "Offer rescinded or application never reaches an offer during the 2025-26 freeze.",
+     "typical": "A slow application path with uncertain timing; pay and benefits not verified.",
+     "high": "Convert an internship or fellowship to a full-time federal role as the early-career push ramps up in FY2027."
+    },
+    "sources": [
+     "https://fortune.com/2026/03/31/doge-cuts-opm-scott-kupor-federal-government-hiring-gen-z/",
+     "https://federalnewsnetwork.com/hiring-retention/2026/08/agencies-told-to-prioritize-hiring-early-career-employees-tech-talent/",
+     "https://unex-careerhub.ucsd.edu/blog/2026/02/10/the-u-s-federal-government-hiring-freeze-is-ending/",
+     "https://www.thenation.com/article/politics/trump-hiring-freeze-public-service-workers-internships/"
+    ],
+    "confidence": "low"
+   },
+   {
+    "id": "conv-nursing-healthcare",
+    "title": "Nursing or another licensed healthcare degree",
+    "open": [
+     2016.0,
+     2027
+    ],
+    "who": "Students able to complete clinical training and licensing; steady local demand, shift-based work.",
+    "cost": "Four-year degree (or shorter associate route; tuition not verified here) plus licensing; Indeed says 92% of nursing roles require specific certifications.",
+    "evidenceThen": "NY Fed Jan 2016: nursing recent-grad unemployment 2% and underemployment under 20%. Latest: nursing has the lowest underemployment of any tracked major at 12.8% (NY Fed via Indeed, Apr 2026), vs 42% for all recent grads; nursing unemployment 1.4% (2023 data, CNBC via search summary). BLS May 2025: registered nurse median pay $97,550, growth 6% for 2025-35.",
+    "baseRate": "Recent-grad underemployment 12.8% for nursing vs 42% overall (NY Fed). Licensing exam pass rates and program completion rates not checked.",
+    "outcomes": {
+     "low": "Does not finish the program or pass licensing; or a weak local market and long shifts with burnout (not quantified here).",
+     "typical": "Licensed RN; unemployment about 1.4% and median pay about $97,550.",
+     "high": "Specialist or advanced-practice route with higher pay (not quantified here)."
+    },
+    "sources": [
+     "https://www.newyorkfed.org/newsevents/news/research/2016/an160129",
+     "http://hiringlab.indeed.com/2026/04/23/new-grads-looking-for-work-the-struggle-is-real/",
+     "https://www.bls.gov/ooh/healthcare/registered-nurses.htm",
+     "https://www.cbsnews.com/news/college-majors-unemployment-rate-wage"
+    ],
+    "confidence": "medium"
+   },
+   {
+    "id": "conv-coding-bootcamp",
+    "title": "Coding bootcamp (boom 2015-2022, bust 2023-24)",
+    "open": [
+     2016.0,
+     2023.0
+    ],
+    "who": "Career changers and non-CS graduates who wanted a fast route into software for roughly $10,000-$13,000 and 12-24 weeks; works best in a hot hiring market with a portfolio.",
+    "cost": "About $13,000 average per credential in 2023 (BestColleges); a typical example is $10,000 for under a year (IT Brew); plus weeks of forgone income.",
+    "evidenceThen": "2015-16 graduates rose from just over 10,000 to almost 18,000; 2016 US tuition revenue was about $200M; 2023 nearly 60,000 graduates. 2017: eight schools closed (including Dev Bootcamp) and Flatiron School settled over inflated placement and salary claims. A 2022 survey of 2U bootcamp graduates found salaries up 17%. In 2023-24, Kenzie Academy and Codeup closed, 2U's bootcamp enrollments fell 40% in its last filing and 2U pivoted away from bootcamps in Dec 2024.",
+    "baseRate": "Placement rates were self-reported and in some cases inflated; no audited national placement rate found. BLS projected an 11% decline in computer programming jobs for 2022-32 (cited by BestColleges).",
+    "outcomes": {
+     "low": "No tech job within a year; $10,000+ spent and a program that may have closed.",
+     "typical": "A junior role in a hot market (2019-22), salary gain around 17% in one 2U survey, but harder after 2023.",
+     "high": "Placed with a company at software pay (BLS 2025 software developer median $134,040, mostly for degree-holders)."
+    },
+    "sources": [
+     "https://bestcolleges.com/news/rise-and-fall-of-coding-bootcamps",
+     "https://itbrew.com/stories/2024/10/03/has-the-software-boot-camp-craze-faltered",
+     "https://www.ssti.org/node/85391",
+     "https://classcentral.com/report/2u-axes-trilogy-bootcamps-layoffs"
+    ],
+    "confidence": "low"
+   },
+   {
+    "id": "conv-stay-in-school-covid",
+    "title": "Stay in school (grad program or extra year) during COVID",
+    "open": [
+     2020.2,
+     2021.7
+    ],
+    "who": "Seniors and recent graduates facing the 2020 hiring freeze; costs depended on funding and field.",
+    "cost": "One or two more years of tuition and forgone income; some students funded it with loans.",
+    "evidenceThen": "Fall 2020: graduate applications +7.3% and first-time graduate enrollment +1.8% (domestic first-time +12.9%, master's +2.8%, doctoral -3.8%) per the Council of Graduate Schools. NACE projected +26.6% to +31.6% hiring for the Class of 2022, so a student who graduated in 2022 instead of 2020 entered a much stronger market. Class of 2020 NACE spring hiring was cut sharply (memory, about -18%, not verified).",
+    "baseRate": "Unknown for outcomes. Evidence is cohort timing, not a controlled comparison: pre-pandemic recent-grad unemployment was 3.6-3.9% (2019); by 2025 it was 5.8%.",
+    "outcomes": {
+     "low": "Extra tuition and debt in a field without a post-2022 hiring recovery; no degree premium (BLS 2025 master's premium is 19% weekly).",
+     "typical": "Entered the labor market in 2021-22 at a stronger hiring moment than 2020.",
+     "high": "Master's in a technical field then 2022-2023 hiring at higher pay (NACE 2026 CS master's $94,212 vs bachelor's $81,535 for the class of 2026; cohort-specific figure not verified)."
+    },
+    "sources": [
+     "https://www.highereddive.com/news/graduate-school-applications-rose-73-in-fall-2020-report-finds/608435/",
+     "https://insidehighered.com/news/2021/10/18/graduate-enrollment-grew-2020-despite-pandemic",
+     "https://naceweb.org/research/reports/job-outlook/2026/",
+     "https://www.bls.gov/emp/tables/unemployment-earnings-education.htm"
+    ],
+    "confidence": "low"
+   }
+  ]
  }
 ];
 window.LOOKBACK_DOMAINS = [
