@@ -399,7 +399,7 @@ function updateChrome() {
 
 // ---------------------------------------------------------------- canvas
 const cvwrap = $('#cvwrap'), cv = $('#cv');
-let world = null, glyphs = [], labs = [], vt = { x: 0, y: 24, s: 0.5 }, userMoved = false, justDragged = false, lastS = -1, selId = null;
+let world = null, glyphs = [], labs = [], ORDER = [], KEYORDER = [], vt = { x: 0, y: 24, s: 0.5 }, userMoved = false, justDragged = false, lastS = -1, selId = null, navList = null;
 const FCOL = f => 'var(--' + (FIELD_NAME[f] ? f : 'other') + ')';
 const SEG = e => (e.kind === 'dropped' || e.kind === 'noticed' || e.kind === 'considered' || e.kind === 'did');
 
@@ -455,6 +455,7 @@ function buildCanvas() {
   });
   // branches, in time order (tab order)
   const order = BETS.slice().sort((p, q) => p.a - q.a || p.z - q.z || p.y - q.y);
+  ORDER = order.map(b => b.id); KEYORDER = order.filter(b => keys.has(b.id)).map(b => b.id);
   const bg = sv('g');
   order.forEach(b => {
     const r = rec(b.id);
@@ -474,12 +475,12 @@ function buildCanvas() {
     if (b.z > NOW + 0.02) g.append(sv('line', { class: 'fut', x1: x1, x2: tx(Math.min(b.z, Y1 - 0.2)), y1: b.y, y2: b.y }));
     g.append(sv('path', { class: 'hit', d }));
     const lab = sv('text', { class: 'lab', x: 0, y: -4 }, b.title);
-    lab._b = b; lab._full = label; lab._w = Math.max(x1, b.x0 + 34) - (b.x0 + 30);
+    lab._b = b; lab._full = label; lab._w = Math.max(x1, b.x0 + 34) - (b.x0 + 30); lab._key = key;
+    lab._pri = (omit.has(b.id) ? 3 : key ? 2 : 1) + (r ? r.worth : 0); b._x1 = Math.max(x1, b.x0 + 34);
     labs.push(lab);
     g.append(gl(b.x0 + 30, b.y, lab));
     const wb = walkedBranch(b.id);
     g.append(gl(b.x0, b.ruleY, sv('circle', { r: wb ? 4 : 3, fill: FCOL(b.home), stroke: wb ? 'var(--ink)' : 'var(--bg)', 'stroke-width': wb ? 1.4 : 1 }), 'sdot'));
-    g.addEventListener('click', () => { if (!justDragged) openPeek('path', b.id); });
     g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openPeek('path', b.id); } });
     g.addEventListener('focus', () => ensureVisible(b));
     if (b.id === selId) g.classList.add('sel');
@@ -578,12 +579,51 @@ function applyView(force) {
     glyphs.forEach(g => g.setAttribute('transform', 'translate(' + g._x + ' ' + g._y + ') scale(' + inv.toFixed(4) + ')'));
     labs.forEach(l => { const px = l._w * vt.s - 6, n = Math.max(0, Math.floor(px / 5.7)); l.textContent = l._full.length <= n ? l._full : n > 3 ? l._full.slice(0, n - 1) + '…' : ''; });
     cv.classList.toggle('show-labels', vt.s >= 1.15);
-    cv.classList.toggle('show-om', vt.s >= 0.55);
+    cv.classList.toggle('show-om', vt.s >= 0.2);
   }
+  declutter();
   const R = $('#ruler').children;
   for (let i = 0; i < R.length; i++) R[i].style.left = (vt.x + tx(+R[i].dataset.t) * vt.s).toFixed(1) + 'px';
   const Ls = $('#labels').children;
   for (let i = 0; i < Ls.length; i++) { const y = vt.y + (+Ls[i].dataset.y) * vt.s - 21; Ls[i].style.top = y + 'px'; Ls[i].style.display = y < 26 ? 'none' : ''; }
+}
+const MCTX = document.createElement('canvas').getContext('2d'), TW = new Map();
+function textW(t) {
+  if (!TW.has(t)) { MCTX.font = '400 11px ' + getComputedStyle(document.body).fontFamily; TW.set(t, MCTX.measureText(t).width); }
+  return TW.get(t);
+}
+// hide labels that would overlap on screen, keeping omissions and the highest-worth paths
+function declutter() {
+  const all = vt.s >= 1.15, om = vt.s >= 0.2, z = size();
+  const placed = [];
+  labs.slice().sort((p, q) => q._pri - p._pri).forEach(l => {
+    const b = l._b, shown = all || (om && l._key);
+    let clash = false;
+    if (shown && l.textContent) {
+      const x0s = vt.x + (b.x0 + 30) * vt.s, sh = clamp(8 - x0s, 0, Math.max(0, l._w * vt.s - 60));
+      l.setAttribute('x', sh.toFixed(1));
+      const x = x0s + sh, y = vt.y + b.y * vt.s - 17, w = textW(l.textContent) + 8, hh = 17;
+      if (x + w > -200 && x < z.w + 200 && y + hh > -50 && y < z.h + 50) {
+        clash = placed.some(o => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + hh);
+        if (!clash) placed.push({ x, y, w, h: hh });
+      }
+    }
+    l.classList.toggle('clash', clash);
+  });
+}
+// nearest branch to a screen point, so taps don't need to land on a hairline
+function nearestBranch(px, py, tol) {
+  const wx = (px - vt.x) / vt.s, wy = (py - vt.y) / vt.s;
+  const segD = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; const t = L ? clamp(((wx - ax) * dx + (wy - ay) * dy) / L, 0, 1) : 0; return Math.hypot(wx - ax - t * dx, wy - ay - t * dy); };
+  const keyset = new Set(KEYORDER), all = vt.s >= 1.15;
+  let best = null, bd = Infinity;
+  BETS.forEach(b => {
+    if (b._x1 == null) return;
+    let d = Math.min(segD(b.x0, b.ruleY, b.x0 + 28, b.y), segD(b.x0 + 28, b.y, b._x1, b.y)) * vt.s;
+    if (!all && keyset.size && !keyset.has(b.id)) d = d * 2.5 + 10;
+    if (d < bd) { bd = d; best = b; }
+  });
+  return bd <= tol ? best : null;
 }
 function zoomAt(f, px, py) {
   const z = size(); if (px == null) { px = z.w / 2; py = z.h / 2; }
@@ -592,10 +632,19 @@ function zoomAt(f, px, py) {
 }
 // pointer handling
 {
-  const ptrs = new Map(); let drag = null, pinch = null;
+  const ptrs = new Map(); let drag = null, pinch = null, lastPtr = 'mouse';
   const dist = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
   const mid = () => { const a = [...ptrs.values()], r = cvwrap.getBoundingClientRect(); return { x: (a[0].x + a[1].x) / 2 - r.left, y: (a[0].y + a[1].y) / 2 - r.top }; };
+  cv.addEventListener('click', e => {
+    if (justDragged || (e.target.closest && e.target.closest('.en.link'))) return;
+    const hitG = e.target.closest && e.target.closest('.br');
+    if (hitG && (hitG.classList.contains('key') || lastPtr === 'mouse' || vt.s >= 1.15)) { openPeek('path', hitG.dataset.id); return; }
+    const r = cvwrap.getBoundingClientRect();
+    const b = nearestBranch(e.clientX - r.left, e.clientY - r.top, lastPtr === 'mouse' ? 10 : 24);
+    if (b) openPeek('path', b.id);
+  });
   cv.addEventListener('pointerdown', e => {
+    lastPtr = e.pointerType;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: vt.x, vy: vt.y, id: e.pointerId, on: false };
@@ -786,16 +835,32 @@ function openPeek(kind, id, keep) {
   $('#howBtn').setAttribute('aria-pressed', String(kind === 'how'));
   selId = kind === 'path' ? id : null;
   cv.querySelectorAll('.br').forEach(g => g.classList.toggle('sel', g.dataset.id === selId));
+  const nav = $('#peeknav'); nav.hidden = kind !== 'path';
+  if (kind === 'path') {
+    if (!navList || !navList.includes(id)) navList = KEYORDER.includes(id) ? KEYORDER : ORDER;
+    const list = navList, i = list.indexOf(id);
+    $('#peekCount').textContent = (i + 1) + ' of ' + list.length + (list === KEYORDER ? ' marked' : '');
+    $('#peekPrev').disabled = i <= 0; $('#peekNext').disabled = i < 0 || i >= list.length - 1;
+  }
   if (!keep) $('#peekClose').focus({ preventScroll: true });
+}
+function stepPeek(dir) {
+  if (!peekState || peekState.kind !== 'path') return;
+  const id = peekState.id, list = navList || ORDER, n = list[list.indexOf(id) + dir];
+  if (n) { openPeek('path', n, false); const b = BYID[n]; if (b && b.x0 != null) ensureVisible(b); $(dir < 0 ? '#peekPrev' : '#peekNext').focus({ preventScroll: true }); }
 }
 function closePeek() {
   if (peek.hidden) return;
-  peek.hidden = true; peekState = null; selId = null;
+  const was = selId && BYID[selId];
+  peek.hidden = true; peekState = null; selId = null; navList = null;
+  if (was && was.x0 != null) { const z = size(); vt.x = z.w / 2 - (was.x0 + 60) * vt.s; vt.y = z.h / 2 - was.y * vt.s; userMoved = true; applyView(); }
   $('#howBtn').setAttribute('aria-pressed', 'false');
   cv.querySelectorAll('.br.sel').forEach(g => g.classList.remove('sel'));
   if (lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
 $('#peekClose').addEventListener('click', closePeek);
+$('#peekPrev').addEventListener('click', () => stepPeek(-1));
+$('#peekNext').addEventListener('click', () => stepPeek(1));
 $('#charBtn').addEventListener('click', () => { if (peekState && peekState.kind === 'character') closePeek(); else openPeek('character'); });
 $('#howBtn').addEventListener('click', () => { if (peekState && peekState.kind === 'how') closePeek(); else openPeek('how'); });
 
