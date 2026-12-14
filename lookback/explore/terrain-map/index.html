@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lookback: terrain</title>
+<meta name="claude:search" content="A pan-and-zoom relief map of one person's decade, 2016 to 2026. Four fields (writing, music, markets, athletics) are mountain ranges whose height follows each field's wave over time; AI is a drifting cloud bank, crypto a rising and falling tide, the degree path a survey grid. A year scrubber or Walk button moves forward through time, a trail marks the example person's path, and clicking waypoints, flags, passes and dotted trails not taken opens a floating note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08201f; --ink:#e8f4dc; --dim:#98b8a2; --panel:rgba(9,27,22,.93); --line:#2f5442;
+  --chip:#173528; --focus:#ffe14d; --trail:#f4f1e4; --good:#22d3a8; --warn:#ff8a2b;
+  --disp:"Bricolage Grotesque","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --mono:"Spline Sans Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+:root[data-theme="light"]{
+  --bg:#2f9a98; --ink:#0f2b1e; --dim:#456b57; --panel:rgba(244,250,232,.95); --line:#9cc2a4;
+  --chip:#dcebc8; --focus:#8a2be2; --trail:#10281c; --good:#0a8f72; --warn:#d2640a;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#2f9a98; --ink:#0f2b1e; --dim:#456b57; --panel:rgba(244,250,232,.95); --line:#9cc2a4;
+    --chip:#dcebc8; --focus:#8a2be2; --trail:#10281c; --good:#0a8f72; --warn:#d2640a;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--disp)}
+body{position:fixed;inset:0;background-color:var(--bg)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#map.grabbing{cursor:grabbing}
+#map.hot{cursor:pointer}
+#map:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.mark{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:10px;pointer-events:none}
+.mark b{font-weight:800;font-size:17px;letter-spacing:.02em}
+.chip{font-family:var(--mono);font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--dim)}
+
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;font-size:22px;line-height:1;padding:0}
+.btn:hover{border-color:var(--ink)}
+.btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.bar{position:absolute;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.bar .btn{border:0;background:var(--chip);flex:none;border-radius:12px}
+.bar .btn.on{background:var(--ink);color:var(--bg)}
+.yr{flex:none;width:76px;line-height:1}
+.yr b{display:block;font-size:28px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.yr i{display:block;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:3px}
+.sl{position:relative;flex:1;min-width:90px;height:44px}
+.sl input{position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none}
+.sl input::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#9b7bff,#ff5c93,#22d3a8,#ff8a2b);opacity:.85}
+.sl input::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#9b7bff,#ff5c93,#22d3a8,#ff8a2b);opacity:.85}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+.sl input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+.ticks{position:absolute;left:13px;right:13px;top:4px;height:10px;pointer-events:none}
+.ticks span{position:absolute;top:0;width:1px;height:6px;background:var(--dim);opacity:.6}
+.ticks span.ev{height:10px;width:2px;opacity:1;border-radius:2px}
+.ticks span.lbl{width:auto;height:auto;background:none;font-family:var(--mono);font-size:9px;top:-1px;transform:translateX(-50%);color:var(--dim)}
+
+.key{position:absolute;left:10px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.keybox{display:none;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-family:var(--mono);font-size:11px;color:var(--dim);gap:7px;flex-direction:column}
+.keybox.show{display:flex}
+.keybox div{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.keybox svg{width:30px;height:14px;flex:none}
+
+#note{position:absolute;z-index:5;width:348px;max-height:calc(100% - 150px);overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 18px 44px rgba(0,0,0,.35);display:none;overscroll-behavior:contain}
+#note.show{display:block}
+#note .hd{position:sticky;top:0;padding:14px 56px 10px 16px;background:var(--panel);border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}
+#note .kick{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+#note h2{margin:3px 0 0;font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.005em}
+#note .x{position:absolute;right:4px;top:4px;border:0;background:none;width:44px;height:44px;font-size:24px;border-radius:12px}
+#note .x:hover{background:var(--chip)}
+#note .bd{padding:6px 16px 16px}
+#note .sec{margin-top:12px}
+#note .sec>h3{margin:0 0 3px;font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;font-weight:500;color:var(--dim)}
+#note .sec>p{margin:0;font-size:14px;line-height:1.42}
+#note .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#note .tag{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:99px;background:var(--chip);border:1px solid var(--line)}
+#note .tag.hot{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#note .out{display:grid;grid-template-columns:14px 1fr;gap:2px 8px;margin-top:4px;font-size:13.5px;line-height:1.38}
+#note .out i{display:block;width:6px;height:6px;border-radius:50%;margin-top:7px}
+#note .out em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--dim);grid-column:2}
+#note .lnk{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13.5px;min-height:44px}
+#note .lnk:hover{border-color:var(--ink)}
+#note .lnk small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+#note a{color:inherit;text-decoration-thickness:1px;text-underline-offset:2px;word-break:break-all;font-family:var(--mono);font-size:11.5px}
+#note .src{display:flex;flex-direction:column;gap:6px}
+#note .row{display:flex;gap:10px;align-items:baseline;margin-top:5px;font-size:13.5px;line-height:1.35}
+#note .row .f{flex:none;width:70px;font-family:var(--mono);font-size:11px}
+#note .pips{font-family:var(--mono);letter-spacing:.12em}
+#note .tl{display:grid;grid-template-columns:50px 1fr;gap:2px 8px;font-size:13px;line-height:1.35;margin-top:4px}
+#note .tl b{font-family:var(--mono);font-weight:500;font-size:11px;color:var(--dim);padding-top:1px}
+
+@media (max-width:620px){
+  #note{left:8px!important;right:8px;top:auto!important;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px);width:auto;max-height:58%}
+  .yr{width:64px}.yr b{font-size:23px}
+  .bar{gap:6px}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="map" tabindex="0" role="img" aria-label="Relief map of four fields over time. Drag to pan, scroll or pinch to zoom, arrow keys pan, plus and minus zoom."></canvas>
+<div class="mark"><b>Lookback</b><span class="chip">Example person</span></div>
+<div class="zoom">
+  <button class="btn" id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="btn" id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button class="btn" id="zhome" aria-label="Find the walker"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+</div>
+<div class="key">
+  <div class="keybox" id="keybox"></div>
+  <button class="btn" id="keybtn" aria-label="Map key" aria-expanded="false" style="font-size:16px;font-family:var(--mono)">?</button>
+</div>
+<div class="bar">
+  <button class="btn" id="walk" aria-label="Walk forward through the years"></button>
+  <div class="sl"><div class="ticks" id="ticks"></div><input id="yr" type="range" min="2016" max="2026.9" step="0.01" value="2026.9" aria-label="Year"></div>
+  <div class="yr"><b id="yb">2026</b><i id="ym">Dec</i></div>
+</div>
+<div id="note" role="dialog" aria-label="Note"></div>
+<script src="domains.js"></script>
+<script>
+{
+'use strict';
+/* ---------- data ---------- */
+const EXAMPLE = {
+  example: true, birthYear: 1998,
+  notice: {
+    ai: { t: 2020.75, depth: 1, note: 'Read about GPT-3, found it interesting, didn’t dig further' },
+    crypto: { t: 2017.75, depth: 2, note: 'Bought a little near the 2017 top' }
+  },
+  entries: [
+    { id: 'e1', domain: 'music', year: 2017, kind: 'attempt', sure: 'rough', text: 'Made beats on a laptop, uploaded a few to SoundCloud' },
+    { id: 'e2', domain: 'music', year: 2019, kind: 'stop', sure: 'sure', text: 'Stopped making music' },
+    { id: 'e3', domain: 'music', year: 2023, kind: 'attempt', sure: 'sure', text: 'Posted two funk edits' },
+    { id: 'e4', domain: 'writing', year: 2018, kind: 'attempt', sure: 'rough', text: 'Started a blog, six posts' },
+    { id: 'e5', domain: 'writing', year: 2021, kind: 'attempt', sure: 'sure', text: 'Pitched three investigations, none landed' },
+    { id: 'e6', domain: 'markets', year: 2017, kind: 'attempt', sure: 'sure', text: 'Bought crypto in December' },
+    { id: 'e7', domain: 'markets', year: 2021, kind: 'attempt', sure: 'sure', text: 'Options during the meme run, lost most of it' },
+    { id: 'e8', domain: 'markets', year: 2024, kind: 'input', sure: 'sure', text: 'Started a trade journal' },
+    { id: 'e9', domain: 'athletics', year: 2019, kind: 'input', sure: 'rough', text: 'Sprint sessions at a local track, twice a week' },
+    { id: 'e10', domain: 'athletics', year: 2024, kind: 'win', sure: 'sure', text: 'First muscle-up' }
+  ],
+  ratings: {
+    music: { 2016: [2, 1], 2017: [3, 2], 2018: [2, 1], 2019: [0, 0], 2020: [0, 0], 2021: [1, 0], 2022: [1, 0], 2023: [2, 1], 2024: [1, 1], 2025: [1, 0] },
+    writing: { 2017: [1, 1], 2018: [2, 1], 2019: [1, 1], 2020: [1, 2], 2021: [2, 1], 2022: [1, 1], 2023: [1, 1], 2024: [2, 2], 2025: [2, 2] },
+    markets: { 2017: [1, 0], 2018: [0, 0], 2020: [1, 0], 2021: [2, 0], 2022: [0, 0], 2023: [1, 1], 2024: [3, 2], 2025: [3, 2] },
+    athletics: { 2018: [1, 1], 2019: [3, 2], 2020: [1, 0], 2021: [1, 1], 2022: [2, 1], 2023: [2, 2], 2024: [3, 3], 2025: [2, 2] }
+  }
+};
+// which listed bet each walked entry actually stepped onto
+const TAKEN = { e1: 'b-soundcloud', e3: 'b-montagem', e4: 'start-paid-newsletter-now', e5: 'join-visual-investigations-desk',
+  e6: 'crypto-hold-btc-2016', e7: 'meme-jan-2021', e9: 'target-100m', e10: 'calisthenics-skills' };
+
+const SHARED = window.LOOKBACK_SHARED, DOMS = window.LOOKBACK_DOMAINS, CROSS = window.LOOKBACK_CROSSINGS;
+const W = 1800, H = 1200, GX = 330, GY = 220, T0 = 2016, TN = 2026.9;
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function strHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; }
+function ihash(x, y) { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function vnoise(x, y) { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  return lerp(lerp(ihash(ix, iy), ihash(ix + 1, iy), u), lerp(ihash(ix, iy + 1), ihash(ix + 1, iy + 1), u), v); }
+function fbm(x, y, o) { let a = .5, s = 0, n = 0; for (let i = 0; i < (o || 4); i++) { s += a * vnoise(x, y); n += a; x = x * 2.03 + 11.7; y = y * 2.03 + 3.1; a *= .5; } return s / n; }
+function interp(pts, t) { if (t <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0] || 1)); } return pts[pts.length - 1][1]; }
+function fmtT(t) { const y = Math.floor(t); return MONTHS[Math.min(11, Math.floor((t - y) * 12))] + ' ' + y; }
+function fmtOpen(o) { return fmtT(o[0]) + ' to ' + (o[1] >= 2027 ? 'still open' : fmtT(o[1])); }
+const pips = n => '●'.repeat(n) + '○'.repeat(3 - n);
+const DEPTH = ['heard of it', 'read about it', 'tried it', 'went deep'];
+
+/* ---------- world layout ---------- */
+const CENTER = { writing: [520, 400], music: [1280, 330], markets: [640, 880], athletics: [1330, 860] };
+const A0 = { writing: .4, music: 1.9, markets: .9, athletics: 3.3 };
+const HUB = { ai: { x: 900, y: 120, name: 'AI front' }, crypto: { x: 175, y: 800, name: 'Crypto tide' }, conventional: { x: 1690, y: 590, name: 'The degree road' } };
+const TINT = {
+  dark: { writing: [155, 123, 255], music: [255, 92, 147], markets: [34, 211, 168], athletics: [255, 138, 43], ai: [235, 245, 255], crypto: [70, 215, 235], conventional: [225, 205, 140] },
+  light: { writing: [110, 66, 228], music: [226, 40, 105], markets: [8, 150, 118], athletics: [226, 98, 8], ai: [255, 255, 255], crypto: [10, 130, 150], conventional: [140, 112, 50] }
+};
+const doms = {}; const peaks = [];
+DOMS.forEach(d => {
+  const c = CENTER[d.id]; const o = { d, id: d.id, cx: c[0], cy: c[1], waves: {}, peaks: [] };
+  d.waves.forEach((w, i) => {
+    const ang = A0[d.id] + i * (Math.PI * 2 / d.waves.length) + (strHash(w.id) - .5) * .5, r = 118 + strHash(w.id + 'r') * 38;
+    const p = { dom: d.id, wave: w, x: c[0] + Math.cos(ang) * r, y: c[1] + Math.sin(ang) * r * .8, rot: strHash(w.id + 'o') * 3.14, sx: 92 + strHash(w.id + 's') * 34, sy: 70 + strHash(w.id + 't') * 28 };
+    o.peaks.push(p); o.waves[w.id] = p; peaks.push(p);
+  });
+  doms[d.id] = o;
+});
+const level = (id, t) => { const o = doms[id]; let m = 0; o.peaks.forEach(p => m = Math.max(m, interp(p.wave.points, t))); return m; };
+const shared = {}; SHARED.forEach(s => shared[s.id] = s);
+const sv = (id, t) => interp(shared[id].points, t);
+
+/* ---------- bets as places ---------- */
+const bets = {};
+function addBet(b, kind, domain, sharedId) {
+  let x, y;
+  if (kind === 'shared') { const h = HUB[sharedId], a = strHash(b.id) * 6.283, r = 70 + strHash(b.id + 'q') * 85; x = h.x + Math.cos(a) * r * 1.25; y = h.y + Math.sin(a) * r * .8; }
+  else { const o = doms[domain], pk = b.wave && o.waves[b.wave]; const a = strHash(b.id) * 6.283;
+    if (pk) { const r = 22 + strHash(b.id + 'q') * 55; x = pk.x + Math.cos(a) * r; y = pk.y + Math.sin(a) * r * .8; }
+    else { const r = 175 + strHash(b.id + 'q') * 70; x = o.cx + Math.cos(a) * r; y = o.cy + Math.sin(a) * r * .75; } }
+  x = clamp(x, 40, W - 40); y = clamp(y, 40, H - 40);
+  bets[b.id] = { b, kind, domain, sharedId, x, y, open: b.open, taken: null };
+}
+DOMS.forEach(d => d.bets.forEach(b => addBet(b, 'field', d.id)));
+SHARED.forEach(s => s.bets.forEach(b => addBet(b, 'shared', null, s.id)));
+EXAMPLE.entries.forEach(e => { if (TAKEN[e.id] && bets[TAKEN[e.id]]) bets[TAKEN[e.id]].taken = e; });
+
+/* ---------- crossings as passes ---------- */
+const crosses = [];
+{
+  const groups = {};
+  CROSS.forEach(c => {
+    const nodes = c.domains.map(id => ({ id, x: doms[id].cx, y: doms[id].cy })).concat((c.shared || []).map(id => ({ id, x: HUB[id].x, y: HUB[id].y })));
+    const key = nodes.map(n => n.id).sort().join('+'); (groups[key] = groups[key] || []).push(c.id);
+    crosses.push({ c, nodes, key });
+  });
+  crosses.forEach(k => {
+    const gl = groups[k.key], idx = gl.indexOf(k.c.id);
+    let mx = 0, my = 0; k.nodes.forEach(n => { mx += n.x; my += n.y; }); mx /= k.nodes.length; my /= k.nodes.length;
+    let ox = 0, oy = 0;
+    if (k.nodes.length >= 2) { const a = k.nodes[0], b = k.nodes[1]; const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; const off = (idx - (gl.length - 1) / 2) * 62; ox = -dy / L * off; oy = dx / L * off; }
+    k.x = mx + ox; k.y = my + oy; k.open = k.c.open; k.id = k.c.id;
+  });
+}
+const crossById = {}; crosses.forEach(k => crossById[k.id] = k);
+
+/* ---------- the walker ---------- */
+const YEARS = []; for (let y = 2016; y <= 2025; y++) YEARS.push(y);
+const rate = (d, y) => (EXAMPLE.ratings[d] || {})[y] || null;
+const wpos = [];
+YEARS.forEach((y, i) => {
+  let sx = 0, sy = 0, sw = 0;
+  Object.keys(doms).forEach(d => { const r = rate(d, y); if (!r) return; const w = Math.pow(r[0] + r[1], 2); sw += w; sx += w * doms[d].cx; sy += w * doms[d].cy; });
+  let p = sw ? [sx / sw, sy / sw] : wpos[i - 1].slice();
+  p = [p[0] + (ihash(y, 3) - .5) * 70, p[1] + (ihash(y, 7) - .5) * 70];
+  wpos.push(p);
+});
+const SEG = 22, trail = [];
+for (let i = 0; i < wpos.length - 1; i++) {
+  const p0 = wpos[Math.max(0, i - 1)], p1 = wpos[i], p2 = wpos[i + 1], p3 = wpos[Math.min(wpos.length - 1, i + 2)];
+  for (let k = 0; k < SEG; k++) { const t = k / SEG, t2 = t * t, t3 = t2 * t;
+    const f = (a, b, c, d) => .5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+    trail.push([f(p0[0], p1[0], p2[0], p3[0]) + Math.sin(i * 3 + k * .9) * 5, f(p0[1], p1[1], p2[1], p3[1]) + Math.cos(i * 2 + k * .7) * 5]); }
+}
+trail.push(wpos[wpos.length - 1].slice());
+function trailAt(t) { const u = clamp(t - T0, 0, YEARS.length - 1) * SEG, i = Math.min(Math.floor(u), trail.length - 2), f = u - i; return [lerp(trail[i][0], trail[i + 1][0], f), lerp(trail[i][1], trail[i + 1][1], f)]; }
+const yearOf = t => clamp(Math.floor(t), 2016, 2025);
+
+// cuts: a field he was in at 2+ that dropped to nothing the next year
+const cuts = [];
+Object.keys(doms).forEach(d => { for (let y = 2017; y <= 2025; y++) { const a = rate(d, y - 1), b = rate(d, y); if (a && b && a[0] >= 2 && b[0] === 0) cuts.push({ domain: d, year: y }); } });
+
+/* ---------- omissions ---------- */
+function bothIn(k, y) { const ds = k.c.domains; if (!ds.length) return 0; let s = 0; for (const d of ds) { const r = rate(d, y); if (!r || r[0] < 1) return 0; s += r[0] + r[1] * .5; } return s; }
+function isOpen(o, t) { return t >= o[0] && t < o[1]; }
+function liveCross(t) { const y = yearOf(t); return crosses.filter(k => isOpen(k.open, t) && bothIn(k, y) > 0).sort((a, b) => bothIn(b, y) - bothIn(a, y)); }
+function bothYears(k) { const out = []; for (let y = 2016; y <= 2025; y++) if (y + 1 > k.open[0] && y < k.open[1] && bothIn(k, y)) out.push(y); return out; }
+
+/* ---------- static terrain fields ---------- */
+const N = GX * GY, CW = W / GX, CH = H / GY;
+const base = new Float32Array(N), det = new Float32Array(N), plat = {}, tw = {}, E = new Float32Array(N), ACC = new Float32Array(N);
+Object.keys(doms).forEach(d => { plat[d] = new Float32Array(N); tw[d] = new Float32Array(N); });
+const hubFoot = new Float32Array(N);
+for (let iy = 0; iy < GY; iy++) for (let ix = 0; ix < GX; ix++) {
+  const i = iy * GX + ix, x = (ix + .5) * CW, y = (iy + .5) * CH;
+  const ed = Math.min(x, W - x, y, H - y) / 170, f = sstep(0, 1, ed);
+  let b = .20 + (fbm(x / 430, y / 430, 4) - .5) * .26;
+  b = b * lerp(.45, 1, f) - (1 - f) * .13;
+  const hc = HUB.crypto; b -= .27 * Math.exp(-(((x - hc.x) ** 2) / (2 * 190 * 190) + ((y - hc.y) ** 2) / (2 * 140 * 140)));
+  base[i] = b; det[i] = .78 + .5 * fbm(x / 95, y / 95, 4);
+  let sum = 0;
+  Object.keys(doms).forEach(d => { const o = doms[d]; const dx = x - o.cx, dy = y - o.cy; const warp = (fbm(x / 200, y / 200, 3) - .5) * 70;
+    const g = Math.exp(-(((dx + warp) ** 2) + ((dy - warp) ** 2) * 1.25) / (2 * 245 * 245)); plat[d][i] = g * .15; tw[d][i] = g; sum += g; });
+  Object.keys(doms).forEach(d => tw[d][i] = tw[d][i] / (sum + .22));
+}
+peaks.forEach(p => { const f = new Float32Array(N), c = Math.cos(p.rot), s = Math.sin(p.rot);
+  for (let iy = 0; iy < GY; iy++) for (let ix = 0; ix < GX; ix++) { const dx = (ix + .5) * CW - p.x, dy = (iy + .5) * CH - p.y;
+    const u = dx * c + dy * s, v = -dx * s + dy * c; f[iy * GX + ix] = Math.exp(-(u * u / (2 * p.sx * p.sx) + v * v / (2 * p.sy * p.sy))); }
+  p.foot = f; });
+function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1; const t = clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
+crosses.forEach(k => { const f = new Float32Array(N);
+  for (let iy = 0; iy < GY; iy++) for (let ix = 0; ix < GX; ix++) { const x = (ix + .5) * CW, y = (iy + .5) * CH; let m = 1e9;
+    k.nodes.forEach(n => { m = Math.min(m, segDist(x, y, k.x, k.y, n.x, n.y)); });
+    f[iy * GX + ix] = Math.exp(-(m * m) / (2 * 34 * 34)); }
+  k.foot = f; });
+
+/* ---------- theme ---------- */
+let pal, themeName;
+function themeNow() { const t = document.documentElement.getAttribute('data-theme'); if (t === 'dark' || t === 'light') return t; return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function ramp(stops) { const lut = new Uint8Array(256 * 3); for (let i = 0; i < 256; i++) { const e = i / 255; let k = 1; while (k < stops.length - 1 && e > stops[k][0]) k++; const a = stops[k - 1], b = stops[k], f = clamp((e - a[0]) / (b[0] - a[0]), 0, 1); for (let c = 0; c < 3; c++) lut[i * 3 + c] = lerp(a[1][c], b[1][c], f); } return lut; }
+function buildPalette() {
+  themeName = themeNow();
+  const dk = themeName === 'dark';
+  pal = dk ? {
+    land: ramp([[0, hex('#0b1d15')], [.3, hex('#17382a')], [.6, hex('#2b5a3f')], [1, hex('#5f9468')]]),
+    deep: hex('#05191c'), shallow: hex('#0f4a4d'), bg: '#08201f', shade: 1.35,
+    line: '188,245,120', lineA: .26, idxA: .5, shore: '150,240,230', grid: '210,230,170', ink: '#f2f6e8', halo: 'rgba(5,22,20,.85)', trail: '#f4f1e4', cloud: '255,255,255', shadow: '0,10,8', shA: .32, cloudA: .5, tint: TINT.dark, tintK: .95
+  } : {
+    land: ramp([[0, hex('#cfe5a6')], [.3, hex('#a7d08a')], [.6, hex('#7bb67a')], [1, hex('#4f9a6c')]]),
+    deep: hex('#1f8a8e'), shallow: hex('#6cc9c0'), bg: '#2f9a98', shade: 1.15,
+    line: '20,70,48', lineA: .3, idxA: .6, shore: '255,255,255', grid: '20,60,40', ink: '#0f2b1e', halo: 'rgba(240,250,225,.85)', trail: '#10281c', cloud: '255,255,255', shadow: '10,40,30', shA: .3, cloudA: .5, tint: TINT.light, tintK: .9
+  };
+  document.body.style.backgroundColor = pal.bg;
+  terrainT = -1; buildKey();
+}
+
+/* ---------- terrain compute ---------- */
+const tCanvas = document.createElement('canvas'); tCanvas.width = GX; tCanvas.height = GY;
+const tCtx = tCanvas.getContext('2d'), tImg = tCtx.createImageData(GX, GY);
+let terrainT = -1, curT = TN, waterL = .2, contours = [], shoreSeg = [];
+const LV0 = .1, LVSTEP = .05, NLV = 19;
+function buildTerrain(t) {
+  terrainT = t; ACC.fill(0);
+  peaks.forEach(p => { const a = .62 * interp(p.wave.points, t), f = p.foot; for (let i = 0; i < N; i++) ACC[i] += a * f[i]; });
+  Object.keys(doms).forEach(d => { const a = .8 + .5 * level(d, t), f = plat[d]; for (let i = 0; i < N; i++) ACC[i] += a * f[i]; });
+  crosses.forEach(k => { if (t < k.open[0] - .4 || t > k.open[1] + .4) return;
+    const act = sstep(k.open[0] - .3, k.open[0] + .3, t) * (1 - sstep(k.open[1] - .3, k.open[1] + .3, t)); if (act < .01) return;
+    let str = 1; k.c.domains.forEach(d => str = Math.min(str, level(d, t))); const a = .34 * act * (.35 + .65 * str), f = k.foot; for (let i = 0; i < N; i++) ACC[i] += a * f[i]; });
+  for (let i = 0; i < N; i++) E[i] = base[i] + det[i] * ACC[i];
+  waterL = .12 + .2 * sv('crypto', t);
+  const d = tImg.data, K = 30, Lx = -.55, Ly = -.65, Lz = .52;
+  for (let iy = 0; iy < GY; iy++) for (let ix = 0; ix < GX; ix++) {
+    const i = iy * GX + ix, e = E[i];
+    const e1 = E[iy * GX + Math.min(GX - 1, ix + 1)] - E[iy * GX + Math.max(0, ix - 1)], e2 = E[Math.min(GY - 1, iy + 1) * GX + ix] - E[Math.max(0, iy - 1) * GX + ix];
+    const nx = -K * e1, ny = -K * e2, nl = Math.sqrt(nx * nx + ny * ny + 1), sh = (nx * Lx + ny * Ly + Lz) / nl / Lz;
+    let r, g, b;
+    if (e < waterL) { const dp = sstep(0, .2, waterL - e); r = lerp(pal.shallow[0], pal.deep[0], dp); g = lerp(pal.shallow[1], pal.deep[1], dp); b = lerp(pal.shallow[2], pal.deep[2], dp); }
+    else { const li = clamp(Math.round(e * 255), 0, 255) * 3; r = pal.land[li]; g = pal.land[li + 1]; b = pal.land[li + 2];
+      const hh = sstep(.28, .95, e) * pal.tintK;
+      for (const k in doms) { const w = tw[k][i] * hh, tc = pal.tint[k]; if (w > .002) { const q = Math.min(.92, w * 1.5); r = lerp(r, tc[0], q); g = lerp(g, tc[1], q); b = lerp(b, tc[2], q); } }
+      const m = clamp(.62 + .38 * sh * pal.shade, .5, 1.55); r *= m; g *= m; b *= m; }
+    const o = i * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+  }
+  tCtx.putImageData(tImg, 0, 0);
+  // contours by marching squares
+  contours = []; for (let k = 0; k < NLV; k++) contours.push([]); shoreSeg = [];
+  const levels = []; for (let k = 0; k < NLV; k++) levels.push(LV0 + k * LVSTEP);
+  const seg = (arr, lv, ax, ay, av, bx, by, bv, cx, cy, cv, dx, dy, dv, idx) => {};
+  for (let iy = 0; iy < GY - 1; iy++) for (let ix = 0; ix < GX - 1; ix++) {
+    const i = iy * GX + ix, a = E[i], b = E[i + 1], c = E[i + GX + 1], dd = E[i + GX];
+    const mn = Math.min(a, b, c, dd), mx = Math.max(a, b, c, dd);
+    const x0 = (ix + .5) * CW, y0 = (iy + .5) * CH;
+    const doLevel = (lv, arr) => {
+      const idx = (a > lv ? 1 : 0) | (b > lv ? 2 : 0) | (c > lv ? 4 : 0) | (dd > lv ? 8 : 0); if (idx === 0 || idx === 15) return;
+      const T = [x0 + (lv - a) / (b - a) * CW, y0], R = [x0 + CW, y0 + (lv - b) / (c - b) * CH], B = [x0 + (lv - dd) / (c - dd) * CW, y0 + CH], Lf = [x0, y0 + (lv - a) / (dd - a) * CH];
+      const put = (p, q) => arr.push(p[0], p[1], q[0], q[1]);
+      switch (idx) { case 1: case 14: put(Lf, T); break; case 2: case 13: put(T, R); break; case 3: case 12: put(Lf, R); break; case 4: case 11: put(R, B); break; case 5: put(Lf, T); put(R, B); break;
+        case 6: case 9: put(T, B); break; case 7: case 8: put(Lf, B); break; case 10: put(T, R); put(Lf, B); break; }
+    };
+    for (let k = 0; k < NLV; k++) { const lv = levels[k]; if (lv < mn) continue; if (lv > mx) break; doLevel(lv, contours[k]); }
+    if (waterL >= mn && waterL <= mx) doLevel(waterL, shoreSeg);
+  }
+}
+
+/* ---------- clouds ---------- */
+const CLW = 150, CLH = 100;
+const cCanvas = document.createElement('canvas'), sCanvas = document.createElement('canvas');
+cCanvas.width = sCanvas.width = CLW; cCanvas.height = sCanvas.height = CLH;
+const cCtx = cCanvas.getContext('2d'), sCtx = sCanvas.getContext('2d'), cImg = cCtx.createImageData(CLW, CLH), sImg = sCtx.createImageData(CLW, CLH);
+function buildClouds(t, drift) {
+  const ai = sv('ai', t), th = 1.08 - .52 * ai, cd = cImg.data, sd = sImg.data;
+  const cr = pal.cloud.split(',').map(Number), sr = pal.shadow.split(',').map(Number);
+  for (let py = 0; py < CLH; py++) for (let px = 0; px < CLW; px++) {
+    const wx = (px + .5) / CLW * W, wy = (py + .5) / CLH * H;
+    const n = fbm(wx / 330 + drift * .9 + 7, wy / 300 + drift * .25, 4);
+    const bias = Math.exp(-(((wx - HUB.ai.x) ** 2) / (2 * 760 * 760) + ((wy - HUB.ai.y) ** 2) / (2 * 520 * 520)));
+    const v = n * .72 + bias * .5, a = sstep(th, th + .2, v), o = (py * CLW + px) * 4;
+    cd[o] = cr[0]; cd[o + 1] = cr[1]; cd[o + 2] = cr[2]; cd[o + 3] = a * 255 * pal.cloudA;
+    sd[o] = sr[0]; sd[o + 1] = sr[1]; sd[o + 2] = sr[2]; sd[o + 3] = a * 255 * pal.shA;
+  }
+  cCtx.putImageData(cImg, 0, 0); sCtx.putImageData(sImg, 0, 0);
+}
+
+/* ---------- canvas, camera ---------- */
+const cv = $('map'), ctx = cv.getContext('2d');
+let vw = 0, vh = 0, dpr = 1;
+const cam = { s: .6, x: W / 2, y: H / 2 };
+const MIN_S = () => Math.max(vw / W, vh / H) * .8;
+const toS = (x, y) => [(x - cam.x) * cam.s + vw / 2, (y - cam.y) * cam.s + vh / 2];
+const toW = (x, y) => [(x - vw / 2) / cam.s + cam.x, (y - vh / 2) / cam.s + cam.y];
+function limitCam() { cam.s = clamp(cam.s, MIN_S(), 4.2); const mx = vw / 2 / cam.s * .55, my = vh / 2 / cam.s * .55; cam.x = clamp(cam.x, -mx + 100, W + mx - 100); cam.y = clamp(cam.y, -my + 100, H + my - 100); }
+function resize() { const r = cv.getBoundingClientRect(); vw = r.width; vh = r.height; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); limitCam(); dirty = true; }
+function zoomAt(px, py, f) { const w = toW(px, py); cam.s = clamp(cam.s * f, MIN_S(), 4.2); cam.x = w[0] - (px - vw / 2) / cam.s; cam.y = w[1] - (py - vh / 2) / cam.s; limitCam(); dirty = true; }
+function flyTo(x, y, s) { cam.x = x; cam.y = y; if (s) cam.s = s; limitCam(); dirty = true; }
+
+/* ---------- draw ---------- */
+let dirty = true, items = [], hover = null, walking = false, following = false, driftT = 0;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function textOutline(txt, x, y, color) { ctx.lineWidth = 3.5; ctx.strokeStyle = pal.halo; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y); ctx.fillStyle = color; ctx.fillText(txt, x, y); }
+function spaced(txt, cx, cy, sp, color) { let w = 0; for (const ch of txt) w += ctx.measureText(ch).width + sp; w -= sp; let x = cx - w / 2; ctx.textAlign = 'left';
+  for (const ch of txt) { textOutline(ch, x, cy, color); x += ctx.measureText(ch).width + sp; } ctx.textAlign = 'center'; }
+const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+const FONT = '"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif', MONO = '"Spline Sans Mono",ui-monospace,Menlo,Consolas,monospace';
+
+function draw() {
+  const t = curT; if (Math.abs(terrainT - t) > 0.0005) buildTerrain(t);
+  if (!REDUCED) driftT = performance.now() / 90000; buildClouds(t, driftT);
+  items = [];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, vw, vh);
+  const s = cam.s; ctx.save(); ctx.translate(vw / 2 - cam.x * s, vh / 2 - cam.y * s); ctx.scale(s, s);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(tCanvas, 0, 0, W, H);
+  // survey grid = the conventional path
+  const cv_ = sv('conventional', t); ctx.lineWidth = 1 / s; ctx.strokeStyle = 'rgba(' + pal.grid + ',' + (.03 + .17 * cv_).toFixed(3) + ')'; ctx.beginPath();
+  for (let x = 0; x <= W; x += 150) { ctx.moveTo(x, 0); ctx.lineTo(x, H); } for (let y = 0; y <= H; y += 150) { ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke();
+  // contours
+  for (let k = 0; k < NLV; k++) { const arr = contours[k]; if (!arr.length) continue; const idx = (k % 4 === 0);
+    ctx.strokeStyle = 'rgba(' + pal.line + ',' + (idx ? pal.idxA : pal.lineA) + ')'; ctx.lineWidth = (idx ? 1.5 : .8) / Math.sqrt(s) * (s < .5 ? 1 : 1);
+    ctx.beginPath(); for (let i = 0; i < arr.length; i += 4) { ctx.moveTo(arr[i], arr[i + 1]); ctx.lineTo(arr[i + 2], arr[i + 3]); } ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(' + pal.shore + ',.55)'; ctx.lineWidth = 1.6 / Math.sqrt(s); ctx.beginPath(); for (let i = 0; i < shoreSeg.length; i += 4) { ctx.moveTo(shoreSeg[i], shoreSeg[i + 1]); ctx.lineTo(shoreSeg[i + 2], shoreSeg[i + 3]); } ctx.stroke();
+  // clouds + their shadow
+  ctx.drawImage(sCanvas, 34, 46, W, H); ctx.drawImage(cCanvas, 0, 0, W, H);
+  ctx.restore();
+
+  // ---- screen-space layers
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // hubs
+  Object.keys(HUB).forEach(id => { const h = HUB[id], p = toS(h.x, h.y); if (p[0] < -80 || p[0] > vw + 80 || p[1] < -80 || p[1] > vh + 80) return;
+    const tc = pal.tint[id]; ctx.lineWidth = 2; ctx.strokeStyle = pal.ink; ctx.fillStyle = rgba(tc, .9);
+    ctx.beginPath(); if (id === 'ai') { ctx.arc(p[0], p[1], 7, 0, 7); for (let a = 0; a < 8; a++) { ctx.moveTo(p[0] + Math.cos(a * .785) * 11, p[1] + Math.sin(a * .785) * 11); ctx.lineTo(p[0] + Math.cos(a * .785) * 16, p[1] + Math.sin(a * .785) * 16); } }
+    else if (id === 'crypto') { for (let r = -1; r <= 1; r++) { ctx.moveTo(p[0] - 14, p[1] + r * 6); ctx.bezierCurveTo(p[0] - 7, p[1] + r * 6 - 6, p[0] - 2, p[1] + r * 6 + 6, p[0] + 4, p[1] + r * 6); ctx.lineTo(p[0] + 14, p[1] + r * 6 - 2); } }
+    else { ctx.rect(p[0] - 8, p[1] - 8, 16, 16); ctx.moveTo(p[0] - 8, p[1]); ctx.lineTo(p[0] + 8, p[1]); ctx.moveTo(p[0], p[1] - 8); ctx.lineTo(p[0], p[1] + 8); }
+    ctx.stroke(); ctx.font = '600 ' + clamp(13 * Math.pow(s, .3), 11, 16) + 'px ' + MONO; textOutline(h.name.toUpperCase(), p[0], p[1] + 28, pal.ink);
+    items.push({ type: 'hub', id, x: p[0], y: p[1], r: 24, label: h.name, wx: h.x, wy: h.y }); });
+  // region names + peaks
+  Object.keys(doms).forEach(id => { const o = doms[id], p = toS(o.cx, o.cy + 235); const fs = clamp(24 * Math.pow(s, .55), 13, 34);
+    ctx.font = '800 ' + fs + 'px ' + FONT; spaced(o.d.name.toUpperCase(), p[0], p[1], fs * .32, rgba(pal.tint[id], 1));
+    items.push({ type: 'field', id, x: p[0], y: p[1], r: fs * 2.2, label: o.d.name, wx: o.cx, wy: o.cy + 235 });
+    if (s > .78) { ctx.font = '500 ' + clamp(10 * Math.pow(s, .3), 10, 12) + 'px ' + MONO; o.peaks.forEach(pk => { const q = toS(pk.x, pk.y), lv = interp(pk.wave.points, t); const nm = pk.wave.name.length > 30 ? pk.wave.name.slice(0, 29) + '…' : pk.wave.name;
+      ctx.globalAlpha = .55 + .45 * lv; textOutline(nm.toLowerCase(), q[0], q[1], pal.ink); ctx.globalAlpha = 1; }); } });
+
+  // passes (crossings)
+  const live = liveCross(t), liveSet = new Set(live.map(k => k.id)), pulse = REDUCED ? 0 : (Math.sin(performance.now() / 420) + 1) / 2;
+  const you = trailAt(t), youS = toS(you[0], you[1]);
+  crosses.forEach(k => { if (!isOpen(k.open, t)) return; const p = toS(k.x, k.y), on = liveSet.has(k.id);
+    // dotted track from the walker to a pass he stood beside
+    if (on) { ctx.setLineDash([1, 7]); ctx.lineCap = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = rgba(hex(pal.trail), .45 + bothIn(k, yearOf(t)) * .09); ctx.beginPath(); ctx.moveTo(youS[0], youS[1]);
+      const mx = (youS[0] + p[0]) / 2 + (p[1] - youS[1]) * .12, my = (youS[1] + p[1]) / 2 - (p[0] - youS[0]) * .12; ctx.quadraticCurveTo(mx, my, p[0], p[1]); ctx.stroke(); ctx.setLineDash([]); }
+    const r = on ? 9 : 6; ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(.785);
+    if (on) { ctx.fillStyle = rgba(hex(pal.trail), .12 + pulse * .1); ctx.fillRect(-r - 5 - pulse * 3, -r - 5 - pulse * 3, 2 * (r + 5 + pulse * 3), 2 * (r + 5 + pulse * 3)); }
+    ctx.fillStyle = on ? pal.trail : 'rgba(0,0,0,.25)'; ctx.strokeStyle = on ? pal.bg : pal.trail; ctx.lineWidth = 2; ctx.fillRect(-r / 1.4, -r / 1.4, r * 1.43, r * 1.43); ctx.strokeRect(-r / 1.4, -r / 1.4, r * 1.43, r * 1.43); ctx.restore();
+    items.push({ type: 'pass', id: k.id, x: p[0], y: p[1], r: 17, label: k.c.title, wx: k.x, wy: k.y }); });
+
+  // the AI branch not taken
+  const nAI = EXAMPLE.notice.ai;
+  if (t >= nAI.t) { const a = trailAt(nAI.t), as = toS(a[0], a[1]), h = toS(HUB.ai.x, HUB.ai.y), ai = sv('ai', t);
+    ctx.setLineDash([1, 8 + (1 - ai) * 6]); ctx.lineCap = 'round'; ctx.lineWidth = 2 + ai * 4; ctx.strokeStyle = rgba(hex(pal.trail), .35 + ai * .4);
+    ctx.beginPath(); ctx.moveTo(as[0], as[1]); ctx.quadraticCurveTo((as[0] + h[0]) / 2 - 60 * s, (as[1] + h[1]) / 2, h[0], h[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.trail; ctx.font = '500 11px ' + MONO; textOutline('read, then stopped', (as[0] + h[0]) / 2 - 36 * s, (as[1] + h[1]) / 2 - 8, pal.ink);
+    items.push({ type: 'omitAI', id: 'ai', x: (as[0] + h[0]) / 2 - 24 * s, y: (as[1] + h[1]) / 2, r: 22, label: 'AI noticed late 2020, not followed', wx: 0, wy: 0 }); }
+
+  // bets as flags
+  const walked = [];
+  Object.keys(bets).forEach(id => { const bt = bets[id], tk = bt.taken; let vis = isOpen(bt.open, t), fade = sstep(bt.open[0], bt.open[0] + .35, t);
+    if (tk) { vis = t >= tk.year; fade = 1; } if (!vis) return;
+    const closed = bt.open[1] < 2027 && t >= bt.open[1]; if (closed && !tk) return;
+    const p = toS(bt.x, bt.y); if (p[0] < -30 || p[0] > vw + 30 || p[1] < -40 || p[1] > vh + 40) return;
+    const tc = bt.kind === 'shared' ? pal.tint[bt.sharedId] : pal.tint[bt.domain];
+    if (tk) { const w = trailAt(tk.year), ws = toS(w[0], w[1]); ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.strokeStyle = rgba(tc, closed ? .5 : .95);
+      ctx.beginPath(); ctx.moveTo(ws[0], ws[1]); ctx.quadraticCurveTo((ws[0] + p[0]) / 2 + (p[1] - ws[1]) * .18, (ws[1] + p[1]) / 2 - (p[0] - ws[0]) * .18, p[0], p[1]); ctx.stroke(); }
+    ctx.globalAlpha = (closed ? .5 : 1) * (tk ? 1 : .35 + .65 * fade);
+    const sz = tk ? 1.25 : 1; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], p[1] - 15 * sz); ctx.stroke();
+    ctx.fillStyle = rgba(tc, 1); ctx.beginPath(); ctx.moveTo(p[0], p[1] - 15 * sz); ctx.lineTo(p[0] + 11 * sz, p[1] - 11.5 * sz); ctx.lineTo(p[0], p[1] - 8 * sz); ctx.closePath();
+    if (tk) { ctx.fill(); ctx.stroke(); } else { ctx.globalAlpha *= .85; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (hover && hover.id === id || s > 1.7) { ctx.font = '500 11px ' + MONO; ctx.textAlign = 'left'; const nm = bt.b.title.length > 38 ? bt.b.title.slice(0, 37) + '…' : bt.b.title; textOutline(nm, p[0] + 14, p[1] - 18, pal.ink); ctx.textAlign = 'center'; }
+    items.push({ type: 'bet', id, x: p[0], y: p[1] - 9, r: 15, label: bt.b.title, wx: bt.x, wy: bt.y }); });
+
+  // main trail
+  const u = clamp(t - T0, 0, YEARS.length - 1) * SEG, ui = Math.floor(u);
+  const path = (from, to) => { ctx.beginPath(); for (let i = from; i <= to; i++) { const q = toS(trail[i][0], trail[i][1]); if (i === from) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); } };
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = rgba(hex(pal.trail), .16); ctx.lineWidth = 2; ctx.setLineDash([2, 6]); path(Math.min(ui, trail.length - 2), trail.length - 1); ctx.stroke(); ctx.setLineDash([]);
+  if (ui >= 1) { path(0, Math.min(ui, trail.length - 1)); ctx.lineTo(youS[0], youS[1]);
+    ctx.strokeStyle = pal.halo; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = pal.trail; ctx.lineWidth = 4; ctx.stroke(); }
+  // cuts
+  cuts.forEach(c => { if (t < c.year) return; const w = wpos[c.year - 2016], ws = toS(w[0], w[1]), o = doms[c.domain], os = toS(o.cx, o.cy);
+    const dx = os[0] - ws[0], dy = os[1] - ws[1], L = Math.hypot(dx, dy) || 1, ex = ws[0] + dx / L * 44, ey = ws[1] + dy / L * 44, tc = pal.tint[c.domain];
+    ctx.strokeStyle = rgba(tc, 1); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ws[0], ws[1]); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = pal.halo; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ex - 8, ey - 8); ctx.lineTo(ex + 8, ey + 8); ctx.moveTo(ex + 8, ey - 8); ctx.lineTo(ex - 8, ey + 8); ctx.stroke();
+    ctx.strokeStyle = rgba(tc, 1); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex - 8, ey - 8); ctx.lineTo(ex + 8, ey + 8); ctx.moveTo(ex + 8, ey - 8); ctx.lineTo(ex - 8, ey + 8); ctx.stroke();
+    items.push({ type: 'cut', id: c.domain + c.year, x: ex, y: ey, r: 17, label: o.d.name + ': the line cut in ' + c.year, wx: 0, wy: 0, c }); });
+  // waypoints with their compass
+  YEARS.forEach((y, i) => { const w = wpos[i], p = toS(w[0], w[1]), past = t >= y; ctx.globalAlpha = past ? 1 : .35;
+    Object.keys(doms).forEach(d => { const r = rate(d, y); if (!r || !r[0]) return; const o = doms[d], q = toS(o.cx, o.cy), a = Math.atan2(q[1] - p[1], q[0] - p[0]), l0 = 8, l1 = 8 + 4 + r[0] * 6;
+      ctx.strokeStyle = pal.halo; ctx.lineWidth = 3 + r[1] * 1.6 + 2.5; ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(a) * l0, p[1] + Math.sin(a) * l0); ctx.lineTo(p[0] + Math.cos(a) * l1, p[1] + Math.sin(a) * l1); ctx.stroke();
+      ctx.strokeStyle = rgba(pal.tint[d], 1); ctx.lineWidth = 3 + r[1] * 1.6; ctx.beginPath(); ctx.moveTo(p[0] + Math.cos(a) * l0, p[1] + Math.sin(a) * l0); ctx.lineTo(p[0] + Math.cos(a) * l1, p[1] + Math.sin(a) * l1); ctx.stroke(); });
+    ctx.fillStyle = pal.trail; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.font = '600 11px ' + MONO; textOutline("'" + String(y).slice(2), p[0] + 14, p[1] + 17, pal.ink); ctx.globalAlpha = 1;
+    items.push({ type: 'wp', id: y, x: p[0], y: p[1], r: 17, label: String(y), wx: w[0], wy: w[1] }); });
+  // the walker
+  ctx.fillStyle = rgba(hex(pal.trail), .2 + pulse * .15); ctx.beginPath(); ctx.arc(youS[0], youS[1], 14 + pulse * 5, 0, 7); ctx.fill();
+  ctx.fillStyle = pal.trail; ctx.strokeStyle = pal.bg; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(youS[0], youS[1], 8, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = pal.bg; ctx.beginPath(); ctx.arc(youS[0], youS[1], 3, 0, 7); ctx.fill();
+  items.push({ type: 'wp', id: yearOf(t), x: youS[0], y: youS[1], r: 14, label: 'You, ' + fmtT(t), wx: you[0], wy: you[1], prio: 1 });
+
+  // hover label
+  if (hover) { ctx.font = '600 12px ' + MONO; ctx.textAlign = 'left'; const lab = hover.label, tw_ = ctx.measureText(lab).width + 16, bx = clamp(hover.x + 14, 6, vw - tw_ - 6), by = clamp(hover.y - 34, 50, vh - 120);
+    ctx.fillStyle = pal.halo; ctx.fillRect(bx, by, tw_, 24); ctx.fillStyle = pal.ink; ctx.fillText(lab, bx + 8, by + 13); ctx.textAlign = 'center'; }
+  placeNote();
+}
+
+/* ---------- ui bits ---------- */
+const slider = $('yr');
+function syncUI() { const y = Math.floor(curT); $('yb').textContent = y; $('ym').textContent = MONTHS[Math.min(11, Math.floor((curT - y) * 12))]; slider.value = curT; }
+(function ticks() { const tk = $('ticks'); for (let y = 2016; y <= 2026; y++) { const sp = el('span'); sp.style.left = ((y - T0) / (TN - T0) * 100) + '%'; tk.appendChild(sp); if (y % 5 === 0 && y < 2026) { const l = el('span', 'lbl', String(y)); l.style.left = sp.style.left; l.style.top = '-12px'; tk.appendChild(l); } }
+  [[EXAMPLE.notice.ai.t, '#fff'], [EXAMPLE.notice.crypto.t, '#46d7eb']].forEach(([t, c]) => { const sp = el('span', 'ev'); sp.style.left = ((t - T0) / (TN - T0) * 100) + '%'; sp.style.background = c; sp.style.boxShadow = '0 0 0 1px rgba(0,0,0,.4)'; tk.appendChild(sp); }); })();
+const walkIcon = on => on ? '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" fill="currentColor"/></svg>';
+function setWalk(on) { walking = on; $('walk').innerHTML = walkIcon(on); $('walk').classList.toggle('on', on); $('walk').setAttribute('aria-label', on ? 'Pause' : 'Walk forward through the years'); if (on) following = true; }
+function buildKey() {
+  const k = $('keybox'); k.textContent = ''; const tc = pal.tint;
+  const row = (svg, txt) => { const d = el('div'); d.innerHTML = svg; d.appendChild(document.createTextNode(txt)); k.appendChild(d); };
+  const ink = pal.trail;
+  row('<svg viewBox="0 0 30 14"><path d="M2 7h26" stroke="' + ink + '" stroke-width="4" stroke-linecap="round"/></svg>', 'the path walked');
+  row('<svg viewBox="0 0 30 14"><path d="M2 7h26" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 6" opacity=".8"/></svg>', 'a path not taken');
+  row('<svg viewBox="0 0 30 14"><path d="M15 13V2M15 2l9 3-9 3" fill="' + rgba(tc.music, 1) + '" stroke="' + ink + '" stroke-width="1.5"/></svg>', 'a bet that was open');
+  row('<svg viewBox="0 0 30 14"><rect x="9" y="2" width="10" height="10" transform="rotate(45 14 7)" fill="' + ink + '"/></svg>', 'a pass where fields cross');
+  row('<svg viewBox="0 0 30 14"><path d="M2 7h14" stroke="' + rgba(tc.markets, 1) + '" stroke-width="3" stroke-linecap="round"/><path d="M20 3l7 8M27 3l-7 8" stroke="' + rgba(tc.markets, 1) + '" stroke-width="3" stroke-linecap="round"/></svg>', 'a line that was cut');
+  row('<svg viewBox="0 0 30 14"><path d="M4 7h14M10 3l8 4-8 4" stroke="' + rgba(tc.writing, 1) + '" stroke-width="3" fill="none" stroke-linecap="round"/></svg>', 'pull toward a field (input)');
+}
+
+/* ---------- notes ---------- */
+const note = $('note'); let noteAnchor = null, noteKey = '';
+const mobile = () => matchMedia('(max-width:620px)').matches;
+function closeNote() { note.classList.remove('show'); noteAnchor = null; noteKey = ''; }
+function sec(parent, h, txt) { const s = el('div', 'sec'); s.appendChild(el('h3', '', h)); if (txt != null) s.appendChild(el('p', '', txt)); parent.appendChild(s); return s; }
+function tags(parent, list) { const d = el('div', 'tags'); list.forEach(x => d.appendChild(el('span', 'tag' + (x[1] ? ' hot' : ''), x[0]))); parent.appendChild(d); }
+function link(parent, title, sub, fn) { const b = el('button', 'lnk'); b.appendChild(document.createTextNode(title)); if (sub) b.appendChild(el('small', '', sub)); b.addEventListener('click', fn); parent.appendChild(b); return b; }
+function sources(parent, arr) { const urls = (arr || []).filter(u => typeof u === 'string' && u.indexOf('https://') === 0); if (!urls.length) return; const s = sec(parent, 'Sources'); const d = el('div', 'src');
+  urls.slice(0, 5).forEach(u => { const a = el('a', '', u.replace(/^https:\/\//, '').slice(0, 60)); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; d.appendChild(a); }); s.appendChild(d); }
+function outcomes(parent, o) { if (!o) return; const s = sec(parent, 'If it had been tried'); const g = el('div', 'out');
+  [['low', '#ff6b5e'], ['typical', '#c9c9b0'], ['high', '#22d3a8']].forEach(([k, c]) => { if (!o[k]) return; const dot = el('i'); dot.style.background = c; g.appendChild(dot); g.appendChild(el('span', '', o[k])); g.appendChild(el('span')); g.appendChild(el('em', '', k)); }); s.appendChild(g); }
+function showNote(kick, title, build, anchor, key) {
+  note.textContent = ''; const hd = el('div', 'hd'); hd.appendChild(el('div', 'kick', kick)); hd.appendChild(el('h2', '', title)); const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Close note'); x.addEventListener('click', closeNote); hd.appendChild(x); note.appendChild(hd);
+  const bd = el('div', 'bd'); build(bd); note.appendChild(bd); note.classList.add('show'); note.scrollTop = 0; noteAnchor = anchor; noteKey = key || ''; dirty = true; }
+function placeNote() { if (!note.classList.contains('show') || mobile()) { if (mobile()) note.style.left = ''; return; } if (!noteAnchor) return;
+  const p = toS(noteAnchor[0], noteAnchor[1]), w = 348, h = note.offsetHeight; let l = p[0] + 24; if (l + w > vw - 8) l = p[0] - w - 24; l = clamp(l, 8, vw - w - 8);
+  note.style.left = l + 'px'; note.style.top = clamp(p[1] - 40, 56, Math.max(56, vh - h - 90)) + 'px'; }
+
+function whatKnown(t, ids) { const out = []; ids.forEach(id => { const sh = shared[id]; const sg = sh.signals.filter(g => g.t <= t).slice(-1)[0]; if (sg) out.push([Math.floor(sg.t), sh.name + ': ' + sg.text]); }); return out; }
+
+function betNote(id) { const bt = bets[id], b = bt.b; const dn = bt.kind === 'shared' ? shared[bt.sharedId].name : doms[bt.domain].d.name;
+  showNote((bt.kind === 'shared' ? 'Shared wave · ' : 'Bet · ') + dn, b.title, bd => {
+    const tg = [[fmtOpen(b.open)]]; tg.push([isOpen(b.open, curT) ? 'open at this date' : (curT < b.open[0] ? 'not open yet' : 'closed by now'), isOpen(b.open, curT)]);
+    if (bt.taken) tg.push(['walked: ' + bt.taken.year, true]); else tg.push(['not taken']); tags(bd, tg);
+    if (bt.taken) sec(bd, 'What you did', bt.taken.text + ' (' + bt.taken.year + ', ' + (bt.taken.sure === 'sure' ? 'sure' : 'rough memory') + ')');
+    sec(bd, 'Who it suits', b.who); sec(bd, 'Cost', b.cost); sec(bd, 'What was knowable then', b.evidenceThen); sec(bd, 'Base rate', b.baseRate);
+    outcomes(bd, b.outcomes); sources(bd, b.sources); sec(bd, 'Confidence in the sourcing', b.confidence || 'unrated'); }, [bt.x, bt.y], 'bet:' + id); }
+
+function passNote(id) { const k = crossById[id], c = k.c, ys = bothYears(k);
+  showNote('Pass · ' + k.nodes.map(n => (doms[n.id] ? doms[n.id].d.name : shared[n.id].name)).join(' + '), c.title, bd => {
+    tags(bd, [[fmtOpen(c.open)], [isOpen(c.open, curT) ? 'open at this date' : (curT < c.open[0] ? 'not open yet' : 'closed by now'), isOpen(c.open, curT)], ['not taken']]);
+    if (ys.length) { const s = sec(bd, 'Where you stood', 'You had real input in ' + c.domains.map(d => doms[d].d.name).join(' and ') + ' at the same time in ' + ys.length + (ys.length === 1 ? ' year: ' : ' years: ') + ys.join(', ') + ' (input 1 or more in every field it joins). The bet was open the whole time.');
+      c.domains.forEach(d => { const r = el('div', 'row'); r.appendChild(el('span', 'f', doms[d].d.name)); r.appendChild(el('span', 'pips', ys.map(y => { const q = rate(d, y); return q ? q[0] : 0; }).join(' '))); r.appendChild(el('span', '', 'input by year')); s.appendChild(r); }); }
+    else sec(bd, 'Where you stood', 'You were never in all of these fields at once while it was open.');
+    sec(bd, 'Who it suits', c.who); sec(bd, 'Cost', c.cost); sec(bd, 'What was knowable then', c.evidenceThen); sec(bd, 'Base rate', c.baseRate); outcomes(bd, c.outcomes); sources(bd, c.sources); }, [k.x, k.y], 'pass:' + id); }
+
+function wpNote(y) { const i = y - 2016, w = wpos[i];
+  showNote('Waypoint · ' + y, 'Where you were in ' + y, bd => {
+    const s = sec(bd, 'Input and place by field'); Object.keys(doms).forEach(d => { const r = rate(d, y), row = el('div', 'row'); row.appendChild(el('span', 'f', doms[d].d.name)); row.style.color = ''; const sw = el('span', '', ''); row.appendChild(sw);
+      if (r) { sw.className = 'pips'; sw.textContent = 'in ' + pips(r[0]) + '  place ' + pips(r[1]); } else sw.textContent = 'no rating'; const dot = row.firstChild; dot.style.color = rgba(pal.tint[d], 1); dot.style.filter = 'none'; dot.style.fontWeight = '600'; s.appendChild(row); });
+    const ent = EXAMPLE.entries.filter(e => e.year === y); if (ent.length) { const s2 = sec(bd, 'What you did'); ent.forEach(e => { const r = el('div', 'row'); r.appendChild(el('span', 'f', doms[e.domain].d.name)); r.appendChild(el('span', '', e.text + (e.sure === 'rough' ? ' (rough memory)' : ''))); s2.appendChild(r); }); }
+    const n = EXAMPLE.notice; [['ai', 'AI'], ['crypto', 'Crypto']].forEach(([id, nm]) => { if (Math.floor(n[id].t) === y) sec(bd, nm + ' noticed (depth ' + n[id].depth + ': ' + DEPTH[n[id].depth] + ')', n[id].note); });
+    const kn = whatKnown(y + .5, ['ai', 'crypto', 'conventional']); if (kn.length) { const s3 = sec(bd, 'In the air that year'); const g = el('div', 'tl'); kn.forEach(k => { g.appendChild(el('b', '', k[0])); g.appendChild(el('span', '', k[1])); }); s3.appendChild(g); }
+    const ops = crosses.filter(k => isOpen(k.open, y + .5) && bothIn(k, y)); if (ops.length) { const s4 = sec(bd, 'Passes you were beside, not taken'); ops.slice(0, 5).forEach(k => link(s4, k.c.title, 'open ' + fmtOpen(k.open), () => passNote(k.id))); }
+    const wc = cuts.filter(c => c.year === y); wc.forEach(c => { const s5 = sec(bd, 'A line cut here'); link(s5, doms[c.domain].d.name + ' went to zero', 'what happened while you were away', () => cutNote(c)); }); }, [w[0], w[1]], 'wp:' + y); }
+
+function cutNote(c) { const o = doms[c.domain], y = c.year; let back = null; for (let k = y + 1; k <= 2025; k++) { const r = rate(c.domain, k); if (r && r[0] >= 2) { back = k; break; } }
+  const away = []; for (let k = y; k <= (back || 2026) - 1; k++) { const r = rate(c.domain, k); if (!r || r[0] === 0) away.push(k); }
+  let years = 0, draws = 0; for (let k = 2016; k <= 2025; k++) { const r = rate(c.domain, k); if (r) { years++; if (r[0] >= 1) draws++; } }
+  const e = EXAMPLE.entries.filter(x => x.domain === c.domain && Math.abs(x.year - y) <= 1);
+  showNote('A line that was cut · ' + o.d.name, o.d.name + ': input fell from ' + rate(c.domain, y - 1)[0] + ' to 0 in ' + y, bd => {
+    tags(bd, [[draws + ' of ' + years + ' rated years with input'], [back ? 'came back in ' + back : 'not back yet']]);
+    if (e.length) sec(bd, 'What the record says', e.map(x => x.year + ': ' + x.text).join('. ') + '.');
+    const s = sec(bd, 'What the field did while you were away'); const g = el('div', 'tl'); const t1 = y + .5, t2 = (back || 2025) + .5;
+    o.peaks.forEach(p => { const a = interp(p.wave.points, t1), b = interp(p.wave.points, t2); g.appendChild(el('b', '', (b >= a ? '↑' : '↓') + ' ' + Math.abs(b - a).toFixed(2))); g.appendChild(el('span', '', p.wave.name + ': ' + a.toFixed(2) + ' to ' + b.toFixed(2))); }); s.appendChild(g);
+    const opened = []; Object.keys(bets).forEach(id => { const bt = bets[id]; if (bt.domain === c.domain && bt.open[0] >= y && bt.open[0] < (back || 2026)) opened.push(bt); });
+    if (opened.length) { const s2 = sec(bd, 'Bets that opened in the gap'); opened.sort((a, b) => a.open[0] - b.open[0]).forEach(bt => link(s2, bt.b.title, fmtOpen(bt.open), () => betNote(bt.b.id))); }
+    sec(bd, 'How to read it', 'The point is persistence: more draws on a lane that was moving. Judge the stop by what was knowable then, not by where the lane went.'); }, [wpos[y - 2016][0], wpos[y - 2016][1]], 'cut:' + c.domain + y); }
+
+function aiNote() { const n = EXAMPLE.notice.ai, ai = shared.ai, t0 = n.t;
+  showNote('Noticed, not followed · ' + fmtT(t0), 'AI at depth ' + n.depth + ': read about it, then stopped', bd => {
+    tags(bd, [['depth ' + n.depth + ' of 3: ' + DEPTH[n.depth], true], ['AI heat then ' + sv('ai', t0).toFixed(2)], ['now ' + sv('ai', curT).toFixed(2)]]);
+    sec(bd, 'What you wrote then', n.note);
+    const s1 = sec(bd, 'What was knowable that autumn'); const g1 = el('div', 'tl'); ai.signals.filter(g => g.t <= t0).slice(-3).forEach(g => { g1.appendChild(el('b', '', String(Math.floor(g.t)))); g1.appendChild(el('span', '', g.text)); }); s1.appendChild(g1);
+    const s2 = sec(bd, 'Where that branch went without you'); const g2 = el('div', 'tl'); ai.signals.filter(g => g.t > t0 && g.t <= curT).forEach(g => { g2.appendChild(el('b', '', String(Math.floor(g.t)))); g2.appendChild(el('span', '', g.text)); }); s2.appendChild(g2);
+    const s3 = sec(bd, 'Steps that were open then'); ai.bets.filter(b => isOpen(b.open, t0)).forEach(b => link(s3, b.title, fmtOpen(b.open), () => betNote(b.id)));
+    sec(bd, 'How to read it', 'Reading about GPT-3 and moving on was cheap and reasonable. The map shows what the same hour of attention would have been standing next to.'); }, [HUB.ai.x - 120, HUB.ai.y + 120], 'ai'); }
+
+function fieldNote(id) { const o = doms[id], d = o.d;
+  showNote('Field', d.name, bd => { sec(bd, 'What it is', d.summary); const s = sec(bd, 'Temperament it asks for'); tags(s, d.temperament.map(x => [x]));
+    sec(bd, 'Input', d.input); sec(bd, 'Place', d.place);
+    const s2 = sec(bd, 'Waves in this range, at ' + fmtT(curT)); const g = el('div', 'tl'); o.peaks.forEach(p => { g.appendChild(el('b', '', interp(p.wave.points, curT).toFixed(2))); g.appendChild(el('span', '', p.wave.name)); }); s2.appendChild(g);
+    const s3 = sec(bd, 'Bets open now'); Object.keys(bets).filter(k => bets[k].domain === id && isOpen(bets[k].open, curT)).forEach(k => link(s3, bets[k].b.title, fmtOpen(bets[k].open), () => betNote(k))); }, [o.cx, o.cy + 235], 'field:' + id); }
+
+function hubNote(id) { const sh = shared[id], h = HUB[id];
+  showNote('Shared wave · ' + (id === 'ai' ? 'weather' : id === 'crypto' ? 'water' : 'grid'), sh.name, bd => {
+    tags(bd, [['heat ' + sv(id, curT).toFixed(2) + ' at ' + fmtT(curT), true], ['confidence: ' + (sh.confidence || 'unrated')]]);
+    const sg = sh.signals.filter(g => g.t <= curT).slice(-4); if (sg.length) { const s = sec(bd, 'Latest signals'); const g = el('div', 'tl'); sg.forEach(x => { g.appendChild(el('b', '', String(Math.floor(x.t)))); g.appendChild(el('span', '', x.text)); }); s.appendChild(g); }
+    const s2 = sec(bd, 'Bets open at this date'); sh.bets.filter(b => isOpen(b.open, curT)).forEach(b => link(s2, b.title, fmtOpen(b.open), () => betNote(b.id)));
+    sources(bd, sh.sources); }, [h.x, h.y], 'hub:' + id); }
+
+/* ---------- interaction ---------- */
+function hit(px, py) { let best = null, bd = 1e9; items.forEach(it => { const d = Math.hypot(it.x - px, it.y - py); if (d <= Math.max(it.r, 17) + (it.prio ? 2 : 0) && d - (it.prio || 0) * 4 < bd) { bd = d - (it.prio || 0) * 4; best = it; } }); return best; }
+function activate(it) { const t = it.type; if (t === 'bet') betNote(it.id); else if (t === 'pass') passNote(it.id); else if (t === 'wp') wpNote(it.id); else if (t === 'cut') cutNote(it.c); else if (t === 'omitAI') aiNote(); else if (t === 'field') fieldNote(it.id); else if (t === 'hub') hubNote(it.id); }
+const ptrs = new Map(); let drag = null, pinch = null;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.classList.add('grabbing');
+  if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: cam.s }; drag = null; } });
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (!ptrs.has(e.pointerId)) { const h = hit(px, py); if ((h && h.id) !== (hover && hover.id) || (h && hover && h.type !== hover.type)) { hover = h; cv.classList.toggle('hot', !!h); dirty = true; } return; }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, (pinch.s * d / pinch.d) / cam.s); following = false; }
+  else if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true; if (drag.moved) { cam.x = drag.cx - dx / cam.s; cam.y = drag.cy - dy / cam.s; limitCam(); dirty = true; following = false; } } });
+function endPtr(e) { const was = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; cv.classList.remove('grabbing');
+  if (e.type === 'pointerup' && was && drag && !drag.moved && ptrs.size === 0) { const r = cv.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top); if (h) activate(h); else closeNote(); }
+  if (ptrs.size === 0) drag = null; }
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('pointerleave', () => { if (hover) { hover = null; dirty = true; } });
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))); following = false; }, { passive: false });
+cv.addEventListener('keydown', e => { const st = 60 / cam.s; let used = true;
+  if (e.key === 'ArrowLeft') cam.x -= st; else if (e.key === 'ArrowRight') cam.x += st; else if (e.key === 'ArrowUp') cam.y -= st; else if (e.key === 'ArrowDown') cam.y += st; else if (e.key === '+' || e.key === '=') zoomAt(vw / 2, vh / 2, 1.25); else if (e.key === '-') zoomAt(vw / 2, vh / 2, .8); else used = false;
+  if (used) { e.preventDefault(); limitCam(); dirty = true; following = false; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNote(); });
+$('zin').addEventListener('click', () => zoomAt(vw / 2, vh / 2, 1.4)); $('zout').addEventListener('click', () => zoomAt(vw / 2, vh / 2, 1 / 1.4));
+$('zhome').addEventListener('click', () => { const p = trailAt(curT); flyTo(p[0], p[1], Math.max(cam.s, .9)); });
+$('keybtn').addEventListener('click', () => { const b = $('keybox'); const on = b.classList.toggle('show'); $('keybtn').setAttribute('aria-expanded', on); });
+slider.addEventListener('input', () => { curT = parseFloat(slider.value); setWalk(false); following = false; syncUI(); dirty = true; });
+$('walk').addEventListener('click', () => { if (REDUCED) { curT = curT >= 2025.5 ? 2016 : Math.floor(curT) + 1; syncUI(); dirty = true; const p = trailAt(curT); flyTo(p[0], p[1]); return; }
+  if (walking) { setWalk(false); return; } if (curT > 2026.5) curT = T0; setWalk(true); const p = trailAt(curT); flyTo(p[0], p[1], Math.max(cam.s, .85)); });
+
+/* ---------- loop ---------- */
+let last = performance.now(), acc = 0;
+function frame(now) { const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (walking) { curT = Math.min(TN, curT + dt * .32); if (curT >= TN) setWalk(false); syncUI(); dirty = true;
+    if (following) { const p = trailAt(curT); cam.x = lerp(cam.x, p[0], .06); cam.y = lerp(cam.y, p[1], .06); limitCam(); } }
+  acc += dt; if (!REDUCED && acc > .07) { acc = 0; dirty = true; }
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(frame); }
+
+/* ---------- boot ---------- */
+buildPalette();
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { buildPalette(); dirty = true; });
+new MutationObserver(() => { buildPalette(); dirty = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+window.addEventListener('resize', resize);
+setWalk(false); resize();
+{ const p = trailAt(TN); cam.s = Math.max(vw / W * 1.05, vh / H * 1.05, vw < 700 ? .5 : 0); if (vw >= 700) { cam.x = W / 2; cam.y = H / 2; } else { cam.x = p[0]; cam.y = p[1]; } limitCam(); }
+syncUI();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+requestAnimationFrame(frame);
+window.__lb = { setT: t => { curT = t; syncUI(); dirty = true; }, cam, wp: wpNote, ai: aiNote, cut: cutNote, cuts, pass: passNote, bet: betNote, field: fieldNote, hub: hubNote };
+}
+</script>
+</body>
+</html>
