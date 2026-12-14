@@ -1,6 +1,7 @@
 {
 const BASE = window.LOOKBACK_DOMAINS || [];
 const SHARED = window.LOOKBACK_SHARED || [];
+const CROSS = window.LOOKBACK_CROSSINGS || [];
 const T0 = 2016, T1 = 2027;
 const YEARS = Array.from({ length: T1 - T0 }, (_, i) => T0 + i);
 const KEY = 'lookback.v1';
@@ -46,7 +47,7 @@ const EXAMPLE = {
     athletics: { 2018: [1, 1], 2019: [3, 2], 2020: [1, 0], 2021: [1, 1], 2022: [2, 1], 2023: [2, 2], 2024: [3, 3], 2025: [2, 2] }
   }
 };
-const EMPTY = { example: false, birthYear: null, custom: [], entries: [], ratings: {}, notice: {}, took: {} };
+const EMPTY = { example: false, birthYear: null, custom: [], entries: [], ratings: {}, notice: {}, took: {}, extraBets: [] };
 
 function norm(j) { return Object.assign(clone(EMPTY), j); }
 function load() {
@@ -128,6 +129,16 @@ function allBets() {
   const out = [];
   SHARED.forEach(w => (w.bets || []).forEach(b => out.push({ ...b, src: SH + ':' + w.id, srcName: w.name, waveId: w.id })));
   domains().forEach(d => (d.bets || []).forEach(b => out.push({ ...b, src: d.id, srcName: d.name, waveId: b.wave })));
+  (S.extraBets || []).forEach(b => {
+    if (b.domains && b.domains.length > 1) return;
+    const sh = (b.shared || [])[0], d = (b.domains || [])[0];
+    if (sh && shw(sh)) out.push({ ...b, src: SH + ':' + sh, srcName: shw(sh).name, waveId: sh });
+    else if (d && dom(d)) out.push({ ...b, src: d, srcName: dom(d).name, waveId: b.wave });
+  });
+  CROSS.concat((S.extraBets || []).filter(b => b.domains && b.domains.length > 1)).forEach(b => {
+    const names = (b.domains || []).map(id => (dom(id) || { name: id }).name).concat((b.shared || []).map(id => (shw(id) || { name: id }).name));
+    out.push({ ...b, src: 'cross', srcName: names.join(' × ') || 'Crossing', cross: true });
+  });
   return out;
 }
 const isOpen = (b, y) => b.open && b.open[0] < y + 1 && b.open[1] >= y;
@@ -138,33 +149,128 @@ function knewThen(b, y) {
     if (n.t > y + 1) return `Not on your radar yet (you noticed it ${fmtT(n.t)}).`;
     return `You had noticed it (${fmtT(n.t)}): ${DEPTH[n.depth ?? 0].toLowerCase()}.`;
   }
+  if (b.cross) {
+    const parts = (b.domains || []).filter(dom).map(id => { const r = rating(id, y); return `${dom(id).name.toLowerCase()} ${r.input ?? '–'}/${r.place ?? '–'}`; });
+    const sh = (b.shared || []).filter(shw).map(id => { const n = S.notice[id]; return `${shw(id).name} ${n && n.t != null && n.t < y + 1 ? 'noticed' : 'not noticed yet'}`; });
+    return `Your input/place that year: ${parts.join(', ') || 'none'}${sh.length ? '. ' + sh.join(', ') : ''}.`;
+  }
   const r = rating(b.src, y);
   if (r.input == null && r.place == null) return `No ratings for ${b.srcName.toLowerCase()} in ${y}.`;
   return `Your ${b.srcName.toLowerCase()} that year: input ${r.input ?? '–'}/3, place ${r.place ?? '–'}/3.`;
 }
-function seenNotTaken() {
-  return allBets().filter(b => {
-    if (!isSh(b.src) || !b.open || b.open[1] > NOWT) return false;
-    const n = S.notice[b.waveId];
-    return n && n.t != null && n.t < b.open[1] && !['yes', 'part'].includes(S.took[b.id]);
+// Bets that were on the table for you and that you didn't take. Omissions leave no trace, so list them.
+function omissions() {
+  const out = [];
+  allBets().forEach(b => {
+    if (!b.open || ['yes', 'part'].includes(S.took[b.id])) return;
+    const end = Math.min(b.open[1], NOWT);
+    let why = null;
+    if (isSh(b.src)) {
+      const n = S.notice[b.waveId];
+      if (n && n.t != null && n.t < b.open[1]) why = `You had noticed ${b.srcName} by ${fmtT(Math.max(n.t, b.open[0]))}`;
+    } else {
+      const ids = b.cross ? (b.domains || []).filter(dom) : [b.src];
+      for (let y = Math.max(Math.floor(b.open[0]), T0); y < end && ids.length; y++) {
+        if (ids.every(id => (rating(id, y).input ?? 0) >= 1)) { why = `You were working in ${ids.map(id => dom(id).name.toLowerCase()).join(' and ')} in ${y}`; break; }
+      }
+    }
+    if (why) out.push({ b, why, open: b.open[1] > NOWT, said: S.took[b.id] === 'no' });
   });
+  return out.sort((p, q) => (p.open - q.open) || (q.said - p.said) || p.b.open[0] - q.b.open[0]);
+}
+let showAllOm = false;
+function renderOmissions() {
+  const all = omissions(), closed = all.filter(x => !x.open), open = all.filter(x => x.open);
+  const row = x => {
+    const o = x.b.outcomes || {}, t = S.took[x.b.id];
+    return `<div class="orow">
+      <div class="ohead"><b>${esc(x.b.title)}</b> <span class="tag">${esc(x.b.srcName)}</span>${x.said ? '<span class="tag">you said no</span>' : ''}${x.b.researched ? '<span class="tag">researched in page</span>' : ''}</div>
+      <div class="small mute">${esc(x.why)} · open ${esc(fmtT(x.b.open[0]))} to ${esc(x.b.open[1] >= T1 ? 'now' : fmtT(x.b.open[1]))}</div>
+      <div class="opay"><div><span>Typical</span>${esc(o.typical || '–')}</div><div><span>High</span>${esc(o.high || '–')}</div></div>
+      <div class="seg took">${Object.entries(TOOK).map(([k, v]) => `<button data-took="${esc(x.b.id)}" data-v="${k}" class="${t === k ? 'on' : ''}" aria-pressed="${t === k}">${v}</button>`).join('')}</div>
+    </div>`;
+  };
+  const cap = xs => showAllOm ? xs : xs.slice(0, 6);
+  $('omsum').textContent = all.length
+    ? `${closed.length} closed without you, ${open.length} still open. Each one was on the table: you had noticed the wave, or you were already working in the field.`
+    : 'Nothing yet. Log when you noticed the shared waves and rate your years, and the bets you passed by will show up here.';
+  $('omlist').innerHTML = (closed.length ? `<h3>Closed</h3>${cap(closed).map(row).join('')}` : '') + (open.length ? `<h3>Still open</h3>${cap(open).map(row).join('')}` : '');
+  $('omtoggle').hidden = all.length <= 12 && closed.length <= 6 && open.length <= 6;
+  $('omtoggle').textContent = showAllOm ? 'Show fewer' : `Show all ${all.length}`;
+}
+
+
+// ---------- intersections ----------
+// Two paths intersect in a year when both lanes have a wave rising or at its top.
+const TH = 0.45;
+function lanes() {
+  return [
+    ...SHARED.map(w => ({ id: SH + ':' + w.id, name: w.name, waves: [w], shared: w.id })),
+    ...domains().map(d => ({ id: d.id, name: d.name, waves: waves(d).filter(w => !w.internal && !w.headwind) }))
+  ];
+}
+function liveWaves(L, y) {
+  return L.waves.map(w => {
+    let best = 0;
+    for (let t = y; t < y + 1; t += 0.25) {
+      const v = at(w.points, t), sl = at(w.points, t + 0.25) - at(w.points, t - 0.25);
+      if (v >= TH && sl >= -0.03) best = Math.max(best, v);
+    }
+    return { w, v: best };
+  }).filter(x => x.v > 0).sort((p, q) => q.v - p.v);
+}
+const touches = (bet, L) => L.shared ? (bet.shared || []).includes(L.shared) : (bet.domains || []).includes(L.id);
+function pairYear(A, B, y) {
+  const a = liveWaves(A, y), b = liveWaves(B, y);
+  if (!a.length || !b.length) return null;
+  return { A, B, a, b, s: Math.min(a[0].v, b[0].v), bets: CROSS.filter(bet => isOpen(bet, y) && touches(bet, A) && touches(bet, B)) };
+}
+function pairs() {
+  const L = lanes(), out = [];
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) out.push([L[i], L[j]]);
+  return out;
+}
+function youThen(L, y) {
+  if (L.shared) { const n = S.notice[L.shared]; return n && n.t != null && n.t < y + 1 ? 'noticed' : 'not noticed'; }
+  const r = rating(L.id, y);
+  return r.input == null && r.place == null ? 'not rated' : `${r.input ?? '–'}/${r.place ?? '–'}`;
+}
+let showAllInter = false;
+function renderInter() {
+  const y = selYear, P = pairs();
+  if (showAllInter) {
+    const rows = P.map(([A, B]) => ({ A, B, cells: YEARS.map(yr => pairYear(A, B, yr)) })).filter(r => r.cells.some(Boolean));
+    $('ititle').textContent = 'Where paths intersect, 2016 to now';
+    $('itoggle').textContent = `Only ${y}`;
+    $('ilist').innerHTML = `<div class="scroll"><table class="imatrix"><thead><tr><th></th>${YEARS.map(yr => `<th class="${yr === y ? 'sel' : ''}">'${String(yr).slice(2)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th>${esc(r.A.name)} × ${esc(r.B.name)}</th>${r.cells.map((c, k) => `<td class="${YEARS[k] === y ? 'sel' : ''}"><button data-y="${YEARS[k]}" aria-label="${esc(r.A.name + ' and ' + r.B.name + ' in ' + YEARS[k])}" style="--o:${c ? (0.15 + c.s * 0.85).toFixed(2) : 0}">${c && c.bets.length ? c.bets.length : ''}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="small mute">Shade: how strongly both fields were rising. Number: crossing bets open that year. Click a cell to open the year.</p>`;
+    return;
+  }
+  const list = P.map(([A, B]) => pairYear(A, B, y)).filter(Boolean).sort((p, q) => (q.bets.length > 0) - (p.bets.length > 0) || q.s - p.s);
+  $('ititle').textContent = `Where paths intersect in ${y}`;
+  $('itoggle').textContent = 'Show all years';
+  const wl = xs => xs.slice(0, 2).map(x => esc(x.w.name)).join(', ');
+  $('ilist').innerHTML = list.length ? list.map(x => `<div class="irow ${x.bets.length ? 'linked' : ''}">
+      <div class="ipair"><b>${esc(x.A.name)} × ${esc(x.B.name)}</b> <span class="tag">${x.bets.length ? x.bets.length + ' crossing bet' + (x.bets.length > 1 ? 's' : '') : 'no named bet'}</span></div>
+      <span class="meter"><i style="width:${Math.round(x.s * 100)}%"></i></span>
+      <div class="small">Rising: ${wl(x.a)} · ${wl(x.b)}</div>
+      <div class="small mute">You that year: ${esc(x.A.name.toLowerCase())} ${esc(youThen(x.A, y))}, ${esc(x.B.name.toLowerCase())} ${esc(youThen(x.B, y))}</div>
+      ${x.bets.length ? `<div class="small">${x.bets.map(b => `<button class="linkish" data-jump="${y}" data-bet="${esc(b.id)}" data-cross="1">${esc(b.title)}</button>`).join(' · ')}</div>` : ''}
+    </div>`).join('') : `<p class="mute">No two fields were rising together in ${y}.</p>`;
 }
 
 function renderBranches() {
   const y = selYear, forward = y >= NOW;
-  const srcs = [['all', 'All'], ...SHARED.map(w => [SH + ':' + w.id, w.name]), ...domains().map(d => [d.id, d.name])];
-  const list = allBets().filter(b => isOpen(b, y) && (filter === 'all' || b.src === filter))
-    .sort((a, b) => (isSh(b.src) - isSh(a.src)) || a.open[0] - b.open[0]);
-  const missed = seenNotTaken();
+  const srcs = [['all', 'All'], ...SHARED.map(w => [SH + ':' + w.id, w.name]), ...domains().map(d => [d.id, d.name]), ...(CROSS.length ? [['cross', 'Crossings']] : [])];
+  const hit = b => filter === 'all' || b.src === filter || (b.cross && ((b.domains || []).includes(filter) || (isSh(filter) && (b.shared || []).includes(shId(filter)))));
+  const list = allBets().filter(b => isOpen(b, y) && hit(b))
+    .sort((a, b) => (isSh(b.src) - isSh(a.src)) || (a.cross - b.cross) || a.open[0] - b.open[0]);
   $('btitle').textContent = forward ? `Open now, from ${y}` : `What was open in ${y}`;
   $('bsub').textContent = forward
     ? 'Bets you can still take, with the evidence behind them. Nothing here is advice; it shows how similar bets have gone.'
     : 'Every bet that was actionable during this year, what it cost, what you could have known, and how it turned out.';
   $('bfilter').innerHTML = srcs.map(([id, nm]) => `<button data-filter="${esc(id)}" class="${filter === id ? 'on' : ''}" aria-pressed="${filter === id}">${esc(nm)}</button>`).join('');
-    if (missed.length) {
-    $('missed').innerHTML = `<h3>Seen but not taken</h3><p class="small mute">Bets on waves you had already noticed before the bet closed.</p><ul class="plain">${missed.map(b => `<li><button class="linkish" data-jump="${esc(b.open[0])}" data-bet="${esc(b.id)}">${esc(b.title)}</button> <span class="mute small">${esc(b.srcName)}, open ${esc(fmtT(b.open[0]))} to ${esc(b.open[1] >= T1 ? 'now' : fmtT(b.open[1]))}</span></li>`).join('')}</ul>`;
-  } else $('missed').innerHTML = '';
-  if (!list.length) {
+    if (!list.length) {
     $('bets').innerHTML = `<p class="mute">No researched bets open in ${y}${filter !== 'all' ? ' for this filter' : ''} yet.</p>`;
     return;
   }
@@ -279,11 +385,11 @@ function draw(svg) {
   const labels = [];
   if (shared) {
     SHARED.forEach((w, i) => {
-      const col = i ? 'var(--w3)' : 'var(--w1)';
+      const col = ['var(--w1)', 'var(--w3)', 'var(--w4)', 'var(--w2)'][i % 4];
       const c = curve(w, x, y, base, col);
       g += c.g + label(w.name, c.pts, W, labels, col);
       (w.signals || []).forEach(s => {
-        g += `<line x1="${x(s.t)}" x2="${x(s.t)}" y1="${barTop + (i ? 14 : 0)}" y2="${barTop + (i ? 26 : 12)}" stroke="${col}" stroke-width="2"><title>${esc(fmtT(s.t) + ': ' + s.text)}</title></line>`;
+        g += `<line x1="${x(s.t)}" x2="${x(s.t)}" y1="${barTop + i * 10}" y2="${barTop + i * 10 + 8}" stroke="${col}" stroke-width="2"><title>${esc(fmtT(s.t) + ': ' + s.text)}</title></line>`;
       });
       const n = S.notice[w.id];
       if (n && n.t != null) {
@@ -321,6 +427,17 @@ function draw(svg) {
   svg.innerHTML = g;
 }
 
+// ---------- persistence ----------
+// Draws: years with real input (2+). Persistence is more draws, not a promise of a win.
+const draws = id => YEARS.filter(y => (rating(id, y).input ?? 0) >= 2).length;
+function keptAt(id, y) {
+  let n = 0, gap = 0;
+  for (let yr = y; yr < T1; yr++) {
+    if ((rating(id, yr).input ?? 0) >= 2) { n++; gap = 0; } else if (++gap > 1) break;
+  }
+  return n;
+}
+
 // ---------- editor ----------
 function renderEditor() {
   if (isSh(selDom)) return renderNoticeEditor(shw(shId(selDom)));
@@ -344,7 +461,9 @@ function renderEditor() {
     <p class="q"><b>Wave.</b> ${bt ? '' : 'No wave data for this domain.'}</p>
     ${wl}
     <h3>What happened</h3>
-    <ul class="entries">${list.map(e => `<li><span>${esc(e.text)}</span><span class="tag">${esc(e.kind)}</span><span class="tag">${esc(e.sure)}</span><button data-del="${esc(e.id)}" aria-label="Delete entry">Delete</button></li>`).join('') || '<li class="mute small">Nothing logged for this year.</li>'}</ul>
+    <p class="small mute">${draws(d.id)} draws so far in ${esc(d.name.toLowerCase())}: years with real input. Judge an attempt by whether it was a reasonable bet given what you knew, and whether you kept drawing, not by how it paid.</p>
+    <ul class="entries">${list.map(e => `<li><span>${esc(e.text)}</span><span class="tag">${esc(e.kind)}</span><span class="tag">${esc(e.sure)}</span><button data-del="${esc(e.id)}" aria-label="Delete entry">Delete</button>
+      ${e.kind === 'attempt' ? `<div class="judge"><span class="small">Reasonable bet, given what you knew then?</span><span class="seg">${[0, 1, 2, 3].map(n => `<button data-q="${esc(e.id)}" data-n="${n}" class="${e.q === n ? 'on' : ''}" aria-pressed="${e.q === n}">${n}</button>`).join('')}</span><span class="small mute">Kept at it: ${keptAt(d.id, e.year)} year${keptAt(d.id, e.year) === 1 ? '' : 's'} of real input from here</span></div>` : ''}</li>`).join('') || '<li class="mute small">Nothing logged for this year.</li>'}</ul>
     <form id="addEntry">
       <label for="en-text">Add an entry</label>
       <input id="en-text" placeholder="What you tried, stopped, learned or won" required>
@@ -427,7 +546,7 @@ function render() {
   if (!isSh(selDom) && !dom(selDom)) selDom = (domains()[0] || {}).id;
   $('note').textContent = S.example ? 'Showing a made-up example person. Clear it below to start your own.' : '';
   $('birth').value = S.birthYear || '';
-  renderReadout(); renderAxis(); renderLanes(); renderBranches(); renderEditor(); renderProfile();
+  renderReadout(); renderAxis(); renderLanes(); renderInter(); renderOmissions(); renderBranches(); renderEditor(); renderProfile();
 }
 function select(y, d) {
   if (y != null) selYear = y;
@@ -435,11 +554,103 @@ function select(y, d) {
   render();
 }
 
+// ---------- research loops (inside Claude only) ----------
+// Claude researches with the viewer's Exa search connector and fills the timeline.
+let SAMPLE = null, MCP = null, rsAbort = null, rsSearches = 0;
+const clampPts = pts => (Array.isArray(pts) ? pts : []).map(p => [Number(p[0]), Math.min(Math.max(Number(p[1]), 0), 1)])
+  .filter(p => p[0] >= 2000 && p[0] <= 2030 && !isNaN(p[1])).sort((a, b) => a[0] - b[0]);
+const str = (v, n = 600) => typeof v === 'string' ? v.slice(0, n) : '';
+const strs = (v, k = 8) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, k).map(x => x.slice(0, 300));
+function cleanBet(b, extra) {
+  if (!b || typeof b !== 'object' || !Array.isArray(b.open)) return null;
+  const o = b.outcomes || {};
+  const open = [Number(b.open[0]), Math.min(Number(b.open[1]), T1)];
+  if (isNaN(open[0]) || isNaN(open[1]) || open[1] <= open[0]) return null;
+  return Object.assign({ id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: str(b.title, 120), open,
+    who: str(b.who), cost: str(b.cost), evidenceThen: str(b.evidenceThen), baseRate: str(b.baseRate),
+    outcomes: { low: str(o.low, 300), typical: str(o.typical, 300), high: str(o.high, 300) },
+    sources: strs(b.sources).filter(u => /^https:\/\//.test(u)), confidence: ['high', 'medium', 'low'].includes(b.confidence) ? b.confidence : 'low', researched: true }, extra);
+}
+const searchTool = {
+  name: 'web_search',
+  description: 'Search the web. Use it to find dated events, figures and sources. Returns text from the top results.',
+  inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'A description of the ideal page' }, objective: { type: 'string', description: 'What facts or figures to pull' } }, required: ['query'] },
+  async execute(input) {
+    rsSearches++; rsStatus(`Researching… ${rsSearches} search${rsSearches > 1 ? 'es' : ''}`);
+    const r = await MCP.callTool('Exa', 'web_search_exa', { query: String(input.query).slice(0, 400), objective: String(input.objective || input.query).slice(0, 800), numResults: 5 });
+    const p = r && (r.payload ?? r);
+    return (typeof p === 'string' ? p : JSON.stringify(p)).slice(0, 7000);
+  }
+};
+const PRINCIPLES = `Lookback helps a person look back over ${T0} to today (${TODAY.toDateString()}) across life domains and see the paths that were open. Principles: every field has an input you cannot fake; omissions (bets not taken) matter as much as attempts; outcomes are mostly luck, so describe base rates and ranges honestly, never promise; ground every claim in dated events with https sources; mark anything you could not verify and use confidence "low" for it; no advice, describe what happened.`;
+function rsStatus(t) { document.querySelectorAll('.rs-status').forEach(el => { el.textContent = t; }); }
+function rsBusy(on) { ['rs-domain', 'rs-bets'].forEach(id => { const b = $(id); if (b) b.disabled = on; }); document.querySelectorAll('.rs-stop').forEach(el => { el.hidden = !on; }); }
+async function runSample(prompt) {
+  rsAbort = new AbortController(); rsSearches = 0; rsBusy(true); rsStatus('Researching…');
+  try {
+    return await SAMPLE.json(prompt, { tools: MCP ? [searchTool] : [], signal: rsAbort.signal, modelTier: 'complex' });
+  } catch (err) {
+    rsStatus(err && err.code === 'rate_limited' ? 'Claude is busy. Try again in a minute.' : err && err.name === 'AbortError' ? 'Stopped.' : 'Research failed: ' + ((err && err.message) || 'unknown error'));
+    return null;
+  } finally { rsBusy(false); rsAbort = null; }
+}
+async function researchDomain() {
+  const name = $('nd-name').value.trim();
+  if (!name) { rsStatus('Type a domain name first.'); $('nd-name').focus(); return; }
+  const v = await runSample(`${PRINCIPLES}
+Research the domain "${name}" ${MCP ? 'using web_search several times' : 'from what you know (no web search is available, so use confidence "low")'}. Return ONLY a JSON object:
+{"name","summary","input" (the input you can't fake, short),"inputQ" (one plain question: were you gathering it that year?),"place","placeQ","temperament":[3-6 short traits],"becoming","subject","practice":[3-6],"feedback","costs":[2-5],"onTrack",
+"waves":[2-4 of {"name","confidence","note","sources":[https urls],"points":[[decimalYear,0..1] from ${T0} to ${NOW}.9, 1 = that wave's own peak, turning points on dated events]}],
+"bets":[4-6 of {"title","open":[fromYear,toYear or ${T1} if still open],"who","cost","evidenceThen","baseRate","outcomes":{"low","typical","high"},"sources":[https urls],"confidence"}] with at least 2 open now}.
+Plain English, no hype words.`);
+  if (!v || typeof v !== 'object') return;
+  const id = 'c' + Date.now();
+  const d = { id, custom: true, researched: true, name: str(v.name, 60) || name, summary: str(v.summary), input: str(v.input, 120), inputQ: str(v.inputQ, 200), place: str(v.place), placeQ: str(v.placeQ, 200),
+    temperament: strs(v.temperament, 6), becoming: str(v.becoming), subject: str(v.subject), practice: strs(v.practice, 6), feedback: str(v.feedback), costs: strs(v.costs, 5), onTrack: str(v.onTrack),
+    waves: (Array.isArray(v.waves) ? v.waves : []).slice(0, 4).map((w, i) => ({ id: 'w' + i, name: str(w.name, 80) || 'Wave ' + (i + 1), confidence: ['high', 'medium', 'low'].includes(w.confidence) ? w.confidence : 'low', note: str(w.note), sources: strs(w.sources).filter(u => /^https:\/\//.test(u)), points: clampPts(w.points) })).filter(w => w.points.length > 1),
+    bets: [] };
+  d.bets = (Array.isArray(v.bets) ? v.bets : []).slice(0, 6).map(b => cleanBet(b, {})).filter(Boolean);
+  S.custom.push(d); save();
+  rsStatus(`Added ${d.name}: ${d.waves.length} waves, ${d.bets.length} bets, from ${rsSearches} searches. Check the sources before you lean on it.`);
+  $('newdom').reset(); select(null, id);
+}
+async function researchBets() {
+  const y = selYear, f = filter;
+  const scope = f === 'all' || f === 'cross' ? domains().map(d => d.name).concat(SHARED.map(w => w.name)).join(', ') : isSh(f) ? shw(shId(f)).name : dom(f).name;
+  const have = allBets().filter(b => isOpen(b, y)).map(b => b.title).join('; ');
+  const ids = { domains: domains().map(d => `${d.id} (${d.name})`).join(', '), shared: SHARED.map(w => `${w.id} (${w.name})`).join(', ') };
+  const v = await runSample(`${PRINCIPLES}
+Find 4 to 6 MORE bets that were open during ${y} in: ${scope}. Favour paths that cross fields and options a person in those fields could have seen at the time. Skip these, already listed: ${have || 'none'}.
+${MCP ? 'Use web_search several times to ground each bet.' : 'No web search is available: use confidence "low".'}
+Return ONLY a JSON array of {"title","domains":[ids from: ${ids.domains}],"shared":[ids from: ${ids.shared}],"open":[fromYear,toYear or ${T1} if still open],"who","cost","evidenceThen","baseRate","outcomes":{"low","typical","high"},"sources":[https urls],"confidence"}.`);
+  if (!Array.isArray(v)) { if (v !== null) rsStatus('Claude did not return a list.'); return; }
+  const okD = new Set(domains().map(d => d.id)), okS = new Set(SHARED.map(w => w.id));
+  const add = v.slice(0, 6).map(b => cleanBet(b, { domains: strs(b.domains).filter(x => okD.has(x)), shared: strs(b.shared).filter(x => okS.has(x)) }))
+    .filter(b => b && (b.domains.length || b.shared.length) && isOpen(b, y));
+  S.extraBets = (S.extraBets || []).concat(add); save(); render();
+  rsStatus(`Added ${add.length} bets for ${y} from ${rsSearches} searches. They carry a "researched in page" tag.`);
+}
+async function initResearch() {
+  if (!window.claude || typeof window.claude.use !== 'function') return;
+  try { SAMPLE = await window.claude.use('sample'); } catch (e) { SAMPLE = null; }
+  if (!SAMPLE) return;
+  try { MCP = await window.claude.use('mcp'); } catch (e) { MCP = null; }
+  document.querySelectorAll('.rs').forEach(el => { el.hidden = false; });
+  rsStatus(MCP ? 'Research uses Claude with your Exa web search.' : 'Exa search isn’t connected, so research uses Claude’s own knowledge only.');
+}
+
 // ---------- events ----------
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-d],svg');
   if (!t) return;
   if (t.dataset.y) return select(+t.dataset.y);
+  if (t.dataset.q) { const en = S.entries.find(x => x.id === t.dataset.q); if (en) { en.q = en.q === +t.dataset.n ? undefined : +t.dataset.n; save(); render(); } return; }
+  if (t.id === 'omtoggle') { showAllOm = !showAllOm; return renderOmissions(); }
+  if (t.id === 'rs-domain') return researchDomain();
+  if (t.id === 'rs-bets') return researchBets();
+  if (t.classList.contains('rs-stop')) { if (rsAbort) rsAbort.abort(); return; }
+  if (t.id === 'itoggle') { showAllInter = !showAllInter; return renderInter(); }
+  if (t.dataset.cross) filter = 'cross';
   if (t.dataset.filter) { filter = t.dataset.filter; return renderBranches(); }
   if (t.dataset.took) { S.took[t.dataset.took] = S.took[t.dataset.took] === t.dataset.v ? undefined : t.dataset.v; save(); return render(); }
   if (t.dataset.jump) { openSet.add(t.dataset.bet); select(Math.min(Math.max(Math.floor(+t.dataset.jump), T0), T1 - 1)); const el = $('bet-' + t.dataset.bet); if (el) el.scrollIntoView({ block: 'center' }); return; }
@@ -512,4 +723,5 @@ document.addEventListener('toggle', e => { const el = e.target; if (el.classList
 const ro = new ResizeObserver(() => { drawAll(); });
 render();
 ro.observe($('lanes'));
+initResearch();
 }

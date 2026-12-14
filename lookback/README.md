@@ -12,6 +12,14 @@ You rate the first two from 0 to 3. The third comes from the wave data. When a y
 
 **Shared waves** (AI, crypto) run behind every lane, because they moved the ground whatever you were chasing. For each one you log when you first noticed it and how far you went.
 
+**Where paths intersect.** For each pair of fields (shared waves included) Lookback marks the years when both had a wave rising or at its top, names the waves on each side, and lists the researched crossing bets that join them, such as a markets newsletter or music for fitness content. A grid shows every pair across 2016 to now. A pair with no named bet may still be an opening nobody has named.
+
+**Not done.** Omissions leave no trace, so Lookback lists them: bets on waves you had noticed, and bets in fields you were already working in, that you didn't take. Each shows roughly what it paid, typical and high.
+
+**Judging attempts.** Outcomes are mostly luck. An attempt is scored on whether it was a reasonable bet given what you knew then, and on how long you kept drawing: years of real input in that field. Persistence buys more draws, not a guaranteed win.
+
+**Research loops.** Opened inside Claude, the page can research for you. Claude uses your Exa search connector to build a new domain (profile, waves, bets) or to find more bets open in a given year. Results carry a tag and their sources. Opened as a plain file, these controls stay hidden.
+
 **Branches.** Pick any year and Lookback lists the bets that were open then: who each one suited, what it cost, what was knowable at the time, the base rate, and the low, typical and high outcomes, with sources. It sets these against your own record for that year. Looking back, you mark which ones you took. On the current year it lists what is open now. "Seen but not taken" collects bets on waves you had already noticed before the bet closed.
 
 ## Files

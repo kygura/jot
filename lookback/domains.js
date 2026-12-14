@@ -1050,7 +1050,8 @@ window.LOOKBACK_DOMAINS = [
       2026.9,
       0.58
      ]
-    ]
+    ],
+    "headwind": true
    },
    {
     "id": "aitext",
@@ -2542,5 +2543,413 @@ window.LOOKBACK_DOMAINS = [
     "wave": null
    }
   ]
+ }
+];
+window.LOOKBACK_CROSSINGS = [
+ {
+  "id": "x-ico-whitepaper-writing-2017",
+  "title": "Write whitepapers and copy for ICO projects",
+  "open": [
+   2017.3,
+   2018.6
+  ],
+  "domains": [
+   "writing",
+   "markets"
+  ],
+  "shared": [
+   "crypto"
+  ],
+  "who": "A writer who can explain technical or financial ideas; no coding needed.",
+  "cost": "Reputation risk and no regulatory cover; payment often in project tokens whose value was not controlled by the writer (memory-only claim).",
+  "evidenceThen": "ICO funding ran at about $5.5B for 2017 and $6.3B in Q1 2018 alone (CoinDesk); Quartz reported in 2017 that whitepapers could be bought on Fiverr for $100, so the low end was already commoditised.",
+  "baseRate": "unknown. Proxy: no count of working ICO writers exists; the supply side was already priced at $100 per whitepaper on Fiverr.",
+  "outcomes": {
+   "low": "A few $100 gigs per project on Fiverr-style listings; paid in tokens that, for many projects, lost value (memory-only).",
+   "typical": "Freelance copy at general copywriting rates, roughly $50-$100 an hour for experienced writers (Contra, 2026 snapshot), if clients paid in cash.",
+   "high": "A founding-team or advisory role at a project that raised money; no sourced figure for writers specifically."
+  },
+  "sources": [
+   "https://coindesk.com/6-3-billion-2018-ico-funding-already-outpaced-2017/",
+   "https://qz.com/1135177/the-ico-boom-means-whitepapers-can-now-be-outsourced-on-fiverr-for-100",
+   "https://contra.com/blog/what-s-the-average-hourly-rate-for-copywriting-in-today-s-market"
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "x-sports-betting-content-2018",
+  "title": "Write or make content on sports betting after US legalization",
+  "open": [
+   2018.4,
+   2027
+  ],
+  "domains": [
+   "writing",
+   "markets",
+   "athletics"
+  ],
+  "shared": [],
+  "who": "A writer or analyst with sports knowledge and an edge in odds, models or simply audience.",
+  "cost": "Output tied to sportsbook affiliate income, which carries a conflict of interest; one-state regulation shifts.",
+  "evidenceThen": "Murphy v. NCAA (May 2018) opened state-by-state legalization; Axios (2020) reported media companies moving into betting; sportsbooks reportedly paid $100-$500 per referred bettor (Business Insider, citing Gambling.com Group's CEO); DraftKings agreed to pay $50M for Dan Le Batard's podcasts.",
+  "baseRate": "unknown. Proxy: no figure on how many betting writers earn a living; 38 states plus DC had some legal sports betting by the time of the sourced summary.",
+  "outcomes": {
+   "low": "Unpaid or low-paid picks content; affiliate income depends on referrals converting.",
+   "typical": "Affiliate-driven publisher or staff roles (Action Network model); no sourced writer salary.",
+   "high": "Large media-rights deals for the best-known personalities, e.g. $50M DraftKings deal for Le Batard's podcasts."
+  },
+  "sources": [
+   "https://www.axios.com/2020/09/15/media-companies-sports-betting",
+   "https://businessinsider.in/finance/news/sports-betting-platforms-pay-publishers-up-to-500-for-each-gambler-they-refer-and-it-shows-how-legal-wagering-could-shake-up-media/articleshow/72945086.cms",
+   "https://www.cjr.org/special_report/sports-betting.php"
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "x-finance-youtube-2019",
+  "title": "Start a markets or personal-finance YouTube channel",
+  "open": [
+   2019.5,
+   2022.3
+  ],
+  "domains": [
+   "markets",
+   "writing"
+  ],
+  "shared": [],
+  "who": "Someone with enough market or money knowledge to explain it on camera, and willingness to post weekly.",
+  "cost": "Hundreds of hours of unpaid video work before income; income swings with ad rates and with bull/bear markets.",
+  "evidenceThen": "Finance has high ad rates per view (reported); Graham Stephan's 2020 income reported at $5.1M (Wikipedia, tracing to Yahoo Finance); Andrei Jikh's own 2021 breakdown totalled about $3.4M (ads $1.16M, affiliate $1.75M, sponsors $0.19M, Patreon $0.21M).",
+  "baseRate": "unknown. Proxy: only a handful of channels publish income; 2-4M subscriber channels are the visible survivors.",
+  "outcomes": {
+   "low": "No income for most channels; no sourced median.",
+   "typical": "Small ad plus affiliate income; Meet Kevin's claimed $3M/month is an unverified forum post and is not used.",
+   "high": "$3-6M a year for the top few (Stephan 2020 $5.1M; Jikh 2021 ~$3.4M, self-reported)."
+  },
+  "sources": [
+   "https://en.wikipedia.org/wiki/Graham_Stephan",
+   "https://insights.masterworks.com/?p=4524",
+   "https://www.gobankingrates.com/money/making-money/how-much-do-financial-influencers-make-what-money-advice-is-really-worth/"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-crypto-journalism-2021",
+  "title": "Join or build a crypto news or research outlet during the bull market",
+  "open": [
+   2020.8,
+   2022.3
+  ],
+  "domains": [
+   "writing",
+   "markets"
+  ],
+  "shared": [
+   "crypto"
+  ],
+  "who": "A reporter or analyst who could cover on-chain data, token markets and exchanges.",
+  "cost": "Employer and sector concentration: outlet revenue followed token prices.",
+  "evidenceThen": "Bull market of 2021; The Block admitted growing too quickly in the bull market (Cointelegraph).",
+  "baseRate": "unknown. Proxy: after the bear market, The Block cut 27 staff (about a third) in March 2023, CoinDesk cut 45% of editorial in Aug 2023, Forkast suspended editorial in Nov 2023.",
+  "outcomes": {
+   "low": "Laid off within 12-24 months of joining in 2023 (The Block 27 staff; CoinDesk ~20 people).",
+   "typical": "Staff or contract work through the cycle; no sourced pay.",
+   "high": "Independent research or newsletter brand that outlasted outlets (e.g. Bankless claims 300K newsletter subscribers, undated, from its own sponsor page)."
+  },
+  "sources": [
+   "https://www.axios.com/2023/03/31/the-block-layoffs-leadership-shakeup",
+   "https://www.theblock.co/news/business/2023-08-14-coindesk-lays-off-45-of-editorial-staff-as-it-eyes-deal-to-sell-company-244665",
+   "https://theblock.co/news/macro/2023-12-01-forkast-layoff-cryptoslam-265619",
+   "https://sponsors.bankless.com"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-music-nft-drop-2021",
+  "title": "Release music as an NFT drop",
+  "open": [
+   2021.0,
+   2022.2
+  ],
+  "domains": [
+   "music"
+  ],
+  "shared": [
+   "crypto"
+  ],
+  "who": "An artist with an existing fanbase or an electronic/producer scene presence; wallets and platform fees to manage.",
+  "cost": "Minting and platform fees; exposure to one volatile market; strong concentration of buyers.",
+  "evidenceThen": "Kings of Leon raised roughly $2M (reports range $1.45M-$2M) from a March 2021 NFT album; Water & Music tracked about 1,500 drops and over $86M primary sales in 2021, with monthly sales peaking at $26.8M in March 2021.",
+  "baseRate": "unknown. Proxy: top 10 music NFT sales were 65% of the market (Water & Music); median price per tracked NFT fell from $1,000 to $825 Feb-Dec 2021; Water & Music cautions its artist earnings may be inflated.",
+  "outcomes": {
+   "low": "Sold few or no editions; no sourced median.",
+   "typical": "Sales at around $825 median per unit by Dec 2021.",
+   "high": "3LAU's Ultraviolet auction $11.7M from 33 buyers (Feb 2021); about $18M primary sales in 2021."
+  },
+  "sources": [
+   "https://waterandmusic.com/music-nft-sales-in-2021-what-we-learned",
+   "https://opensea.io/blog/articles/2021-music-nft-sales-analysis",
+   "https://www.nme.com/news/music/kings-of-leon-have-generated-2million-from-nft-sales-of-their-new-album-2899349"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-move-to-earn-2022",
+  "title": "Join the move-to-earn fitness craze (STEPN)",
+  "open": [
+   2022.0,
+   2022.5
+  ],
+  "domains": [
+   "athletics",
+   "markets"
+  ],
+  "shared": [
+   "crypto"
+  ],
+  "who": "Walkers and runners with money to buy an NFT sneaker; early buyers also traded the tokens.",
+  "cost": "Upfront NFT sneaker purchase; token price risk.",
+  "evidenceThen": "STEPN claimed 2.3M monthly active users in early May 2022 (own claim); GMT rose over 1,900% March to May (reported).",
+  "baseRate": "unknown. Proxy: on-chain Dune data showed daily active users falling from 58,000 (21 June) to 5,800 (15 Sept 2022); monthly users down about 95% by early 2023; GST token down over 99% from peak.",
+  "outcomes": {
+   "low": "Entered near the top and lost most of the purchase price; GST -99% from peak.",
+   "typical": "Earned small token income while prices were falling.",
+   "high": "Early joiners in March-May 2022 who sold before the peak; no sourced figure."
+  },
+  "sources": [
+   "https://cryptoslate.com/is-move-to-earn-dead-stepns-gst-token-tumbles-98-in-2-months/",
+   "https://www.banklesstimes.com/news/2023/03/03/stepn-user-growth-disappoints-as-gst-and-gmt-prices-plunge/",
+   "https://capital.com/stepn-gmt-gst-token-price-fall-user-count-down-layoffs"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-paid-finance-newsletter",
+  "title": "Start an independent paid markets newsletter",
+  "open": [
+   2018.5,
+   2027
+  ],
+  "domains": [
+   "writing",
+   "markets"
+  ],
+  "shared": [],
+  "who": "A practitioner (analyst, fund manager) with a niche beat; 1-3 years to build an audience.",
+  "cost": "Evenings and weekends for a long time; Substack takes 10% of paid revenue.",
+  "evidenceThen": "Substack had 5M paid subscriptions by March 2025 and raised $100M at $1.1B in July 2025; at least 50 creators earn over $1M a year. Marc Rubinstein's Net Interest lists 96K+ subscribers at $300 a year.",
+  "baseRate": "unknown. Proxy: 50 writers above $1M of 50,000 earning money on the platform (about 0.1%).",
+  "outcomes": {
+   "low": "No paid subscribers after a year.",
+   "typical": "Small paid tier; paid conversion usually a low single-digit percent of free readers.",
+   "high": "Net Interest at $300/yr for paid; a third-party blog's guess of $260K a year is secondhand and unverified."
+  },
+  "sources": [
+   "https://axios.com/2025/07/17/substack-newsletter-funding-creator-economy",
+   "https://sacra.com/research/substack",
+   "https://substack.com/@netinterest",
+   "https://pressgazette.co.uk/newsletters/highest-earning-substacks/"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-music-journalism-after-pitchfork",
+  "title": "Write about music independently after the Pitchfork folding",
+  "open": [
+   2024.0,
+   2027
+  ],
+  "domains": [
+   "writing",
+   "music"
+  ],
+  "shared": [],
+  "who": "A music writer or critic left without staff outlets; or an industry person who can write about the music business.",
+  "cost": "Loss of editorial support; income depends on a newsletter or freelance fees.",
+  "evidenceThen": "Condé Nast folded Pitchfork into GQ on 17 Jan 2024; at least 12 staffers laid off (AP), including editor-in-chief Puja Patel. Music-business newsletters such as Water & Music exist as independent models.",
+  "baseRate": "unknown. Proxy: the Substack figures (50 creators over $1M on a platform with 50,000 earning).",
+  "outcomes": {
+   "low": "Freelance fees from shrinking outlets.",
+   "typical": "A small paid newsletter; no sourced music-writing figure.",
+   "high": "A music-business or scene newsletter with paying industry readers; no sourced income."
+  },
+  "sources": [
+   "https://mixmag.net/read/mass-layoffs-pitchfork-merges-into-gq-redundancy-conde-nast-news",
+   "https://theconversation.com/the-death-of-pitchfork-is-worrying-news-for-music-journalism-and-the-women-who-read-it-221702",
+   "https://www.waterandmusic.com/music-nft-sales-in-2021-what-we-learned"
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "x-ai-music-startup-2023",
+  "title": "Join or build an AI music startup",
+  "open": [
+   2023.0,
+   2027
+  ],
+  "domains": [
+   "music",
+   "markets"
+  ],
+  "shared": [
+   "ai"
+  ],
+  "who": "Producers, engineers and ML people; musicians willing to work for a company that labels sued.",
+  "cost": "Legal risk: three record labels sued Suno over training data (2024).",
+  "evidenceThen": "Suno raised $250M at $2.45B valuation in Nov 2025 (Menlo Ventures, NVentures); reported $200M annual revenue (WSJ via TechCrunch) or $140M ARR end of Sept 2025 (other sources); ARR $50M at start of 2025.",
+  "baseRate": "unknown. Proxy: Suno is one winner; the lawsuits are unresolved in sources seen.",
+  "outcomes": {
+   "low": "Product made redundant by a lawsuit or by labels' licensing deals (not sourced; memory-only).",
+   "typical": "Salaried role at a startup.",
+   "high": "A $2.45B outcome for a company at Suno's level (valuation, not payout)."
+  },
+  "sources": [
+   "https://techcrunch.com/2025/11/19/legally-embattled-ai-music-startup-suno-raises-at-2-45b-valuation-on-200m-revenue/",
+   "https://musicbusinessworldwide.com/suno-just-raised-250m-at-a-2-45bn-valuation-and-its-generating-200m-in-annual-revenue"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-ai-assisted-tracks-2024",
+  "title": "Release AI-assisted tracks on streaming platforms",
+  "open": [
+   2024.0,
+   2027
+  ],
+  "domains": [
+   "music"
+  ],
+  "shared": [
+   "ai"
+  ],
+  "who": "Anyone with a prompt and a distributor account; producers using AI for sketches or stems.",
+  "cost": "Distributor fees; policy risk as platforms tighten rules on AI uploads and fraud.",
+  "evidenceThen": "Deezer: AI tracks went from 10% of daily uploads (Jan 2025) to 28% (Sept 2025), 44% (April 2026, about 75,000 a day) and over 50% by July 2026 (about 90,000 a day). Spotify counts only tracks with 1,000+ streams in 12 months towards royalties from April 2024.",
+  "baseRate": "unknown. Proxy: Deezer says AI is 1-3% of streams and 85% of those in 2025 were fraudulent.",
+  "outcomes": {
+   "low": "Under 1,000 streams a year and no royalties under Spotify's threshold; Spotify says tracks of 1-1,000 streams earn $0.03 a month on average.",
+   "typical": "AI streams are 1-3% of Deezer's total streams.",
+   "high": "Not sourced."
+  },
+  "sources": [
+   "https://techcrunch.com/2026/07/21/music-streamer-deezer-says-more-than-50-of-daily-uploads-are-ai-generated/",
+   "https://www.musicbusinessworldwide.com/75000-ai-generated-tracks-now-flood-deezer-daily-representing-44-of-all-new-uploads-to-the-platform/",
+   "https://support.spotify.com/ie/artists/article/track-monetization-eligibility/"
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "x-music-for-fitness-content-2019",
+  "title": "Produce music for sports and fitness video content",
+  "open": [
+   2019.0,
+   2027
+  ],
+  "domains": [
+   "music",
+   "athletics"
+  ],
+  "shared": [],
+  "who": "A producer able to deliver tracks to a library or to creators; short runs of work.",
+  "cost": "Tracks sold for a flat fee give up upside; library can reject tracks.",
+  "evidenceThen": "Epidemic Sound states a fixed fee of $2,000-$8,000 per track (Q1 2026) with a 50/50 split of streaming royalties and a $4.2M yearly bonus pool in 2026 (company page).",
+  "baseRate": "unknown. Proxy: no acceptance rate found.",
+  "outcomes": {
+   "low": "Not accepted to the library, no fee.",
+   "typical": "Fixed fee of $2,000-$8,000 per accepted track (company figure).",
+   "high": "Bonus pool is about $4.2M in 2026 shared across artists, so not large per head."
+  },
+  "sources": [
+   "https://www.epidemicsound.com/blog/make-a-living-in-music-how-epidemic-sound-works-with-music-creators",
+   "https://corporate.epidemicsound.com/about-us/how-we-work-with-artists"
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "x-calisthenics-content-2017",
+  "title": "Build a calisthenics or sprint coaching channel and app",
+  "open": [
+   2017.0,
+   2027
+  ],
+  "domains": [
+   "athletics",
+   "writing"
+  ],
+  "shared": [],
+  "who": "A trained athlete or coach who can film and explain; app development optional.",
+  "cost": "Years of filming and editing; income depends on a few conversion points (app, apparel).",
+  "evidenceThen": "Chris Heria's channel (THENX) reached 4.8-7.8M subscribers depending on source; Heria Pro app priced at $11.99 a month or $119.99 a year.",
+  "baseRate": "unknown. Proxy: public lists show only survivors; Heria's reported business of about $8M is an unverified estimate.",
+  "outcomes": {
+   "low": "Small channel with little income; no sourced median.",
+   "typical": "Low-thousands audience.",
+   "high": "Multi-million subscribers plus app subscription; ~ $8M business estimate (unverified)."
+  },
+  "sources": [
+   "https://fourthwall.com/blog/chris-heria-creator-bio",
+   "https://apps.apple.com/us/app/id1356721066?l=en-us",
+   "https://www.builtbyfoundry.io/blog/chris-heria-thenx-heria-pro-calisthenics-app"
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "x-prediction-market-analysis-2024",
+  "title": "Write about prediction markets and sports contracts",
+  "open": [
+   2024.0,
+   2027
+  ],
+  "domains": [
+   "markets",
+   "athletics",
+   "writing"
+  ],
+  "shared": [
+   "crypto"
+  ],
+  "who": "A writer or analyst comfortable with odds, probabilities and market structure; some trading.",
+  "cost": "Legal risk: at least 20 states moved to stop contracts as unlicensed gambling by Nov 2026 (Contrary).",
+  "evidenceThen": "Kalshi plus Polymarket traded about $44B in 2025 (The Block); Kalshi valued at $11B; sports about 85% of Kalshi's nominal volume in 2025 and 78% in July 2026.",
+  "baseRate": "unknown. Proxy: no figures on writers' income.",
+  "outcomes": {
+   "low": "Audience stays small; regulation could shut the market.",
+   "typical": "Not sourced.",
+   "high": "Not sourced."
+  },
+  "sources": [
+   "https://www.theblock.co/post/383733/prediction-markets-kalshi-polymarket-duopoly-2025",
+   "https://research.contrary.com/cutting-edges/2026/prediction-markets-hit-record-volumes-2026-but-face-legal",
+   "https://sacra.com/research/kalshi-at-74-percent-of-us-prediction-markets"
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "x-ai-tools-for-traders-2023",
+  "title": "Build or use AI tools for trading",
+  "open": [
+   2023.0,
+   2027
+  ],
+  "domains": [
+   "markets"
+  ],
+  "shared": [
+   "ai"
+  ],
+  "who": "A programmer or quant able to test strategies out-of-sample.",
+  "cost": "Capital, data and time; model risk.",
+  "evidenceThen": "Chague et al.: of Brazilian day traders who persisted over 300 days, 97% lost money; 1.1% earned more than the minimum wage. Brazil day trading hit about 100,000 active a day in COVID; R$9.9B losses to Dec 2023.",
+  "baseRate": "97% lost money (Brazil, futures, 2013-2015).",
+  "outcomes": {
+   "low": "Lost money: 97% of persistent day traders in the Brazil study.",
+   "typical": "Tools built, not reported profit.",
+   "high": "1.1% earned above the minimum wage; 0.5% above a bank teller's starting salary."
+  },
+  "sources": [
+   "https://econpapers.repec.org/paper/spawpaper/2019wpecon47.htm",
+   "https://periodicos.fgv.br/rbfin/article/view/94291"
+  ],
+  "confidence": "medium"
  }
 ];

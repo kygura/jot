@@ -64,7 +64,7 @@ svg text{font:12px Geist,system-ui,sans-serif}
 #legendline{margin:8px 16px 0 128px}
 
 /* lower */
-#lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+#lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
 .card{background:var(--panel);border-radius:14px;padding:20px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-width:44px;padding:0 12px}
@@ -103,6 +103,30 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .outs div{background:var(--bg);border-radius:8px;padding:10px}
 .outs span{display:block;font-size:13px;color:var(--mute)}
 .outs div:last-child span{color:var(--acc)}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:4px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.irow .small{grid-column:1/-1}
+.irow:not(.linked){opacity:.8}
+.meter{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--w1)}
+.irow.linked .meter i{background:var(--acc)}
+.imatrix{border-collapse:collapse;font-size:13px;min-width:560px;width:100%}
+.imatrix th{font-weight:500;text-align:left;padding:4px 8px 4px 0;white-space:nowrap}
+.imatrix thead th{text-align:center;color:var(--mute)}
+.imatrix th.sel{color:var(--acc)}
+.imatrix td{padding:2px}
+.imatrix td button{width:100%;min-height:32px;padding:0;border:0;border-radius:4px;background:color-mix(in srgb,var(--acc) calc(var(--o)*100%),var(--bg));font-size:12px;font-weight:700}
+.imatrix td.sel button{outline:2px solid var(--ink)}
+@media(max-width:600px){.irow{grid-template-columns:minmax(0,1fr)}}
+.orow{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px}
+.ohead b{margin-right:6px}
+.opay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:14px;max-width:900px}
+.opay div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.opay span{display:block;font-size:13px;color:var(--mute)}
+.opay div:last-child span{color:var(--acc)}
+.judge{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.judge .seg button{min-height:36px;min-width:36px;padding:0 8px}
+[hidden]{display:none!important}
+@media(max-width:600px){.opay{grid-template-columns:minmax(0,1fr)}}
 .took-yes,.took-part{border-color:var(--acc);color:var(--acc)}
 
 .linkish{min-height:0;border:0;background:none;padding:0;text-decoration:underline;text-align:left}
@@ -139,11 +163,26 @@ a{color:var(--w1)}
     </section>
     <p id="note"></p>
 
+    <section id="inter" class="card" style="margin-top:24px">
+      <h2 id="ititle">Where paths intersect</h2>
+      <p class="mute">Pairs of fields that both had a wave rising or at its top in the same year, the waves driving each side, and the researched bets that join them. A pair with no named bet may still be an opening nobody has named.</p>
+      <div class="bar" style="margin:0 0 8px"><button id="itoggle">Show all years</button></div>
+      <div id="ilist"></div>
+    </section>
+
+    <section id="omissions" class="card" style="margin-top:24px">
+      <h2>Not done</h2>
+      <p id="omsum" class="mute"></p>
+      <div id="omlist"></div>
+      <div class="bar"><button id="omtoggle" hidden>Show all</button></div>
+    </section>
+
     <section id="branches" class="card" style="margin-top:24px">
       <h2 id="btitle">What was open</h2>
       <p id="bsub" class="mute"></p>
       <div id="bfilter" class="seg" style="margin:12px 0"></div>
-      <div id="missed"></div>
+      <div class="bar rs" hidden style="margin:0 0 8px"><button id="rs-bets">Research more bets for this year</button><button class="rs-stop" hidden>Stop</button></div>
+      <p class="small mute rs rs-status" hidden></p>
       <div id="bets"></div>
     </section>
 
@@ -196,7 +235,8 @@ a{color:var(--w1)}
           </div>
           <label for="nd-waves">Waves</label>
           <textarea id="nd-waves" spellcheck="false"></textarea>
-          <div class="bar"><button class="primary" type="submit">Add domain</button></div>
+          <div class="bar"><button class="primary" type="submit">Add domain</button><button type="button" id="rs-domain" class="rs" hidden>Research it with Claude</button><button type="button" class="rs-stop" hidden>Stop</button></div>
+          <p class="small mute rs rs-status" hidden></p>
         </form>
       </details>
     </section>
