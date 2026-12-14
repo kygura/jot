@@ -14,28 +14,33 @@ The old pages answered none of these for a person. They gave the field's online 
 
 ## Factors
 
-Each factor is either a **gate** (closes the path outright), a **price** (changes what the path costs this person), or a **fit** (changes the odds that they keep at it long enough for luck to land).
+Every factor is a fuzzy filter. Nothing is a hard rule or a gate. A factor can bear on any of three things, by degree:
+- **openness:** how reachable the path was
+- **cost:** what the path takes from this person
+- **odds:** how likely they keep at it long enough for luck to land
 
-| Factor | What it is | Gate / price / fit | Where it comes from |
+A factor that looks like a wall, such as a legal ban or an age cutoff, still only makes a path very hard. People route around these with a VPN, a move or a late start, at a price.
+
+| Factor | What it is | Mostly moves | Where it comes from |
 |---|---|---|---|
 | **Time / wave** | Where the field's wave was: rising, peak, falling | Sets how big the room is | Research (already mapped: 4 fields, 3 shared waves) |
-| **Input** | The thing you can't fake: hours, reps, pages, trades logged | Fit and price | The person's record |
-| **Temperament** | Risk appetite, tolerance for obscurity and slow feedback, solitude vs crowd, need for structure, how they react to losing | Fit, not a gate | The person's record (what they kept doing, what they dropped and when) plus their own words. Never a quiz score. |
-| **Class and economic position** | Runway (months you can go without income), savings you can risk, debt, family who depend on you or who catch you | Price, sometimes a gate (capital minimums, unpaid internships, tuition) | The person |
-| **Culture** | What the people around you reward or punish: family expectations (degree first), what counts as a real job, local taste, whether the field has status where you live | Price (social cost) and fit | The person, plus research on the local scene |
-| **Place** | Local scene and institutions, legal access (exchanges, brokers, betting), whether you can get paid from abroad, currency, cost of living | Gate and price | Research, keyed to where the person actually was |
-| **Language and reach** | Which audiences you can reach in your own voice | Gate for some paths (writing, rap), irrelevant for others (sprinting) | The person |
-| **Body and age** | Physical capacity, injury, age windows (college sport, early-career hiring) | Gate for athletics, price elsewhere | The person, plus research on age curves |
-| **Network** | People who can open a door: an editor, a producer, a coach, a trader | Price (it lowers it) | The person |
-| **Obligations and health** | Dependents, illness, care duties, a job you can't drop | Price, sometimes a gate | The person |
+| **Input** | The thing you can't fake: hours, reps, pages, trades logged | Odds, cost | The person's record |
+| **Temperament** | Risk appetite, tolerance for obscurity and slow feedback, solitude vs crowd, need for structure, how they react to losing | Odds | The person's record (what they kept doing, what they dropped and when) plus their own words. Never a quiz score. |
+| **Class and economic position** | Runway (months you can go without income), savings you can risk, debt, family who depend on you or who catch you | Cost, openness (capital minimums, unpaid internships, tuition) | The person |
+| **Culture** | What the people around you reward or punish: family expectations (degree first), what counts as a real job, local taste, whether the field has status where you live | Cost (social), odds | The person, plus research on the local scene |
+| **Place** | Local scene and institutions, legal access (exchanges, brokers, betting), whether you can get paid from abroad, currency, cost of living | Openness, cost | Research, keyed to where the person actually was |
+| **Language and reach** | Which audiences you can reach in your own voice | Openness: strong for writing and rap, negligible for sprinting | The person |
+| **Body and age** | Physical capacity, injury, age windows (college sport, early-career hiring) | Openness and odds in athletics, cost elsewhere | The person, plus research on age curves |
+| **Network** | People who can open a door: an editor, a producer, a coach, a trader | Openness, cost (lowers it) | The person |
+| **Obligations and health** | Dependents, illness, care duties, a job you can't drop | Cost, openness | The person |
 | **What was knowable** | What X had noticed, and how deep they went | Decides whether a missed bet was a real omission or an invisible one | The person's record (noticed / read / tried / went deep) |
 | **Draws** | How many attempts, how long they persisted | Turns odds into outcomes | The person's record |
 
 ## How they combine
 
-They don't add up into a score.
+They don't add up into a single score, and none of them is decisive alone.
 
-- **Open** = no gate shut. One closed gate (illegal where you lived, below an age cutoff, a capital minimum you couldn't meet) closes the path, however good the rest looks.
+- **Openness for X** = how reachable the path was, a matter of degree. Each factor narrows or widens it. Several factors pulling the same way can make a path nearly closed, but the tool never treats it as closed.
 - **Cost to X** = the path's own demands (hours, years, money at risk, body, strain on ties, how reversible it is), priced in X's terms. Three years without income costs a different amount to someone with six months of runway than to someone living at home with no debt.
 - **Odds for X** = the field's base rate, moved by fit (temperament, input, network) and by draws. Mostly luck, but persistence buys more draws.
 - **Worth to X** = what the outcomes buy (money, freedom, craft, standing, health, meaning) weighed against what the cost takes, using **X's own weights**. The tool asks for the weights; it doesn't guess them.
@@ -59,8 +64,9 @@ Anything in the person's column that hasn't been entered stays blank and the too
 
 ## Questions for you
 
-1. Which factors are gates for you and which are only prices? For example, is culture ever a hard gate, or always a cost?
-2. Temperament: read from the record only, or the record plus your own words?
-3. Class: is runway plus obligations enough, or do you want the fuller picture (family money, schooling, who you could call)?
-4. "Worth it": should the tool ask for your weights once (money, freedom, craft, standing, health, people), or per path?
-5. Anything missing from the table?
+Answered: every factor is a fuzzy filter. There are no gates.
+
+1. Temperament: read from the record only, or the record plus your own words?
+2. Class: is runway plus obligations enough, or do you want the fuller picture (family money, schooling, who you could call)?
+3. "Worth it": should the tool ask for your weights once (money, freedom, craft, standing, health, people), or per path?
+4. Anything missing from the table?
