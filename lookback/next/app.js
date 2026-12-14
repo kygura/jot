@@ -97,7 +97,10 @@ const Y0 = 2016, Y1 = 2028.3, XS = 118, X0 = 60, ROW = 5.5, ROWE = 32;
 const tx = y => X0 + (y - Y0) * XS;
 const WW = tx(Y1) + 24;
 const LAYOUT = { lanes: {}, tides: {}, H: 0, bandTop: 0 };
+let STRETCH = 1, lastKeys = new Set();
 function doLayout(keys) {
+  lastKeys = keys;
+  const k = STRETCH, RE = ROWE * k, RO = ROW * k;
   let cur = 34;
   const pack = list => {
     list.sort((p, q) => p.a - q.a || p.z - q.z);
@@ -112,15 +115,15 @@ function doLayout(keys) {
   const place = (id, list, thin) => {
     const ke = list.filter(b => keys.has(b.id)), ot = list.filter(b => !keys.has(b.id));
     const ne = pack(ke), no = pack(ot);
-    const ruleY = cur + (thin ? 12 : 14);
-    ke.forEach(b => { b.ruleY = ruleY; b.y = ruleY + 16 + b.row * ROWE; b.x0 = tx(b.a); });
-    const base = ruleY + 12 + ne * ROWE;
-    ot.forEach(b => { b.ruleY = ruleY; b.y = base + b.row * ROW; b.x0 = tx(b.a); });
-    cur = base + Math.max(no, 1) * ROW + 14;
+    const ruleY = cur + (thin ? 12 : 14) * k;
+    ke.forEach(b => { b.ruleY = ruleY; b.y = ruleY + 16 * Math.sqrt(k) + b.row * RE; b.x0 = tx(b.a); });
+    const base = ruleY + 16 * Math.sqrt(k) - 4 + ne * RE;
+    ot.forEach(b => { b.ruleY = ruleY; b.y = base + b.row * RO; b.x0 = tx(b.a); });
+    cur = base + Math.max(no, 1) * RO + 14 * k;
     return { id, ruleY, rows: ne + no, top: cur };
   };
   LANES.forEach(id => { LAYOUT.lanes[id] = place(id, BETS.filter(b => b.kind !== 'shared' && b.home === id), false); });
-  LAYOUT.bandTop = cur + 2; cur += 18;
+  LAYOUT.bandTop = cur + 2 * k; cur += 18 * k;
   TIDES.forEach(id => { LAYOUT.tides[id] = place(id, BETS.filter(b => b.kind === 'shared' && b.home === id), true); });
   LAYOUT.H = cur + 14;
 }
@@ -560,13 +563,23 @@ function ensureVisible(b) {
   const sx = vt.x + b.x0 * vt.s, sy = vt.y + b.y * vt.s;
   if (sx < 24 || sx > r.width - 24 || sy < 40 || sy > r.height - 20) { vt.x += r.width / 2 - sx; vt.y += r.height / 2 - sy; userMoved = true; applyView(); }
 }
+function bottomChrome() {
+  const r = cvwrap.getBoundingClientRect(); let top = r.bottom;
+  ['#legend', '#note'].forEach(q => { const e = $(q); if (e && !e.hidden && e.offsetParent) top = Math.min(top, e.getBoundingClientRect().top); });
+  return Math.max(0, r.bottom - top) + 8;
+}
 function size() { return { w: cvwrap.clientWidth, h: cvwrap.clientHeight }; }
-function fitScale() { const z = size(); return clamp(Math.min((z.w - 24) / WW, (z.h - 36) / LAYOUT.H), 0.12, 1.4); }
+function fitScale() { const z = size(); return clamp(Math.min((z.w - 24) / WW, (z.h - 36 - (z.w >= 600 ? bottomChrome() : 0)) / LAYOUT.H), 0.12, 1.4); }
+let fitting = false, fitDepth = 0;
 function fit() {
   const z = size(); if (!z.w || !z.h) return;
   let s = fitScale();
+  if (z.w >= 600 && !fitting) {
+    const avail = z.h - 36 - bottomChrome(), want = clamp(STRETCH * avail / (LAYOUT.H * s), 1, 2.4);
+    if (Math.abs(want - STRETCH) > 0.03 && fitDepth < 3) { STRETCH = want; fitting = true; fitDepth++; try { buildCanvas(); } finally { fitting = false; } fit(); fitDepth = 0; return; }
+  } else if (z.w < 600 && STRETCH !== 1 && !fitting) { STRETCH = 1; fitting = true; try { buildCanvas(); } finally { fitting = false; } return; }
   if (z.w < 600) { s = Math.max(s, 0.5); vt = { s, x: 8 - tx(2017.5) * s, y: 30 }; if (LAYOUT.H * s < z.h - 36) vt.y = 30 + (z.h - 36 - LAYOUT.H * s) / 2; }
-  else vt = { s, x: (z.w - WW * s) / 2, y: 28 + Math.max(0, (z.h - 36 - LAYOUT.H * s) / 2) };
+  else vt = { s, x: (z.w - WW * s) / 2, y: 28 + Math.max(0, (z.h - 36 - bottomChrome() - LAYOUT.H * s) / 2) };
   userMoved = false; applyView(true);
 }
 function clampView() {
@@ -894,7 +907,7 @@ ta.addEventListener('input', () => {
 $('#startOwn').addEventListener('click', () => { state.showExample = false; store.text = ''; ta.value = ''; paintText(); refreshView(true); ta.focus(); });
 window.addEventListener('resize', autosize);
 $('#readBtn').addEventListener('click', () => runRead(false));
-$('#noteX').addEventListener('click', () => { noteOff = true; $('#note').hidden = true; });
+$('#noteX').addEventListener('click', () => { noteOff = true; $('#note').hidden = true; if (!userMoved) fit(); });
 
 // tabs
 function showTab(name) {
