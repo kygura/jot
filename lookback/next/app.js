@@ -66,6 +66,8 @@ const FACTOR_HELP = {
   knowledge: 'what they had noticed and how deep they went at the time',
   persistence: 'how many attempts they made and how long they stayed with things'
 };
+// each quality's two ends, low then high: neither end is better
+const POLES = { 'conscientiousness': ['loose', 'thorough'], 'risk appetite': ['cautious', 'bold'], 'openness': ['set in ways', 'curious'], 'extraversion': ['private', 'outgoing'], 'agreeableness': ['blunt', 'accommodating'], 'steadiness under pressure': ['rattled', 'steady'], 'patience with slow feedback': ['needs it fast', 'can wait years'], 'need for novelty': ['likes the familiar', 'restless'], 'tolerance for obscurity': ['needs an audience', 'fine unseen'], 'competitiveness': ['self-paced', 'competitive'], 'physical durability': ['fragile', 'hardy'] };
 const TRAITS = ['conscientiousness', 'risk appetite', 'openness', 'extraversion', 'agreeableness', 'steadiness under pressure', 'patience with slow feedback', 'need for novelty', 'tolerance for obscurity', 'competitiveness', 'physical durability'];
 const SUIT_DOMAINS = ['writing', 'music', 'markets', 'athletics', 'ai', 'crypto', 'conventional'];
 const VALUE_KEYS = ['money', 'freedom', 'craft', 'standing', 'health', 'people'];
@@ -185,7 +187,7 @@ function normSheet(raw, ok) {
     return { domain: d, fit: clamp(f, 0, 1), why: str(x.why, 360) };
   }).filter(Boolean);
   if (!tr.length && !suits.length) return null;
-  return { archetype: str(raw.archetype, 60), traits, suits };
+  return { archetype: str(raw.archetype, 60), temperament: str(raw.temperament, 60), profile: str(raw.profile, 900), traits, suits };
 }
 function normPeriods(arr, ok) {
   return (Array.isArray(arr) ? arr : []).map(p => {
@@ -514,7 +516,7 @@ function promptA(text) {
     ' "places":[{"from":2016,"to":2021,"where":"city or town, region, country","kind":"big city|mid-size city|town|rural","quotes":["..."],"confidence":"low|medium|high"}],',
     ' "extraFields":[{"id":"short-slug","name":"Cooking","quotes":["..."]}],',
     ' "extraPaths":[{"id":"x-short-slug","title":"...","field":"<a field id or an extraFields id>","open":[2019,2024],"kind":"did|noticed|considered|dropped","quotes":["..."]}],',
-    ' "sheet":{"traits":[{"name":"<trait>","level":0..1,"confidence":"low|medium|high","quotes":["..."],"read":"one plain sentence"}],"suits":[{"domain":"writing|music|markets|athletics|ai|crypto|conventional","fit":0..1,"why":"one sentence"}],"archetype":"short plain label, not flattering"}}',
+    ' "sheet":{"traits":[{"name":"<trait>","level":0..1,"confidence":"low|medium|high","quotes":["..."],"read":"one plain sentence"}],"suits":[{"domain":"writing|music|markets|athletics|ai|crypto|conventional","fit":0..1,"why":"one sentence"}],"archetype":"short plain label, not flattering","temperament":"two to four plain words","profile":"three or four plain sentences"}}',
     '',
     'Rules:',
     '- You are reading one person\'s private notebook (2016 to 2026). Later, each of many life paths is judged for this person alone, not for the online average.',
@@ -530,6 +532,7 @@ function promptA(text) {
     '- extraPaths: concrete paths in their writing that are not already in PATHS (something they did, noticed, considered or dropped). field must be a listed field id or an extraFields id. open = the years it was open to them, 2027 if still open. At most 8. Needs a quote.',
     '- values: how much money, freedom, craft (getting good at something), standing, health and people seem to matter, 0..1, from what they keep or drop. Not a quiz. If unclear, low confidence.',
     '- sheet.traits: one entry for each of: ' + TRAITS.join(', ') + '. level 0..1 (0.5 middle), inferred from what they kept doing and dropped more than from how they describe themselves. If silent: read "Can\'t tell", confidence low, level near 0.5. No trait is good or bad.',
+    '- sheet.temperament: the overall disposition the traits add up to, in two to four plain words (e.g. \"steady, slow-burning\"). sheet.profile: three or four sentences on how they tend to behave: under pressure, when feedback is slow, around risk, with other people. Each sentence rests on two or more traits taken together, not one. Hedge where the traits are low confidence. No flattery, no advice.',
     '- sheet.suits: one entry per domain; fit = how well their traits and situation match what that domain demands; why ties specific traits to the demand. No flattery.',
     '- unknown: up to 6 things you could not tell that would change the picture most.',
     '',
@@ -1477,18 +1480,90 @@ function traitBlock(A, name) {
   return h('div', { class: 'fac' }, h('div', null, h('b', null, cap(t.name)), ' \u00b7 ' + TRAITWORD(t.level), h('span', { class: 'conf' }, t.confidence === 'low' ? 'unclear from the writing' : t.confidence + ' confidence')), h('div', null, t.read), t.quotes.map(quoteBlock));
 }
 const TRAITWORD = v => v < 0.2 ? 'very low' : v < 0.4 ? 'lowish' : v < 0.6 ? 'middling' : v < 0.8 ? 'fairly high' : 'high';
+// temperament: the traits read together on two fuzzy axes, each trait weighted by how sure the reading is
+const CONFW = { high: 1, medium: 0.7, low: 0.35 };
+const AXES = {
+  drive: { label: 'Drive', poles: ['unhurried', 'driven'], traits: ['risk appetite', 'need for novelty', 'competitiveness', 'extraversion'] },
+  steady: { label: 'Steadiness', poles: ['unsettled', 'steady'], traits: ['steadiness under pressure', 'patience with slow feedback', 'conscientiousness', 'tolerance for obscurity'] }
+};
+function axisOf(S, key) {
+  let w = 0, v = 0;
+  AXES[key].traits.forEach(n => { const t = S.traits.find(x => x.name === n); if (!t) return; const k = CONFW[t.confidence] || 0.35; w += k; v += k * t.level; });
+  return w ? { level: v / w, sure: w / AXES[key].traits.length } : { level: 0.5, sure: 0 };
+}
+const DEG = d => d > 0.32 ? 'very ' : d > 0.16 ? '' : d > 0.07 ? 'a little ' : null;
+function temperamentWord(dr, st) {
+  const part = (a, poles) => { const d = Math.abs(a.level - 0.5), adv = DEG(d); return adv == null ? null : adv + poles[a.level > 0.5 ? 1 : 0]; };
+  const w = [part(st, AXES.steady.poles), part(dr, AXES.drive.poles)].filter(Boolean);
+  return w.length ? w.join(', ') : 'even, hard to pin down';
+}
+// pairs of traits read together; each fires by degree, the strongest few make the profile
+const PROFILE_RULES = [
+  [['patience with slow feedback', 1], ['tolerance for obscurity', 1], 'Can keep at something for years with little reward and no audience.'],
+  [['patience with slow feedback', 1], ['tolerance for obscurity', 0], 'Will wait for results, but wants someone to see the work.'],
+  [['patience with slow feedback', 0], ['need for novelty', 1], 'Wants results soon, and moves on when they don’t come.'],
+  [['risk appetite', 0], ['conscientiousness', 1], 'Bets small and keeps the base safe; builds slowly rather than leaping.'],
+  [['risk appetite', 1], ['steadiness under pressure', 0], 'Takes big swings and feels the losses hard.'],
+  [['risk appetite', 1], ['steadiness under pressure', 1], 'Takes real risks and holds steady when they go wrong.'],
+  [['risk appetite', 0], ['steadiness under pressure', 0], 'Avoids risk partly because setbacks shake them.'],
+  [['extraversion', 0], ['agreeableness', 1], 'Works best alone, but quietly carries other people’s needs.'],
+  [['extraversion', 0], ['competitiveness', 0], 'Measures against their own last effort, not against other people.'],
+  [['extraversion', 1], ['competitiveness', 1], 'Feeds on other people, and on beating them.'],
+  [['openness', 1], ['need for novelty', 1], 'Tries many things; breadth comes faster than depth.'],
+  [['openness', 1], ['need for novelty', 0], 'Curious, but keeps coming back to the same few things.'],
+  [['conscientiousness', 1], ['physical durability', 0], 'Trains and works hard, and the body is where it breaks first.'],
+  [['steadiness under pressure', 1], ['physical durability', 1], 'Takes knocks, physical and otherwise, and keeps going.'],
+  [['conscientiousness', 0], ['need for novelty', 1], 'Starts quickly and drops things before they pay.']
+];
+function composeProfile(S) {
+  const T = n => S.traits.find(x => x.name === n);
+  const scored = PROFILE_RULES.map(([a, b, text]) => {
+    const ta = T(a[0]), tb = T(b[0]); if (!ta || !tb) return null;
+    const side = (t, hi) => (hi ? t.level - 0.5 : 0.5 - t.level) * (CONFW[t.confidence] || 0.35);
+    return { text, from: [a[0], b[0]], score: Math.min(side(ta, a[1]), side(tb, b[1])), low: ta.confidence === 'low' || tb.confidence === 'low' };
+  }).filter(r => r && r.score > 0.03).sort((x, y) => y.score - x.score);
+  const used = {}, out = [];
+  scored.forEach(r => { if (out.length >= 4 || r.from.some(n => (used[n] || 0) >= 2)) return; r.from.forEach(n => { used[n] = (used[n] || 0) + 1; }); out.push(r); });
+  return out;
+}
+function scale(level, conf, poles, label) {
+  const band = conf === 'high' ? 0.06 : conf === 'medium' ? 0.12 : 0.22, l = Math.max(0, level - band), r = Math.min(1, level + band);
+  return h('span', { class: 'scale', role: 'img', 'aria-label': label },
+    h('span', { class: 'pole' }, poles[0]),
+    h('span', { class: 'track' }, [0, 0.25, 0.5, 0.75, 1].map(x => h('u', { style: 'left:' + x * 100 + '%' })), h('s', { style: 'left:' + l * 100 + '%;width:' + (r - l) * 100 + '%' }), h('i', { class: conf === 'low' ? 'unsure' : '', style: 'left:' + level * 100 + '%' })),
+    h('span', { class: 'pole' }, poles[1]));
+}
 function peekCharacter(keep) {
   const rd = view && view.reading, S = rd && rd.A.sheet, nodes = [h('h2', null, 'Character')];
   if (!S) {
     nodes.push(h('p', { class: 'muted' }, rd ? 'This reading has no character sheet. Press Read again to add one.' : 'Nothing has been read yet. Write in the notebook and press Read, and a sheet of how you tend to work will appear here, with your own words as the evidence.'));
     return show(nodes, keep);
   }
-  nodes.push(h('p', { class: 'muted' }, (view.kind === 'example' ? 'The example notebook\u2019s sheet, for a made-up person. ' : 'Inferred from what you kept doing and what you dropped. ') + 'No trait is good or bad: different people suit different paths. To correct it, write more.'));
+  nodes.push(h('p', { class: 'muted' }, (view.kind === 'example' ? 'The example notebook’s sheet, for a made-up person. ' : 'Inferred from what you kept doing and what you dropped. ') + 'No trait is good or bad: different people suit different paths. To correct it, write more.'));
   if (S.archetype) nodes.push(h('p', { class: 'why', style: 'font-size:17px;margin:14px 0 4px' }, S.archetype));
-  nodes.push(h('h3', null, 'Traits', h('small', null, 'tap one for the words behind it')));
-  S.traits.forEach(t => nodes.push(h('details', { class: 'trait' },
-    h('summary', null, h('span', { class: 'tn' }, cap(t.name)), h('span', { class: 'bar', role: 'img', 'aria-label': TRAITWORD(t.level) + ', ' + t.confidence + ' confidence' }, h('i', { style: 'width:' + Math.round(t.level * 100) + '%' })), h('span', { class: 'tc' }, t.confidence === 'low' ? 'unsure' : t.confidence)),
-    h('div', { class: 'tb' }, h('div', null, cap(TRAITWORD(t.level)) + '. ' + t.read), t.quotes.length ? t.quotes.map(quoteBlock) : h('div', { class: 'muted' }, 'No words of yours to point to.')))));
+  // temperament and profile
+  const dr = axisOf(S, 'drive'), st = axisOf(S, 'steady'), axConf = a => a.sure > 0.8 ? 'high' : a.sure > 0.5 ? 'medium' : 'low';
+  nodes.push(h('h3', null, 'Temperament'));
+  nodes.push(h('p', { class: 'temper' }, cap(S.temperament || temperamentWord(dr, st))));
+  [['steady', st], ['drive', dr]].forEach(([k, a]) => nodes.push(h('div', { class: 'tax' },
+    h('div', { class: 'trl', title: 'From ' + AXES[k].traits.join(', ') }, h('span', { class: 'tn' }, AXES[k].label), h('span', { class: 'tc' }, TRAITWORD(a.level))),
+    scale(a.level, axConf(a), AXES[k].poles, AXES[k].label + ': ' + TRAITWORD(a.level)))));
+  nodes.push(h('h3', null, 'Profile', h('small', null, 'how the traits act together')));
+  if (S.profile) nodes.push(h('p', { class: 'profile' }, S.profile));
+  else {
+    const pr = composeProfile(S);
+    if (!pr.length) nodes.push(h('p', { class: 'muted' }, 'The traits sit too near the middle to say much yet.'));
+    pr.forEach(r => nodes.push(h('div', { class: 'prof' }, h('div', null, (r.low ? 'Probably: ' : '') + r.text), h('div', { class: 'tc' }, r.from.join(' + ')))));
+  }
+  nodes.push(h('h3', null, 'Qualities', h('small', null, 'tap one for the words behind it')));
+  S.traits.forEach(t => {
+    const poles = POLES[t.name] || ['low', 'high'];
+    nodes.push(h('details', { class: 'trait' },
+      h('summary', null,
+        h('span', { class: 'trl' }, h('span', { class: 'tn' }, cap(t.name)), h('span', { class: 'tc' }, TRAITWORD(t.level) + (t.confidence === 'low' ? ' · unsure' : ''))),
+        scale(t.level, t.confidence, poles, cap(t.name) + ': ' + TRAITWORD(t.level) + ', ' + t.confidence + ' confidence')),
+      h('div', { class: 'tb' }, h('div', null, cap(TRAITWORD(t.level)) + '. ' + t.read), t.quotes.length ? t.quotes.map(quoteBlock) : h('div', { class: 'muted' }, 'No words of yours to point to.'))));
+  });
   nodes.push(h('h3', null, 'What suits you', h('small', null, 'strongest first')));
   S.suits.slice().sort((a, b) => b.fit - a.fit).forEach(x => nodes.push(h('div', { class: 'fac' },
     h('div', { class: 'row', style: 'grid-template-columns:110px 62px 1fr' }, h('b', { style: 'font-weight:500;display:inline-flex;align-items:center;gap:6px' }, h('span', { class: 'fd', style: '--c:var(--' + x.domain + ')' }, h('i')), FIELD_NAME[x.domain] || x.domain), dots(x.fit), h('span', null, pick(x.fit, ['poor fit', 'weak fit', 'some fit', 'good fit', 'strong fit']))),
