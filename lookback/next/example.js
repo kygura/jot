@@ -29,6 +29,9 @@ window.LOOKBACK_EXAMPLE = (function () {
     "August 2021",
     "Stopped the newsletter. A year of it and I couldn't charge anyone, since paid subscriptions don't work from here unless I open a company in the US, which I am not doing. I got tired of writing for forty people.",
     "",
+    "September 2021",
+    "We moved from Bahía Blanca to Buenos Aires because Dad found work through my aunt. The bookshop moved me to its shop here and the university let me finish the last year online. Everything is bigger here, and so is the rent.",
+    "",
     "June 2022",
     "Graduated. The bookshop gave me more hours but not a contract. In the evenings I made phonk beats, two tracks, and put them out through a distributor for a few dollars. About two thousand plays. I still do it because I like building them, not because of the plays.",
     "",
@@ -37,6 +40,9 @@ window.LOOKBACK_EXAMPLE = (function () {
     "",
     "May 2024",
     "Started using ChatGPT at the bookshop for product descriptions and the inventory sheet, and it works better than I expected. I began a free newsletter again, this time in Spanish about how small shops in the city use AI. I also put 30 dollars on a prediction market for a football result, then lost interest within a month. I coach my two cousins on the pull-up bar on Saturdays, nothing formal.",
+    "",
+    "February 2025",
+    "On Sundays I cook for the whole family, and the empanadas from my grandmother's recipe are what everyone asks for. I started selling a tray of twelve to the bookshop staff on Fridays: eight trays the first week, enough for my bus fare and a bit more. I like it more than I expected, because people tell me straight away if it's good. Since January I also help two neighbours' kids with their English homework twice a week for a little money; the older one finally passed her exam.",
     "",
     "September 2025",
     "A friend is doing a master's in Madrid. I looked at the cost for a week, thinking about doing the same, then decided to stay. The family needs the bookshop income and I would be in debt for years. I am trying to get a few AI scripts to track stock for the shop, with no one to ask. The hamstring is mostly fine, I jog twice a week.",
@@ -64,6 +70,7 @@ window.LOOKBACK_EXAMPLE = (function () {
     E(2021.15, "writing", "considered", "booktok-fiction-2020-23", "I thought about writing one and didn't"),
     E(2021.2, "markets", "did", "index-dca", "I started putting a small amount into an index fund every month"),
     E(2021.6, "writing", "dropped", "start-paid-newsletter-now", "Stopped the newsletter"),
+    E(2021.7, "other", "did", null, "We moved from Bahía Blanca to Buenos Aires"),
     E(2022.45, "music", "did", "b-phonk", "In the evenings I made phonk beats"),
     E(2022.47, "music", "did", "b-indie-release", "put them out through a distributor"),
     E(2023.3, "athletics", "did", "target-100m", "Tore my hamstring in a 100 m race"),
@@ -73,31 +80,46 @@ window.LOOKBACK_EXAMPLE = (function () {
     E(2024.4, "markets", "did", "prediction-markets", "put 30 dollars on a prediction market"),
     E(2024.45, "markets", "dropped", "prediction-markets", "then lost interest within a month"),
     E(2024.42, "athletics", "did", "coach-others", "I coach my two cousins on the pull-up bar"),
+    E(2025.1, "cooking", "did", "x-empanada-stall", "I started selling a tray of twelve to the bookshop staff on Fridays"),
+    E(2025.15, "tutoring", "did", "x-english-tutoring", "I also help two neighbours' kids with their English homework"),
     E(2025.7, "conventional", "considered", "conv-masters", "I looked at the cost for a week"),
     E(2025.74, "conventional", "dropped", "conv-masters", "then decided to stay"),
     E(2025.72, "ai", "did", "ai-now-agents-evals", "I am trying to get a few AI scripts to track stock for the shop")
   ];
 
-  const F = (read, lean, confidence, quotes) => ({ read, lean, confidence, quotes });
+  const F = (read, lean, confidence, quotes, periods) => ({ read, lean, confidence, quotes, periods: periods || [] });
+  const Pd = (from, to, label, lean, read, quotes) => ({ from, to, label, lean, read, quotes });
   const factors = {
     temperament: F("Patient with slow feedback and likes making things alone; gets bored once work turns into numbers for strangers, and drops things that stop feeling like making.", 0.3, "medium",
       ["I like making things alone at night.", "I get bored when it turns into numbers for strangers."]),
     class: F("Modest family money: lives at home, studied at a nearly free public university, and the family leans on the bookshop income. There is little room to lose cash on a bet.", -0.6, "high",
-      ["costs almost nothing", "I paid for the physio myself from the bookshop money", "The family needs the bookshop income"]),
+      ["costs almost nothing", "I paid for the physio myself from the bookshop money", "The family needs the bookshop income"],
+      [Pd(2016, 2023.3, "modest", -0.5, "Modest but steady: a nearly free university, living at home, a small bookshop wage.", ["costs almost nothing"]),
+       Pd(2023.3, 2024.6, "money tight", -0.9, "Dad's hours were cut the month the physio began, and the bookshop money went to the physio and nothing else.", ["Dad's hours at work were cut the same month", "I paid for the physio myself from the bookshop money"]),
+       Pd(2024.6, 2027.9, "steadier", -0.6, "Back to modest, with the family leaning on the bookshop income.", ["The family needs the bookshop income"])]),
     culture: F("Family reads a degree and a steady wage as the real thing; creative work gets quiet tolerance rather than reward. The writing doesn't say more than that.", -0.2, "low",
       ["Started business at the public university"]),
-    place: F("A mid-size city with little local scene, where the peso is unstable and dollars are hard to get. Paid newsletter tools and US brokers don't work from here without workarounds.", -0.5, "medium",
-      ["a mid-size city where nothing happens unless it happens online", "paid subscriptions don't work from here", "my broker app wouldn't even let me buy US shares then"]),
+    place: F("A mid-size city with little local scene until 2021, then the capital, where there is far more going on. Throughout, the peso is unstable and dollars are hard to get, so paid newsletter tools and US brokers need workarounds.", -0.4, "medium",
+      ["a mid-size city where nothing happens unless it happens online", "paid subscriptions don't work from here", "my broker app wouldn't even let me buy US shares then"],
+      [Pd(2016, 2021.7, "town", -0.7, "A mid-size city where little happens unless it happens online.", ["a mid-size city where nothing happens unless it happens online"]),
+       Pd(2021.7, 2027.9, "moved", -0.2, "The capital: bigger scenes and more work, though the dollar problem stays and rent is higher.", ["We moved from Bahía Blanca to Buenos Aires", "Everything is bigger here"])]),
     language: F("Writes and makes music in both Spanish and English, which opens a wide reach for writing and rap.", 0.5, "high",
       ["half in Spanish and half in English", "It wrote a paragraph in Spanish that was almost fine."]),
     body: F("Fast and trainable in their twenties, with one serious setback: a torn hamstring in 2023 that cost months and money. Mostly recovered.", 0.1, "medium",
-      ["Tore my hamstring in a 100 m race", "The hamstring is mostly fine, I jog twice a week."]),
+      ["Tore my hamstring in a 100 m race", "The hamstring is mostly fine, I jog twice a week."],
+      [Pd(2016, 2023.3, "fit", 0.4, "Fast and quick to improve, 12.9 to 11.6 in four years.", ["my first hundred was 12.9. By the end of the month it was 12.4."]),
+       Pd(2023.3, 2024.4, "injury", -0.7, "A torn hamstring and four months of nothing, then slow physio.", ["Four months of nothing"]),
+       Pd(2024.4, 2027.9, "mostly back", -0.1, "Mostly recovered, jogging rather than sprinting.", ["The hamstring is mostly fine, I jog twice a week."])]),
     network: F("Thin. Family, a cousin, a volunteer coach and a bookshop. No one in music, trading, writing or tech who could open a door.", -0.5, "medium",
       ["The coach is a retired teacher who does it for free.", "with no one to ask"]),
     obligations: F("Lives with parents and a younger sister, helps cover costs when the father's hours were cut, and worries about the mother's stress over money. Can't take a long unpaid stretch.", -0.5, "high",
-      ["Dad's hours at work were cut the same month", "she worries about money more than she lets on"]),
+      ["Dad's hours at work were cut the same month", "she worries about money more than she lets on"],
+      [Pd(2016, 2023.3, "at home", -0.3, "Living with parents and a younger sister, with time of their own.", ["I still live at home with my parents and my little sister"]),
+       Pd(2023.3, 2027.9, "duties", -0.6, "Helping cover costs after the father's hours were cut, and watching the mother's worry about money.", ["Dad's hours at work were cut the same month", "she worries about money more than she lets on"])]),
     knowledge: F("Noticed bitcoin late in 2017 and GPT-3 in 2020, both only as someone watching. No sign of reading deeply into either until ChatGPT arrived in 2024.", -0.2, "medium",
-      ["I was late and broke.", "I read two articles about it and told myself it's a toy"]),
+      ["I was late and broke.", "I read two articles about it and told myself it's a toy"],
+      [Pd(2016, 2024.3, "watching", -0.4, "Noticed bitcoin and GPT-3 only as someone watching, and wrote both off.", ["I was late and broke.", "I read two articles about it and told myself it's a toy"]),
+       Pd(2024.3, 2027.9, "ChatGPT", 0.1, "Using ChatGPT daily at the bookshop and trying scripts of their own.", ["Started using ChatGPT at the bookshop"])]),
     persistence: F("Keeps at the things they enjoy for years (sprinting, calisthenics, beats) and lets go of things that bring no feedback or income, such as the newsletter after a year.", 0.5, "medium",
       ["I still do it because I like building them, not because of the plays.", "I got tired of writing for forty people."])
   };
@@ -109,7 +131,7 @@ window.LOOKBACK_EXAMPLE = (function () {
 
   const unknown = [
     "How much money the family actually has to fall back on if a bet goes badly, and whether anyone could catch you.",
-    "Whether you want to stay in your city or would move for the right path.",
+    "Whether you would move again, or abroad, for the right path.",
     "What a good year would look like to you: income, time, or work you are proud of.",
     "What the people around you say when you pick work that is not a steady job.",
     "Why you stopped the first newsletter: money, tiredness, or no one reading."
@@ -224,5 +246,181 @@ window.LOOKBACK_EXAMPLE = (function () {
     P("x-ai-tools-for-traders-2023", 0.3, 0.3, 0.1, 0.1, "no", "You have little trading experience or money and a dislike of numbers for strangers, so the field gives you little to build on.", ["knowledge", "temperament"])
   ]);
 
-  return { text, reading: { A: { entries, factors, values, unknown, sheet }, paths } };
+
+  // ---- places, extra fields and paths, local reads, regret, first months (all hand-written for this made-up person)
+  const places = [
+    { from: 2016, to: 2021.7, where: "Bahía Blanca, Argentina", kind: "mid-size city", confidence: "medium",
+      quotes: ["a mid-size city where nothing happens unless it happens online", "We moved from Bahía Blanca to Buenos Aires"] },
+    { from: 2021.7, to: 2027.9, where: "Buenos Aires, Argentina", kind: "big city", confidence: "high",
+      quotes: ["We moved from Bahía Blanca to Buenos Aires", "Everything is bigger here"] }
+  ];
+  const extraFields = [
+    { id: "cooking", name: "Cooking", quotes: ["On Sundays I cook for the whole family", "people tell me straight away if it's good"] },
+    { id: "tutoring", name: "Tutoring kids", quotes: ["I also help two neighbours' kids with their English homework twice a week for a little money"] }
+  ];
+  const extraPaths = [
+    { id: "x-empanada-stall", title: "Sell home-cooked food to people you know", field: "cooking", open: [2025.1, 2027.9], kind: "did", quotes: ["I started selling a tray of twelve to the bookshop staff on Fridays"] },
+    { id: "x-english-tutoring", title: "Tutor school kids in English", field: "tutoring", open: [2024.9, 2027.9], kind: "did", quotes: ["I also help two neighbours' kids with their English homework twice a week for a little money"] }
+  ];
+  const AT = Date.UTC(2026, 11, 1);
+  const R = (who, cost, evidenceThen, baseRate, low, typical, high, takes, leaves, forWhom, confidence) => ({
+    who, cost, evidenceThen, baseRate, outcomes: { low, typical, high }, takes, leaves, for: forWhom, sources: [], confidence: confidence || "low", at: AT
+  });
+  const extra = {
+    "x-empanada-stall": R("Anyone who cooks well and already has a small group of regular buyers, such as colleagues, neighbours or a sports club.",
+      "A few hours of cooking on a weekend, ingredients up front, and in many cities a permit or a food-handling certificate once it grows past friends.",
+      "Selling homemade food through messaging groups and workplace orders has been common in Buenos Aires since the 2020 lockdown, when many people turned to it for extra income.",
+      "unknown. Most such sellers stay small and part-time; few turn it into a full income or a licensed business.",
+      "A little pocket money for a few months, then it fades when the cook gets busy or tired.",
+      "A steady few trays a week that covers one expense, such as the bus fare or phone bill.",
+      "A small licensed kitchen or a stall with a regular spot, which takes a permit, money for equipment and most weekends.",
+      { hoursWeek: [4, 8], years: [0.5, 2], money: [30, 400], body: 1, ties: 1, reversible: 3, forgoes: "Weekend time and rest." },
+      "A small steady customer list, and proof that strangers will pay for what you make.",
+      "At its best it pays for itself and gives quick, honest feedback from people who eat the food. Not worth it if it uses the only free time you have for making things alone.", "low"),
+    "x-english-tutoring": R("Anyone with a solid level of English and patience with kids, in a place where families pay for extra English.",
+      "A few hours a week, a quiet table, and nothing else at the start; higher rates ask for a certificate or a track record.",
+      "Private English lessons have been in steady demand in Argentina for years, and parents pay for exam help; no figures were gathered for this example.",
+      "unknown. Informal tutors rarely keep records; most stay small and rely on word of mouth.",
+      "A couple of students who stop when the school year ends.",
+      "Two to six regular students and a small, steady extra income.",
+      "A tutoring practice that fills a diary, with a certificate and a group of families who refer others.",
+      { hoursWeek: [3, 8], years: [0.5, 5], money: [0, 200], body: 0, ties: 1, reversible: 3, forgoes: "A few afternoons or evenings." },
+      "References, a feel for teaching, and a skill that carries into coaching and other work with people.",
+      "At its best it is easy to start, pays in time-for-money, and uses what you already have. Less suited to someone who wants to be alone to make things.", "low")
+  };
+  const sibs = {
+    "x-cook-for-caterer": Object.assign({ sib: true, title: "Cook part-time for a local caterer or small kitchen", field: "cooking", open: [2024.5, 2027.9] },
+      R("People who already cook well and can take weekend or evening shifts.",
+        "Weekend and evening shifts, long standing hours, and a modest hourly wage.",
+        "Small caterers and shared kitchens in the capital often hire extra hands for events, paid by the shift; no figures were gathered for this example.",
+        "unknown.",
+        "Occasional shifts at a low wage.", "A few shifts a month that cover a bill.", "A steady kitchen job with a path to running a station.",
+        { hoursWeek: [8, 20], years: [0.5, 3], money: [0, 50], body: 2, ties: 1, reversible: 3, forgoes: "Weekends and evenings, mostly spent on your feet." },
+        "Kitchen skills, a few paid references, and a sense of whether you want this as work.",
+        "Pays a little and teaches fast. Costs the evenings you use for making things.", "low")),
+    "x-teach-online": Object.assign({ sib: true, title: "Teach English or Spanish online to adults abroad", field: "tutoring", open: [2021, 2027.9] },
+      R("People with a laptop, a decent connection and a clear accent in a language others are learning.",
+        "A few hours a week of lessons, a quiet corner and a payments account that accepts dollars.",
+        "Online tutoring platforms have paid tutors in dollars to teach from anywhere since the early 2020s; rates vary widely and fees are taken from each lesson.",
+        "unknown. Most new tutors on platforms get few students at first.",
+        "A profile that gets almost no bookings.", "A handful of regular students and a small dollar income.", "A full diary at a good hourly rate.",
+        { hoursWeek: [4, 15], years: [0.5, 4], money: [0, 100], body: 0, ties: 0, reversible: 3, forgoes: "Evenings, and the time to build a profile." },
+        "A skill you can sell from any city and dollar income reachable from a laptop.",
+        "At its best it turns two languages and a bedroom into dollars; less suited to the quiet, make-it-alone evenings you prize.", "low"))
+  };
+  Object.keys(sibs).forEach(id => { extra[id] = sibs[id]; });
+
+  // local reads, per place and field: scene, market, reach, access (0..1), then what that means
+  const SUB = "https://support.substack.com/hc/en-us/articles/360041314672-Are-there-any-countries-or-geographies-where-payments-aren-t-supported-on-Substack";
+  const LF = (years, scene, market, reach, access, read, events, sources, confidence) => ({ years, scene, market, reach, access, read, events: events || [], sources: sources || [], confidence: confidence || "low" });
+  const local = {
+    "bahia-blanca-argentina": { where: "Bahía Blanca, Argentina", from: 2016, to: 2021.7, spans: [[2016, 2021.7]], fields: {
+      music: LF([2016, 2021.7], 0.3, 0.15, 0.85, 0.7, "A few bars and a small rap and trap crowd, and almost nobody paying an unknown act. The local market was shut, but the global scene was open: streaming and a laptop reached Spanish-speaking listeners anywhere.", [{ t: 2020.2, text: "Lockdown starts in March 2020: venues close and online becomes the only stage." }], [], "medium"),
+      writing: LF([2016, 2021.7], 0.25, 0.1, 0.8, 0.35, "No local outlet paid freelancers, and the city paper was small. Free publishing reached Spanish readers anywhere, but paid newsletter payouts did not work from Argentina without a US company.", [], [SUB], "medium"),
+      markets: LF([2016, 2021.7], 0.1, 0.05, 0.5, 0.15, "Hardly anyone traded locally, and currency controls limited who could buy dollars or foreign shares. Global brokers were mostly out of reach for a person with pesos.", [{ t: 2019.7, text: "Currency controls restart in September 2019, limiting dollar purchases." }, { t: 2020.8, text: "The gap between the official and the parallel dollar rate widens past 100%." }], [], "low"),
+      athletics: LF([2016, 2021.7], 0.45, 0.1, 0.3, 0.6, "A university club and cheap public tracks gave a real local scene for sprinting, and park bars for calisthenics. Nobody paid for either locally, and a global audience was reachable only through video.", [], [], "low"),
+      ai: LF([2016, 2021.7], 0.1, 0.15, 0.85, 0.8, "No local AI community to speak of; courses and tools were online, mostly in English and free. Anything priced in dollars weighed heavily in pesos.", [], [], "low"),
+      crypto: LF([2016, 2021.7], 0.2, 0.2, 0.6, 0.35, "Local interest rose with the dollar gap, and people held crypto informally as a dollar substitute. Exchanges worked but rules and fees changed often, and cards in dollars were hard to get.", [], [], "low"),
+      conventional: LF([2016, 2021.7], 0.7, 0.5, 0.2, 0.8, "A free public university ten minutes away and a regional job market. A degree was the safe route, and wages lagged prices.", [], [], "medium")
+    } },
+    "buenos-aires-argentina": { where: "Buenos Aires, Argentina", from: 2021.7, to: 2027.9, spans: [[2021.7, 2027.9]], fields: {
+      music: LF([2021.7, 2027.9], 0.8, 0.45, 0.9, 0.9, "A deep scene: rap, trap and freestyle events nearly every week and producers who share rooms. The local market still pays little to unknown acts, but contacts are a bus ride away and the global reach is as wide as before.", [{ t: 2022.5, text: "A Buenos Aires studio session, BZRP Music Session #52, becomes a global hit." }], [], "medium"),
+      writing: LF([2021.7, 2027.9], 0.65, 0.4, 0.85, 0.4, "Magazines, newsletters and small publishers exist, and freelance pay is low but real. Paid newsletter payouts are still awkward from Argentina.", [], [SUB], "low"),
+      markets: LF([2021.7, 2027.9], 0.35, 0.15, 0.6, 0.3, "More people trade, and local certificates let you hold foreign shares in pesos, with limits. Global brokers are still hard to fund from here.", [{ t: 2025.3, text: "Limits on individuals buying dollars are lifted in April 2025." }], [], "low"),
+      athletics: LF([2021.7, 2027.9], 0.6, 0.15, 0.35, 0.7, "More clubs and a sprint track in the city, and coaches who charge. Still no local pay for amateur sprinting.", [], [], "low"),
+      ai: LF([2021.7, 2027.9], 0.55, 0.35, 0.9, 0.85, "Meetups, firms and a few startups, and a first local market for people who can use AI tools at work. Global reach is wide, and tool fees in dollars still weigh heavily.", [], [], "low"),
+      crypto: LF([2021.7, 2027.9], 0.6, 0.45, 0.7, 0.5, "A large local crypto crowd, and many people paid in dollars through stablecoins; remote crypto work is common.", [], [], "low"),
+      conventional: LF([2021.7, 2027.9], 0.8, 0.5, 0.3, 0.85, "Large universities and many employers, with more jobs overall; entry roles for graduates thinned after 2023, and rents are high.", [], [], "medium"),
+      cooking: LF([2023, 2027.9], 0.7, 0.45, 0.15, 0.7, "A culture of stalls, delivery apps and office food orders. Neighbours and colleagues pay small sums for home-cooked food, and growing past that needs a permit.", [], [], "low"),
+      tutoring: LF([2023, 2027.9], 0.7, 0.55, 0.7, 0.8, "English is in steady demand and private lessons pay well compared with a shop wage. Online platforms add reach beyond the city, paid in dollars.", [], [], "low")
+    } }
+  };
+
+  // regret for every skipped path: the person's own values decide. [kind, one plain sentence]
+  const RG = {
+    "ai-self-study-dl": ["real", "Free, in both your languages, and you noticed GPT-3 in 2020; the thing in the way was a belief that you were bad at math, not money or place."],
+    "x-music-journalism-after-pitchfork": ["real", "You already wrote about your city's bands in 2018 and liked it, it costs evenings only, and nothing but the habit of stopping stood in the way."],
+    "x-teach-online": ["real", "Your two languages, a laptop and a few evenings were enough, and you already tutor two neighbours' kids; the online version reaches dollar buyers."],
+    "ai-masters": ["felt", "A foreign master's would have cost the income your family relies on, so most of the loss is the picture of the other life."],
+    "crypto-hold-btc-2016": ["felt", "You saw bitcoin after the first run with 40 dollars and a cousin who had just lost; the number you picture is the high tail, not a likely outcome for you."],
+    "crypto-work-industry": ["felt", "It looks like a door because of the dollar rate, but you wrote nothing about wanting the work, and it would take the numbers you tire of."],
+    "conv-cs-degree": ["felt", "You chose the nearer, cheaper business degree, and entry jobs for computing graduates thinned after 2023, so the payoff you skipped is smaller than it looked."],
+    "conv-masters": ["felt", "You weighed it for a week in 2025 and the debt would have landed on a family that needs your wage."],
+    "booktok-fiction-2020-23": ["felt", "A breakout romance novel is the high tail; the likely result was a few readers, and you tired of writing for forty."],
+    "meme-jan-2021": ["felt", "You watched it all week with no way to buy and almost nothing to put in; the huge number you picture was never within your reach."],
+    "x-cook-for-caterer": ["felt", "A kitchen shift would have eaten the evenings you use for making things alone, and it pays little."]
+  };
+  const none = ["ai-join-early-lab", "ai-buy-nvda", "ai-native-company", "ai-now-valuation-exposure", "crypto-ico-2017", "crypto-defi-farming-2020", "crypto-nft-2021", "crypto-post-ftx-btc-etf", "crypto-memecoins-2024", "crypto-now-drawdown-or-stablecoins", "conv-trades-apprenticeship", "conv-public-sector", "conv-nursing-healthcare", "conv-coding-bootcamp", "leave-staff-for-substack-2020", "osint-skills-2017-22", "join-visual-investigations-desk", "stay-staff-reporter", "ai-assisted-content-for-pay", "b-montagem", "b-rage", "b-ai", "day-trading", "retail-options", "crypto-hold", "ai-stocks", "prop-firm", "masters-sprints", "ncaa-walkon", "x-ico-whitepaper-writing-2017", "x-sports-betting-content-2018", "x-finance-youtube-2019", "x-crypto-journalism-2021", "x-music-nft-drop-2021", "x-move-to-earn-2022", "x-paid-finance-newsletter", "x-ai-music-startup-2023", "x-ai-assisted-tracks-2024", "x-prediction-market-analysis-2024", "x-ai-tools-for-traders-2023"];
+
+  // what the first month would look like, for paths whose window reaches now (described, not urged)
+  const FM = {
+    "ai-self-study-dl": "About five evenings a week on one free course in Spanish or English, one notebook of exercises, and no money spent.",
+    "ai-masters": "A month of reading programme pages and fees, with the same bookshop shifts and nothing yet changed.",
+    "ai-build-on-gpt-api": "A few evenings wiring the shop's stock sheet to an API, with a small dollar bill at the end of the month.",
+    "ai-literate-specialist": "Writing up how the bookshop uses AI for one article a week, and asking two other shops what they do.",
+    "ai-buy-nvda": "A broker account that accepts pesos, a first small purchase of a foreign share through a local certificate, and watching it.",
+    "ai-native-company": "Writing down one small service a shop might pay for and asking three shop owners, while keeping the bookshop wage.",
+    "ai-now-agents-evals": "Two or three evenings a week on the stock-tracking scripts, plus one small test of whether each one gets it right.",
+    "ai-now-valuation-exposure": "Reading how much of the index fund is in a few AI firms, and deciding nothing.",
+    "crypto-work-industry": "A few applications to remote stablecoin or support roles, and a pile of reading about how those firms pay.",
+    "crypto-post-ftx-btc-etf": "A small monthly buy through a local exchange, sitting beside the index fund.",
+    "crypto-now-drawdown-or-stablecoins": "Learning how a stablecoin wallet works with a small sum, and watching what it costs to move it.",
+    "conv-bachelors-business-humanities": "The degree is behind you, so a month would be the bookshop job and nothing new to enrol in.",
+    "conv-cs-degree": "Reading syllabi and open entry dates, and asking two graduates what entry jobs look like now.",
+    "conv-masters": "Collecting scholarship pages and fee tables, and sitting with the family numbers again.",
+    "conv-trades-apprenticeship": "Visiting one workshop and asking what a first-year apprentice does and is paid.",
+    "conv-public-sector": "Reading exam calendars and the pay scale for one entry grade, with evenings still free.",
+    "conv-nursing-healthcare": "Reading course lists and the cost of the first year, and asking one nurse about shifts.",
+    "start-paid-newsletter-now": "One free issue a week in Spanish on small shops and AI, and a look at how a payment link might work from Argentina.",
+    "join-visual-investigations-desk": "Building one small dated visual piece from public data, to show someone later.",
+    "ai-assisted-content-for-pay": "Trying a few paid writing gigs from a marketplace, at a low rate per piece.",
+    "b-indie-release": "Finishing one track and putting it out for a few dollars, with the usual couple of hundred plays.",
+    "b-montagem": "A few evenings making short, fast tracks in that style, shared with a small group.",
+    "b-rage": "Trying the sound in the same bedroom setup, and posting snippets to see who answers.",
+    "b-ai": "A few evenings with a generator for sketches, then building the sounds yourself on top.",
+    "index-dca": "The small monthly buy goes through again, and nothing else changes.",
+    "day-trading": "A paper account for a month, with no money in it.",
+    "retail-options": "Reading how options work with no account opened.",
+    "crypto-hold": "A small monthly purchase of bitcoin through a local exchange beside the index fund.",
+    "prediction-markets": "A look at a market or two, possibly a few dollars again, and probably the same loss of interest.",
+    "ai-stocks": "A small purchase of AI-heavy shares through a local certificate, watched for a month.",
+    "prop-firm": "Reading the rules and fees of a challenge, with no fee paid.",
+    "adult-club": "Back on the track two evenings a week at the pace the hamstring allows, with a free coach.",
+    "masters-sprints": "Jogging and mobility work, and a note of the age when masters races start.",
+    "target-100m": "Easy running and hamstring work, no timed races, and a look at what a comeback would take.",
+    "calisthenics-skills": "The usual Saturday bar sessions at the park, working one skill at a time.",
+    "coach-others": "The same Saturdays with the cousins, maybe one more child, and no money changing hands.",
+    "x-sports-betting-content-2018": "Reading what a betting-content site pays, and passing.",
+    "x-paid-finance-newsletter": "Writing one issue on how an index fund works for a small saver, free to read.",
+    "x-music-journalism-after-pitchfork": "Writing four short pieces in Spanish about bands in Buenos Aires, pitched to two small outlets.",
+    "x-ai-music-startup-2023": "Writing the idea down on one page and showing it to nobody.",
+    "x-ai-assisted-tracks-2024": "A few sketches with a generator, then rebuilding them by hand.",
+    "x-music-for-fitness-content-2019": "A short clip each week of a workout with your own beat under it.",
+    "x-calisthenics-content-2017": "One clip a week from the park bar, about the same audience as before.",
+    "x-prediction-market-analysis-2024": "A short note on one market, free to read, and a look at who reads it.",
+    "x-ai-tools-for-traders-2023": "Reading what such tools do, with no building.",
+    "x-empanada-stall": "Two or three more regular buyers in the bookshop and a first look at the permit rules.",
+    "x-english-tutoring": "The same two kids twice a week, and perhaps a third whose parents ask.",
+    "x-cook-for-caterer": "One trial weekend shift at a small kitchen, to see the pace.",
+    "x-teach-online": "A profile on one platform, three trial lessons at a low price, and a check of how dollars reach a peso account."
+  };
+  // judgements for the extra paths, in the same form as the researched 69
+  const extraPaths_judged = [
+    P("x-empanada-stall", 0.8, 0.12, 0.45, 0.6, "partly", "You are already selling a tray a week to colleagues, which fits your habit of keeping at small things and costs a weekend. The limit is the permit and the hours you want for making things alone.", ["persistence", "obligations", "class"]),
+    P("x-english-tutoring", 0.75, 0.1, 0.5, 0.5, "partly", "You already help two neighbours' kids, in your two languages, for small pay. It uses time you have and teaches you something about coaching.", ["language", "network", "temperament"]),
+    P("x-cook-for-caterer", 0.55, 0.3, 0.5, 0.35, "no", "Kitchens hire for weekends and evenings, which are the hours you use for making things alone, and the wage is small.", ["temperament", "obligations"]),
+    P("x-teach-online", 0.7, 0.15, 0.45, 0.55, "no", "From Buenos Aires or earlier, a laptop, two languages and quiet evenings were enough to start, and the pay arrives in dollars. You wrote nothing about doing it, and it needs a profile, not a crowd.", ["language", "place", "persistence"])
+  ];
+
+  paths["ai-self-study-dl"].odds = 0.4; paths["ai-self-study-dl"].worth = 0.55;
+  paths["x-music-journalism-after-pitchfork"].odds = 0.38;
+  extraPaths_judged.forEach(([id, v]) => { paths[id] = v; });
+  Object.keys(RG).forEach(id => { paths[id].regret = RG[id][0]; paths[id].regretWhy = RG[id][1]; });
+  none.forEach(id => { paths[id].regret = "none"; paths[id].regretWhy = ""; });
+  Object.keys(FM).forEach(id => { paths[id].firstMonth = FM[id]; });
+  const closure = {
+    text: "The real misses cluster around cheap, solitary work in your own two languages that was open from your bedroom: learning AI from free courses in 2020, writing about local music, teaching online. Each stalled on a belief or a habit, not on money or place. The rest, the master's, the bitcoin you saw too late, GameStop, were shut by cost, by the dollar or by thin odds, and you can let those go.",
+    at: AT
+  };
+  return { text, reading: { A: { entries, factors, values, unknown, sheet, places, extraFields, extraPaths }, paths, local, extra, closure, steps: {} } };
 })();

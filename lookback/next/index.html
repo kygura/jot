@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lookback</title>
-<meta name="claude:search" content="A personal notebook beside a pannable canvas of paths. You write freely about what you did, noticed and dropped between 2016 and 2026, and a language model reads the writing, shows its evidence, and judges each of 69 researched paths for you: how open it was, what it cost you, the odds, and what it was worth by your own values. Nothing is a form or a score you fill in.">
+<meta name="claude:search" content="A personal notebook beside a pannable canvas of paths. You write freely about what you did, noticed and dropped between 2016 and 2026, and a language model reads the writing, shows its evidence, and judges each of 69 researched paths, plus a few of your own, for you: how open it was, what it cost you, the odds, and what it was worth by your own values. Nothing is a form or a score you fill in.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,6 +14,7 @@
   --hover:rgba(55,53,47,.06); --accent:#2383e2; --shadow:0 8px 30px rgba(15,15,15,.12),0 0 0 1px rgba(15,15,15,.06);
   --writing:#b8742f; --music:#b5547a; --markets:#3a8f7b; --athletics:#4b7fb8;
   --ai:#6c8ab3; --crypto:#a68a2f; --conventional:#8a8a7e; --other:#999;
+  --x0:#8d6e63; --x1:#6f8f72; --x2:#7e6fa3; --x3:#a0707a; --x4:#5f8a99; --x5:#9a8a52;
   --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:light;
 }
@@ -23,6 +24,7 @@
     --hover:rgba(255,255,255,.07); --accent:#529cca; --shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.07);
     --writing:#d09a5c; --music:#d77ea0; --markets:#5fb7a0; --athletics:#7aa8d9;
     --ai:#8ba7cc; --crypto:#cbb35a; --conventional:#a3a397; --other:#888;
+    --x0:#b89387; --x1:#8fb594; --x2:#a597c9; --x3:#c796a0; --x4:#86b1c0; --x5:#c0b077;
     color-scheme:dark;
   }
 }
@@ -31,6 +33,7 @@
   --hover:rgba(255,255,255,.07); --accent:#529cca; --shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.07);
   --writing:#d09a5c; --music:#d77ea0; --markets:#5fb7a0; --athletics:#7aa8d9;
   --ai:#8ba7cc; --crypto:#cbb35a; --conventional:#a3a397; --other:#888;
+  --x0:#b89387; --x1:#8fb594; --x2:#a597c9; --x3:#c796a0; --x4:#86b1c0; --x5:#c0b077;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -67,6 +70,8 @@ svg{display:block}
 #menu{position:absolute;right:6px;top:46px;min-width:220px;background:var(--panel);border-radius:8px;box-shadow:var(--shadow);padding:4px;z-index:60}
 #menu button{display:block;width:100%;text-align:left;min-height:44px;padding:0 12px;border-radius:5px;font-size:14px}
 #menu button:hover{background:var(--hover)}
+#menu button:disabled{opacity:.4;cursor:default}
+#menu button:disabled:hover{background:none}
 #menu hr{border:0;border-top:1px solid var(--faint);margin:4px 0}
 
 /* narrow tabs */
@@ -91,11 +96,26 @@ svg{display:block}
 #ruler{position:absolute;left:0;top:0;right:0;height:24px;pointer-events:none;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--faint)}
 #ruler span{position:absolute;top:3px;font-size:11px;color:var(--dim);transform:translateX(-50%);white-space:nowrap}
 #ruler span.now{color:var(--ink);font-weight:500}
+#strip{position:absolute;left:0;right:0;top:24px;height:16px;background:var(--bg);border-bottom:1px solid var(--faint);z-index:2}
+#strip.shut{background:transparent;border-bottom:0;pointer-events:none}
+#stripBtn{position:absolute;z-index:2;left:4px;top:0;height:16px;padding:0 6px;font-size:11px;line-height:15px;color:var(--dim);border-radius:4px;pointer-events:auto;background:var(--bg)}
+#stripBtn::after{content:'';position:absolute;left:-4px;right:-6px;top:-8px;height:24px}
+#stripBtn:hover{color:var(--ink)}
+#stripTicks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#strip.shut #stripTicks{display:none}
+#stripTicks .tick{pointer-events:auto;position:absolute;top:0;height:16px;display:flex;align-items:center;gap:4px;font-size:11px;line-height:15px;color:var(--dim);white-space:nowrap;padding:0 0 0 0;transform:translateX(-3px)}
+#stripTicks .tick::after{content:'';position:absolute;left:-8px;right:-6px;top:-8px;height:24px}
+#stripTicks .tick i{width:1px;height:10px;background:var(--dim);display:block;flex:none}
+#stripTicks .tick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#stripTicks .tick:hover{color:var(--ink)}
+#stripTicks .tick:hover i{background:var(--ink)}
+#stripTicks .tick.nolab span{display:none}
 #labels{position:absolute;left:0;top:0;bottom:0;pointer-events:none;overflow:hidden;width:100%}
 #labels span{position:absolute;left:8px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);background:var(--bg);padding:1px 8px 1px 6px;border-radius:5px;line-height:18px;box-shadow:0 0 0 1px var(--faint)}
 #labels span i{width:7px;height:7px;border-radius:50%;background:var(--c);display:block}
 #labels span.tide{text-transform:none;letter-spacing:0;font-weight:400}
 #note{position:absolute;left:12px;bottom:36px;right:68px;max-width:520px;display:flex;align-items:center;gap:2px;font-size:12.5px;color:var(--dim);background:color-mix(in srgb,var(--bg) 92%,transparent);padding:0 0 0 8px;border-radius:6px;border:1px solid var(--faint)}
+#noteRetry{flex:none;min-height:36px;margin:-4px 0;padding:0 8px;color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 #noteText{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 0}
 #noteX{flex:none;width:44px;height:36px;display:grid;place-items:center;color:var(--dim);margin:-4px 0}
 #zoomfloat{position:absolute;right:10px;bottom:10px;display:none;flex-direction:column;gap:4px}
@@ -169,6 +189,26 @@ svg{display:block}
 #peekbody a{color:var(--ink);text-underline-offset:3px;word-break:break-all}
 #peekbody .linkbtn{text-decoration:underline;text-underline-offset:3px;color:var(--ink);min-height:44px}
 #peekbody .src li{font-size:13px}
+#peekbody .quiet{color:var(--dim);font-size:13.5px;min-height:44px;padding:0}
+#peekbody .quiet:hover{color:var(--ink)}
+#peekbody .fac.hl{animation:hl 1.6s ease-out 1}
+@keyframes hl{from{background:var(--hover)}to{background:transparent}}
+#peekbody .tl{margin:6px 0 0;border-left:2px solid var(--faint);padding-left:10px;display:grid;gap:6px}
+#peekbody .tlrow{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:13.5px}
+#peekbody .tlyr{color:var(--dim);font-variant-numeric:tabular-nums}
+#peekbody .tlrow blockquote{font-size:13px}
+#peekbody details.loc summary{display:block;min-height:44px;padding:8px 0}
+#peekbody details.loc summary .fd{font-weight:500}
+#peekbody details.loc summary .tc{display:block;margin-top:2px}
+#peekbody .closing{font-size:17px;line-height:1.5;margin:14px 0 4px}
+#peekbody .crow{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--faint);min-height:44px}
+#peekbody .crow:hover{background:var(--hover)}
+#peekbody .crow>span{display:block}
+#peekbody .crow .ct{font-weight:500}
+#peekbody .crow .cm{font-size:12.5px;color:var(--dim)}
+#peekbody .crow .cw{font-size:14px;margin-top:2px}
+#peekbody .crow .cd{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--dim)}
+#peekbody .newtag{margin-left:8px;font-size:11px;font-weight:400;color:var(--dim);border:1px solid var(--rule);border-radius:8px;padding:0 6px}
 
 #toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--ink);color:var(--bg);font-size:13px;padding:7px 14px;border-radius:18px;z-index:80;pointer-events:none;text-align:center}
 #file{display:none}
@@ -185,6 +225,8 @@ svg{display:block}
 }
 @media (max-width:520px){
   #crumb .hide-s,#legend .hide-s{display:none}
+  #crumb .crumbbtn{padding:0 4px;margin-left:0}
+  #crumb{gap:2px}
 }
 @media (prefers-reduced-motion:no-preference){
   #peek{animation:slide .16s ease-out}
@@ -195,7 +237,7 @@ svg{display:block}
 <body>
 <div id="app">
   <header id="bar">
-    <nav id="crumb" aria-label="Breadcrumb"><span class="hide-s">Lookback</span><span class="sep hide-s">/</span><b>Notebook</b><span class="sep hide-s">/</span><span class="hide-s" id="range">2016 – 2026</span><button class="crumbbtn" id="charBtn" aria-label="Character">Character</button><span class="tag" id="tag" hidden></span></nav>
+    <nav id="crumb" aria-label="Breadcrumb"><span class="hide-s">Lookback</span><span class="sep hide-s">/</span><b class="hide-s">Notebook</b><span class="sep hide-s">/</span><span class="hide-s" id="range">2016 – 2026</span><button class="crumbbtn" id="characterBtn" aria-label="Character" aria-pressed="false">Character</button><button class="crumbbtn" id="closureBtn" aria-label="Closure" aria-pressed="false">Closure</button><button class="crumbbtn" id="nowBtn" aria-label="Now" aria-pressed="false">Now</button><span class="tag" id="tag" hidden></span></nav>
     <button class="act txt" id="readBtn" hidden title="Read the notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v13h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4z"/><path d="M12 6v13"/></svg><span id="readLbl">Read</span></button>
     <button class="act" id="howBtn" title="How it reads you" aria-label="How it reads you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <span id="zoomgrp">
@@ -207,6 +249,7 @@ svg{display:block}
     <div id="menu" role="menu" hidden>
       <button role="menuitem" data-m="export">Export notebook (JSON)</button>
       <button role="menuitem" data-m="import">Import notebook (JSON)</button>
+      <button role="menuitem" data-m="research">Refresh research</button>
       <button role="menuitem" data-m="theme">Theme: auto</button>
       <hr>
       <button role="menuitem" data-m="clear">Clear notebook</button>
@@ -225,8 +268,9 @@ svg{display:block}
     <section id="cvwrap" aria-label="Paths">
       <svg id="cv" role="application" aria-label="Canvas of paths, 2016 to 2026. Drag to pan, scroll or pinch to zoom, Tab to move between paths, Enter to open one." tabindex="-1"></svg>
       <div id="ruler" aria-hidden="true"></div>
+      <div id="strip" hidden><button id="stripBtn" aria-label="Life changes strip" aria-expanded="true"><span>life ▾</span></button><div id="stripTicks"></div></div>
       <div id="labels" aria-hidden="true"></div>
-      <div id="note" hidden><span id="noteText"></span><button id="noteX" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="note" hidden><span id="noteText"></span><button id="noteRetry" hidden>Read again</button><button id="noteX" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div id="legend" aria-hidden="true"></div>
       <div id="zoomfloat">
         <button class="act" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>

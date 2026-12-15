@@ -43,6 +43,15 @@ const LANES = ['writing', 'music', 'markets', 'athletics'];
 const TIDES = ['ai', 'crypto', 'conventional'];
 const FIELD_NAME = { writing: 'Writing', music: 'Music', markets: 'Markets', athletics: 'Athletics', ai: 'AI', crypto: 'Crypto', conventional: 'The degree path', other: 'Other' };
 const FIELDS = Object.keys(FIELD_NAME);
+// fields the person wrote about that are not among the researched ones: they get their own lanes, per reading
+let XL = [];
+const fname = id => FIELD_NAME[id] || (XL.find(x => x.id === id) || {}).name || cap(String(id).replace(/-/g, ' '));
+const fcol = id => { if (FIELD_NAME[id]) return 'var(--' + id + ')'; const i = XL.findIndex(x => x.id === id); return i >= 0 ? 'var(--x' + (i % 6) + ')' : 'var(--other)'; };
+const laneIds = () => LANES.concat(XL.map(x => x.id));
+const slug = t => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '');
+const FACTOR_SHORT = { temperament: 'temper', class: 'money', culture: 'culture', place: 'moved', language: 'language', body: 'body', network: 'network', obligations: 'duties', knowledge: 'learned', persistence: 'stuck with it' };
+const PLACE_KINDS = ['big city', 'mid-size city', 'town', 'rural'];
+const DAY = 86400000;
 const FACTORS = ['temperament', 'class', 'culture', 'place', 'language', 'body', 'network', 'obligations', 'knowledge', 'persistence'];
 const FACTOR_LABEL = { temperament: 'Temperament', class: 'Money and class', culture: 'Culture around you', place: 'Place', language: 'Language and reach', body: 'Body and age', network: 'Network', obligations: 'Obligations and health', knowledge: 'What you knew then', persistence: 'Persistence' };
 const FACTOR_HELP = {
@@ -64,17 +73,18 @@ const KINDS = ['did', 'noticed', 'dropped', 'considered'];
 const CONF = ['low', 'medium', 'high'];
 const NOW = clamp((() => { const d = new Date(); return d.getFullYear() + (d.getMonth() + (d.getDate() - 1) / 31) / 12; })(), 2026.5, 2027.2);
 
-const BETS = [];
-const BYID = {};
-function addBet(b, kind, home, fields, extra) {
-  const o = { id: b.id, title: b.title, a: b.open[0], z: b.open[1], kind, home, fields, extra: extra || [], bet: b, path: PA[b.id] || null, row: 0, x0: 0, y: 0, ruleY: 0 };
-  BETS.push(o); BYID[o.id] = o;
+const STATIC_BETS = [];
+let BETS = [];
+let BYID = {};
+function mkBet(b, kind, home, fields, extra, path, more) {
+  return Object.assign({ id: b.id, title: b.title, a: b.open[0], z: b.open[1], kind, home, fields, extra: extra || [], bet: b, path: path || null, upd: null, row: 0, x0: 0, y: 0, ruleY: 0 }, more || {});
 }
-SH.forEach(s => (s.bets || []).forEach(b => addBet(b, 'shared', s.id, [s.id], [])));
-DM.forEach(d => (d.bets || []).forEach(b => addBet(b, 'domain', d.id, [d.id], [])));
-CR.forEach(b => addBet(b, 'cross', (b.domains || ['writing'])[0], (b.domains || ['writing']).slice(), b.shared || []));
-const IDS = BETS.map(b => b.id);
+SH.forEach(s => (s.bets || []).forEach(b => STATIC_BETS.push(mkBet(b, 'shared', s.id, [s.id], [], PA[b.id]))));
+DM.forEach(d => (d.bets || []).forEach(b => STATIC_BETS.push(mkBet(b, 'domain', d.id, [d.id], [], PA[b.id]))));
+CR.forEach(b => STATIC_BETS.push(mkBet(b, 'cross', (b.domains || ['writing'])[0], (b.domains || ['writing']).slice(), b.shared || [], PA[b.id])));
+const IDS = STATIC_BETS.map(b => b.id);
 const IDSET = new Set(IDS);
+BETS = STATIC_BETS.slice(); STATIC_BETS.forEach(b => { BYID[b.id] = b; });
 
 // waves -> lane intensity
 function interp(points, t) {
@@ -122,8 +132,9 @@ function doLayout(keys) {
     cur = base + Math.max(no, 1) * RO + 14 * k;
     return { id, ruleY, rows: ne + no, top: cur };
   };
-  LANES.forEach(id => { LAYOUT.lanes[id] = place(id, BETS.filter(b => b.kind !== 'shared' && b.home === id), false); });
-  LAYOUT.bandTop = cur + 2 * k; cur += 18 * k;
+  LAYOUT.lanes = {};
+  laneIds().forEach(id => { LAYOUT.lanes[id] = place(id, BETS.filter(b => b.kind !== 'shared' && b.home === id), false); });
+  LAYOUT.bandTop = cur + 2 * k; cur += 30 * k;
   TIDES.forEach(id => { LAYOUT.tides[id] = place(id, BETS.filter(b => b.kind === 'shared' && b.home === id), true); });
   LAYOUT.H = cur + 14;
 }
@@ -131,16 +142,8 @@ doLayout(new Set());
 const HOMEY = id => (LAYOUT.lanes[id] || LAYOUT.tides[id] || {}).ruleY;
 
 // ---------------------------------------------------------------- store
-const KEY = 'lookback.v3';
-let store = { v: 3, text: '', readings: {}, lastKey: null };
-try {
-  const o = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (o && typeof o.text === 'string') {
-    store.text = o.text;
-    if (o.readings && typeof o.readings === 'object') for (const k in o.readings) { const r = normReading(o.readings[k], null); if (r) store.readings[k] = r; }
-    store.lastKey = store.readings[o.lastKey] ? o.lastKey : null;
-  }
-} catch (e) { /* ignore */ }
+const KEY = 'lookback.v4';
+let store = { v: 4, text: '', readings: {}, lastKey: null, research: null };
 let saveT = 0;
 function saveNow() {
   clearTimeout(saveT);
@@ -165,6 +168,8 @@ function quoteChecker(text) {
 function normQuotes(arr, ok, n) {
   return (Array.isArray(arr) ? arr : []).map(q => str(q, 240)).filter(q => q && ok(q)).slice(0, n);
 }
+const urls = (arr, n) => (Array.isArray(arr) ? arr : []).map(u => str(u, 300)).filter(safeUrl).filter((u, i, a) => a.indexOf(u) === i).slice(0, n || 6);
+const unit = v => { const n = num(v, NaN); return Number.isFinite(n) ? clamp(n, 0, 1) : null; };
 function normSheet(raw, ok) {
   if (!raw || typeof raw !== 'object') return null;
   const tr = Array.isArray(raw.traits) ? raw.traits : [];
@@ -182,32 +187,94 @@ function normSheet(raw, ok) {
   if (!tr.length && !suits.length) return null;
   return { archetype: str(raw.archetype, 60), traits, suits };
 }
+function normPeriods(arr, ok) {
+  return (Array.isArray(arr) ? arr : []).map(p => {
+    if (!p || typeof p !== 'object') return null;
+    const from = num(p.from, NaN), to = num(p.to, NaN), lean = num(p.lean, NaN);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(lean) || to <= from) return null;
+    return { from: clamp(from, 2000, 2035), to: clamp(to, 2000, 2035), lean: clamp(lean, -1, 1), label: str(p.label, 18), read: str(p.read, 260), quotes: normQuotes(p.quotes, ok, 2) };
+  }).filter(Boolean).sort((a, b) => a.from - b.from).slice(0, 6);
+}
+function normPlaces(arr, ok) {
+  return (Array.isArray(arr) ? arr : []).map(p => {
+    if (!p || typeof p !== 'object') return null;
+    const where = str(p.where, 80), from = num(p.from, NaN), to = num(p.to, NaN);
+    if (!where || !Number.isFinite(from) || !Number.isFinite(to)) return null;
+    const f = clamp(from, 2000, 2035), t = clamp(Math.max(to, from + 0.1), 2000, 2035), q = normQuotes(p.quotes, ok, 3);
+    return { from: f, to: t, where, key: slug(where) || 'place', kind: oneOf(p.kind, PLACE_KINDS, null), quotes: q, confidence: q.length ? oneOf(p.confidence, CONF, 'low') : 'low' };
+  }).filter(Boolean).sort((a, b) => a.from - b.from).slice(0, 6);
+}
+function normTakes(t) {
+  if (!t || typeof t !== 'object') return {};
+  const r = a => (Array.isArray(a) && a.length >= 2 && Number.isFinite(num(a[0], NaN)) && Number.isFinite(num(a[1], NaN)) ? [Math.max(0, num(a[0], 0)), Math.max(num(a[0], 0), num(a[1], 0))] : undefined);
+  const q = v => { const n = num(v, NaN); return Number.isFinite(n) ? clamp(Math.round(n), 0, 3) : undefined; };
+  return { hoursWeek: r(t.hoursWeek), years: r(t.years), money: r(t.money), body: q(t.body), ties: q(t.ties), reversible: q(t.reversible), forgoes: str(t.forgoes, 220) || undefined };
+}
+// the same fields a researched bet carries
+function normResearched(x) {
+  if (!x || typeof x !== 'object') return null;
+  const o = x.outcomes && typeof x.outcomes === 'object' ? x.outcomes : {};
+  const r = { who: str(x.who, 260), cost: str(x.cost, 280), evidenceThen: str(x.evidenceThen, 440), baseRate: str(x.baseRate, 320), outcomes: { low: str(o.low, 220), typical: str(o.typical, 220), high: str(o.high, 220) },
+    takes: normTakes(x.takes), leaves: str(x.leaves, 300), for: str(x.for, 340), sources: urls(x.sources, 6), confidence: oneOf(x.confidence, CONF, 'low') };
+  return r.who || r.cost || r.evidenceThen || r.baseRate || r.leaves ? r : null;
+}
+function normWindow(open, minA) {
+  const a = num(Array.isArray(open) ? open[0] : NaN, NaN), z = num(Array.isArray(open) ? open[1] : NaN, NaN);
+  if (!Number.isFinite(a) || !Number.isFinite(z)) return null;
+  const A0 = clamp(a, Y0, 2027.5), Z0 = clamp(Math.max(z, A0 + 0.3), A0 + 0.3, 2027.9);
+  return [A0, z >= 2026.9 ? Math.max(Z0, 2026.95) : Z0];
+}
 function normA(raw, text) {
-  if (!raw || typeof raw !== 'object') throw new Error('The reader sent back something I could not use.');
-  const ok = quoteChecker(text);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('The reader sent back something I could not use.');
+  const ok = quoteChecker(text), miss = [];
+  // fields outside the researched seven, each with the person's own words
+  const exf = [];
+  (Array.isArray(raw.extraFields) ? raw.extraFields : []).forEach(f => {
+    if (!f || typeof f !== 'object') return;
+    const name = str(f.name, 30), id = slug(f.id) || slug(name), q = normQuotes(f.quotes, ok, 3);
+    if (!name || !id || FIELD_NAME[id] || exf.some(x => x.id === id) || !q.length) return;
+    exf.push({ id, name, quotes: q });
+  });
+  exf.length = Math.min(exf.length, 6);
+  const fieldOk = id => id !== 'other' && (!!FIELD_NAME[id] || exf.some(x => x.id === id));
+  const xp = [];
+  (Array.isArray(raw.extraPaths) ? raw.extraPaths : []).forEach(p => {
+    if (!p || typeof p !== 'object') return;
+    const title = str(p.title, 90), win = normWindow(p.open), q = normQuotes(p.quotes, ok, 3);
+    if (!title || !fieldOk(p.field) || !win || !q.length) return;
+    let id = /^x-[a-z0-9-]{2,40}$/.test(p.id || '') ? p.id : 'x-' + (slug(title) || 'path');
+    for (let n = 2; IDSET.has(id) || xp.some(x => x.id === id); n++) id = id.replace(/-\d+$/, '') + '-' + n;
+    xp.push({ id, title, field: p.field, open: win, kind: oneOf(p.kind, KINDS, 'considered'), quotes: q });
+  });
+  xp.length = Math.min(xp.length, 8);
+  const pathOk = id => IDSET.has(id) || xp.some(x => x.id === id);
   const entries = (Array.isArray(raw.entries) ? raw.entries : []).map(e => {
     if (!e || typeof e !== 'object') return null;
     const year = num(e.year, NaN); const kind = oneOf(e.kind, KINDS, null);
     if (!Number.isFinite(year) || !kind) return null;
     const q = str(e.quote, 240);
-    return { year: clamp(year, 2000, 2035), field: oneOf(e.field, FIELDS, 'other'), kind, pathId: IDSET.has(e.pathId) ? e.pathId : null, quote: q && ok(q) ? q : '' };
+    return { year: clamp(year, 2000, 2035), field: fieldOk(e.field) ? e.field : 'other', kind, pathId: pathOk(e.pathId) ? e.pathId : null, quote: q && ok(q) ? q : '' };
   }).filter(Boolean).slice(0, 140);
-  const factors = {};
+  const factors = {}, rf = raw.factors && typeof raw.factors === 'object' ? raw.factors : null;
   FACTORS.forEach(f => {
-    const r = (raw.factors && typeof raw.factors === 'object' && raw.factors[f]) || {};
-    factors[f] = { read: str(r.read, 340) || "The writing doesn't say.", lean: clamp(num(r.lean, 0), -1, 1), confidence: oneOf(r.confidence, CONF, 'low'), quotes: normQuotes(r.quotes, ok, 3) };
+    const has = !!(rf && rf[f] && typeof rf[f] === 'object'), r = has ? rf[f] : {};
+    if (!has) miss.push(f);
+    factors[f] = { read: str(r.read, 340) || (has ? "The writing doesn't say." : 'Not read.'), lean: clamp(num(r.lean, 0), -1, 1), confidence: oneOf(r.confidence, CONF, 'low'), quotes: normQuotes(r.quotes, ok, 3), periods: normPeriods(r.periods, ok), nr: !has };
   });
   const rv = (raw.values && typeof raw.values === 'object') ? raw.values : {};
   const values = { confidence: oneOf(rv.confidence, CONF, 'low'), quotes: normQuotes(rv.quotes, ok, 4) };
   VALUE_KEYS.forEach(k => { const n = num(rv[k], NaN); values[k] = Number.isFinite(n) ? clamp(n, 0, 1) : null; });
   const unknown = (Array.isArray(raw.unknown) ? raw.unknown : []).map(u => str(u, 260)).filter(Boolean).slice(0, 8);
-  if (!entries.length && !Object.keys(raw.factors || {}).length) throw new Error('The reader found nothing in that writing to go on.');
-  return { entries, factors, values, unknown, sheet: normSheet(raw.sheet, ok) };
+  if (!entries.length && !rf) throw new Error('The reader found nothing in that writing to go on.');
+  const sheet = normSheet(raw.sheet, ok);
+  if (!sheet) miss.push('sheet');
+  if (!Array.isArray(raw.places)) miss.push('places');
+  return { entries, factors, values, unknown, sheet, places: normPlaces(raw.places, ok), extraFields: exf, extraPaths: xp, miss };
 }
 function normPaths(raw, ids) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
-  ids.forEach(id => {
+  (ids || Object.keys(raw).filter(k => /^[\w.-]{1,60}$/.test(k))).forEach(id => {
     const r = raw[id];
     if (!r || typeof r !== 'object') return;
     const open = num(r.open, NaN), worth = num(r.worth, NaN);
@@ -215,109 +282,519 @@ function normPaths(raw, ids) {
     out[id] = {
       open: clamp(open, 0.03, 0.97), cost: clamp(num(r.cost, 0.5), 0, 1), odds: clamp(num(r.odds, 0.5), 0.02, 0.98), worth: clamp(worth, 0, 1),
       walked: oneOf(r.walked, ['yes', 'partly', 'no'], 'no'), why: str(r.why, 460),
-      leans: (Array.isArray(r.leans) ? r.leans : []).filter(l => FACTORS.indexOf(l) >= 0 || TRAITS.indexOf(l) >= 0).filter((l, i, a) => a.indexOf(l) === i).slice(0, 4)
+      leans: (Array.isArray(r.leans) ? r.leans : []).filter(l => FACTORS.indexOf(l) >= 0 || TRAITS.indexOf(l) >= 0).filter((l, i, a) => a.indexOf(l) === i).slice(0, 4),
+      regret: oneOf(r.regret, ['real', 'felt', 'none'], null), regretWhy: str(r.regretWhy, 240), firstMonth: str(r.firstMonth, 280)
     };
   });
   return out;
+}
+// which skipped paths cost, and which only feel as if they did: the model's word, else derived from the numbers
+function deriveRegret(r, noticed) {
+  if (r.walked !== 'no' || r.worth < 0.3) return 'none';
+  if (!noticed && r.worth < 0.5) return 'none';
+  if (r.open >= 0.5 && r.worth >= 0.5 && r.odds >= 0.35 && r.cost <= 0.55 && noticed) return 'real';
+  return 'felt';
+}
+function regretLine(r, noticed, cat) {
+  if (cat === 'real') return 'It was open to you, worth a lot to you, with decent odds and a cost you could carry, and you had seen it.';
+  if (cat !== 'felt') return '';
+  if (r.odds < 0.25) return 'The odds for you were slim, so most of the loss is the picture of the high end.';
+  if (r.cost > 0.6) return 'It would have cost the things you value most.';
+  if (!noticed) return 'Nothing in the notebook shows you could have known of it from where you stood.';
+  if (r.open < 0.3) return 'It was only narrowly open to you then.';
+  return 'It looks like a miss, but it was worth less to you than it seems.';
+}
+function noticedSet(A) { const s = new Set(); A.entries.forEach(e => { if (e.pathId) s.add(e.pathId); }); A.extraPaths.forEach(p => s.add(p.id)); return s; }
+function finishRegret(paths, A) {
+  const nt = noticedSet(A);
+  Object.keys(paths).forEach(id => {
+    const r = paths[id], n = nt.has(id);
+    if (r.walked !== 'no') r.regret = 'none';
+    else if (!r.regret) r.regret = deriveRegret(r, n);
+    if (r.regret === 'none') r.regretWhy = '';
+    else if (!r.regretWhy) r.regretWhy = regretLine(r, n, r.regret);
+  });
+  return paths;
+}
+function normL(raw, pl, wanted) {
+  const fo = raw && typeof raw === 'object' && raw.fields && typeof raw.fields === 'object' ? raw.fields : null;
+  if (!fo) throw new Error('No local read came back.');
+  const fields = {};
+  wanted.forEach(f => {
+    const x = fo[f]; if (!x || typeof x !== 'object') return;
+    const sc = unit(x.scene), mk = unit(x.market), re = unit(x.reach), ac = unit(x.access), read = str(x.read, 440);
+    if (!read && sc == null && mk == null && re == null && ac == null) return;
+    const yr = Array.isArray(x.years) ? [num(x.years[0], pl.from), num(x.years[1], pl.to)] : [pl.from, pl.to];
+    fields[f] = {
+      years: yr[1] > yr[0] ? yr : [pl.from, pl.to], scene: sc, market: mk, reach: re, access: ac, read: read || 'Not much to say.',
+      events: (Array.isArray(x.events) ? x.events : []).map(e => { const t = num(e && e.t, NaN), tt = str(e && e.text, 220); return Number.isFinite(t) && tt ? { t: clamp(t, 1990, 2035), text: tt } : null; }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 5),
+      sources: urls(x.sources, 5), confidence: oneOf(x.confidence, CONF, 'low')
+    };
+  });
+  if (!Object.keys(fields).length) throw new Error('No local read came back.');
+  return { where: pl.where, key: pl.key, from: pl.from, to: pl.to, spans: pl.spans || [[pl.from, pl.to]], fields };
+}
+// researched extra paths: own ones (matched by id) and a few siblings in the same field
+function normR(raw, own, field, room) {
+  if (!raw || typeof raw !== 'object') throw new Error('No research came back.');
+  const res = {}, sibs = [];
+  (Array.isArray(raw.paths) ? raw.paths : []).forEach(x => { if (x && own.some(p => p.id === x.id)) { const r = normResearched(x); if (r) res[x.id] = r; } });
+  (Array.isArray(raw.siblings) ? raw.siblings : []).forEach(x => {
+    if (!x || sibs.length >= Math.min(3, room)) return;
+    const title = str(x.title, 90), win = normWindow(x.open), r = normResearched(x);
+    if (!title || !win || !r) return;
+    sibs.push(Object.assign({ title, field, open: win }, r));
+  });
+  if (!Object.keys(res).length && !sibs.length) throw new Error('No research came back.');
+  return { res, sibs };
+}
+function normC(raw) {
+  const t = typeof raw === 'string' ? raw : raw && typeof raw === 'object' ? raw.closure : '';
+  const text = str(t, 700);
+  if (!text) throw new Error('No closing read came back.');
+  return { text, at: Date.now() };
+}
+function normResearch(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const items = {};
+  if (raw.items && typeof raw.items === 'object') for (const id in raw.items) {
+    const x = raw.items[id]; if (!x || typeof x !== 'object') continue;
+    const o = x.outcomes && typeof x.outcomes === 'object' ? x.outcomes : {};
+    const it = { evidence: str(x.evidence, 460), baseRate: str(x.baseRate, 320), outcomes: { low: str(o.low, 220), typical: str(o.typical, 220), high: str(o.high, 220) }, sources: urls(x.sources, 6), confidence: oneOf(x.confidence, CONF, 'low') };
+    if (it.evidence || it.baseRate || it.outcomes.typical) items[id] = it;
+  }
+  const newPaths = (Array.isArray(raw.newPaths) ? raw.newPaths : []).map(x => {
+    if (!x || typeof x !== 'object') return null;
+    const title = str(x.title, 90), win = normWindow(x.open), r = normResearched(x), id = /^n-[a-z0-9-]{2,40}$/.test(x.id || '') ? x.id : null;
+    if (!title || !win || !r || !id || !/^[a-z0-9-]{2,24}$/.test(x.field || '') || x.field === 'other') return null;
+    return Object.assign({ id, title, field: x.field, open: win }, r);
+  }).filter(Boolean).slice(0, 6);
+  const at = num(raw.at, NaN);
+  return Number.isFinite(at) ? { at, items, newPaths, sources: urls(raw.sources, 8) } : null;
+}
+function normSteps(st) {
+  const o = {};
+  if (st && typeof st === 'object') for (const k in st) { const v = st[k]; if (v && typeof v === 'object' && /^[A-Za-z]:?[\w.-]{0,40}$/.test(k)) o[k] = { ok: !!v.ok, ids: Array.isArray(v.ids) ? v.ids.filter(i => typeof i === 'string').slice(0, 60) : undefined, field: typeof v.field === 'string' ? v.field : undefined, place: typeof v.place === 'string' ? v.place : undefined }; }
+  return o;
 }
 function normReading(raw, text) {
   try {
     if (!raw || typeof raw !== 'object' || !raw.A) return null;
     const A = normA(raw.A, text);
-    return { v: 3, at: num(raw.at, Date.now()), partial: !!raw.partial, A, paths: normPaths(raw.paths, IDS) };
+    const local = {};
+    if (raw.local && typeof raw.local === 'object') for (const k in raw.local) {
+      const v = raw.local[k]; if (!v || typeof v !== 'object' || !v.fields) continue;
+      try { local[k] = normL(v, { where: str(v.where, 80), key: k, from: num(v.from, 2016), to: num(v.to, 2027), spans: Array.isArray(v.spans) ? v.spans : null }, Object.keys(v.fields)); } catch (e) { /* skip */ }
+    }
+    const extra = {};
+    if (raw.extra && typeof raw.extra === 'object') for (const id in raw.extra) {
+      const x = raw.extra[id]; if (!x || typeof x !== 'object') continue;
+      const r = normResearched(x); if (!r) continue;
+      const e = Object.assign({ at: num(x.at, Date.now()) }, r);
+      if (x.sib) { const win = normWindow(x.open), title = str(x.title, 90); if (!win || !title || !fieldKnown(A, x.field)) continue; Object.assign(e, { sib: true, title, field: x.field, open: win }); }
+      extra[id] = e;
+    }
+    const paths = finishRegret(normPaths(raw.paths, null), A);
+    const c = raw.closure && typeof raw.closure === 'object' ? str(raw.closure.text, 700) : '';
+    return { v: 4, at: num(raw.at, Date.now()), partial: !!raw.partial, A, paths, local, extra, closure: c ? { text: c, at: num(raw.closure.at, Date.now()) } : null, steps: normSteps(raw.steps) };
   } catch (e) { return null; }
 }
+function fieldKnown(A, f) { return f !== 'other' && (!!FIELD_NAME[f] || A.extraFields.some(x => x.id === f)); }
 const EXAMPLE_READING = EX ? normReading(EX.reading, EX.text) : null;
+// load what was saved (after every normaliser and helper above exists)
+try {
+  const o = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('lookback.v3') || 'null');
+  if (o && typeof o.text === 'string') {
+    store.text = o.text;
+    if (o.readings && typeof o.readings === 'object') for (const k in o.readings) { const r = normReading(o.readings[k], null); if (r) store.readings[k] = r; }
+    store.lastKey = store.readings[o.lastKey] ? o.lastKey : null;
+    store.research = normResearch(o.research);
+  }
+} catch (e) { /* ignore */ }
 
-// ---------------------------------------------------------------- reading: the model
-let sample = null, sampleChecked = false, notGranted = false, busy = null, autoTried = false;
+// ---------------------------------------------------------------- reading: context (extra paths, places, periods)
+let sample = null, mcp = null, sampleChecked = false, notGranted = false, busy = null, autoTried = false;
 async function getSample() {
   if (sampleChecked) return sample;
   sampleChecked = true;
   try { if (window.claude && typeof window.claude.use === 'function') sample = (await window.claude.use('sample')) || null; } catch (e) { sample = null; }
+  if (sample) { try { mcp = (await window.claude.use('mcp')) || null; } catch (e) { mcp = null; } }
   return sample;
 }
+const searchTool = {
+  name: 'web_search',
+  description: 'Search the web for dated events, figures and sources. Returns text from the top results.',
+  inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'A description of the ideal page' } }, required: ['query'] },
+  async execute(input) {
+    const r = await mcp.callTool('Exa', 'web_search_exa', { query: String((input && input.query) || '').slice(0, 400), numResults: 5 });
+    const p = r && (r.payload != null ? r.payload : r);
+    return (typeof p === 'string' ? p : JSON.stringify(p)).slice(0, 7000);
+  }
+};
+const callOpts = (ctl, researching) => researching ? Object.assign({ modelTier: 'complex', signal: ctl.signal }, mcp ? { tools: [searchTool] } : {}) : { modelTier: 'default', signal: ctl.signal };
 const fieldsOf = b => b.fields.concat(b.extra).filter((f, i, a) => a.indexOf(f) === i);
 const windowText = b => b.a.toFixed(1).replace(/\.0$/, '') + ' to ' + (b.z >= 2026.9 ? 'now' : b.z.toFixed(1).replace(/\.0$/, ''));
+const clip = (s, n) => (typeof s === 'string' ? (s.length > n ? s.slice(0, n - 1) + '…' : s) : s);
+const r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100;
+const yrText = t => (t >= 2026.9 ? 'now' : String(r1(t)).replace(/\.0$/, ''));
+const stillOpen = b => b.z >= NOW - 0.1;
+
+function mkExtra(x) {
+  const bet = { id: x.id, title: x.title, open: x.open, who: x.who || '', cost: x.cost || '', evidenceThen: x.evidenceThen || '', baseRate: x.baseRate || '', outcomes: x.outcomes || null, sources: x.sources || [], confidence: x.confidence || 'low' };
+  const path = { takes: x.takes || {}, leaves: x.leaves || '', for: x.for || '', sources: [], confidence: x.confidence || 'low' };
+  const tide = TIDES.indexOf(x.field) >= 0;
+  return mkBet(bet, tide ? 'shared' : 'domain', x.field, [x.field], [], path, { ex: true, exAt: x.at || null, exKind: x.kind || null, exQuotes: x.quotes || [], sib: !!x.sib, nw: !!x.nw, researched: !!(x.who || x.baseRate || x.evidenceThen) });
+}
+// the paths and lanes this reading adds to the researched 69
+function setCtx(rd) {
+  const A = rd && rd.A, R = store.research;
+  XL = A ? A.extraFields.map(f => ({ id: f.id, name: f.name })) : [];
+  STATIC_BETS.forEach(b => { b.upd = R && R.items[b.id] ? R.items[b.id] : null; b.updAt = R ? R.at : null; });
+  BETS = STATIC_BETS.slice();
+  const ex = [];
+  if (A) {
+    A.extraPaths.forEach(p => ex.push(Object.assign({ at: rd.at }, p, rd.extra[p.id] || {})));
+    Object.keys(rd.extra).forEach(id => { const e = rd.extra[id]; if (e.sib && !ex.some(x => x.id === id)) ex.push(Object.assign({ id }, e)); });
+  }
+  if (R) R.newPaths.forEach(p => { if (laneIds().indexOf(p.field) >= 0 || TIDES.indexOf(p.field) >= 0) ex.push(Object.assign({ nw: true, at: R.at }, p)); });
+  ex.forEach(x => { if (!IDSET.has(x.id) && !BETS.some(b => b.id === x.id)) BETS.push(mkExtra(x)); });
+  BYID = {}; BETS.forEach(b => { BYID[b.id] = b; });
+}
+function distinctPlaces(A) {
+  const m = new Map();
+  A.places.forEach(p => { const e = m.get(p.key); if (e) { e.from = Math.min(e.from, p.from); e.to = Math.max(e.to, p.to); e.spans.push([p.from, p.to]); } else m.set(p.key, { key: p.key, where: p.where, kind: p.kind, from: p.from, to: p.to, spans: [[p.from, p.to]], quotes: p.quotes }); });
+  return [...m.values()];
+}
+function touchedFields(A) {
+  const s = new Set();
+  A.entries.forEach(e => { const f = e.field !== 'other' ? e.field : (e.pathId && BYID[e.pathId] ? BYID[e.pathId].home : null); if (f) s.add(f); });
+  A.extraFields.forEach(f => s.add(f.id));
+  const l = laneIds().concat(TIDES).filter(f => s.has(f));
+  return (l.length ? l : LANES.slice()).slice(0, 10);
+}
+// places in effect during [a, z], most overlap first
+function placesFor(rd, a, z) {
+  const zz = Math.min(z, NOW), m = new Map();
+  (rd.A.places || []).forEach(p => { const ov = Math.min(p.to, zz) - Math.max(p.from, a); if (ov > 0) m.set(p.key, (m.get(p.key) || 0) + ov); });
+  return [...m.entries()].sort((p, q) => q[1] - p[1]).map(x => x[0]);
+}
+const placeByKey = (rd, key) => distinctPlaces(rd.A).find(p => p.key === key);
+function localFor(rd, key, b) {
+  const L = rd.local && rd.local[key]; if (!L) return null;
+  const f = [b.home].concat(b.fields).find(x => L.fields[x]);
+  return f ? { L, f, F: L.fields[f] } : null;
+}
+function nowPlace(rd) { const p = rd && rd.A.places.slice().sort((x, y) => y.to - x.to || y.from - x.from)[0]; return p && p.to >= NOW - 1.5 ? p : null; }
+// factor leans in effect during a window: periods weighted by overlap, the overall lean where no period covers
+function leansIn(A, a, z) {
+  const zz = Math.max(a + 0.05, Math.min(z, NOW)), out = {};
+  FACTORS.forEach(f => {
+    const F = A.factors[f]; if (!F.periods.length) return;
+    let sw = 0, w = 0;
+    F.periods.forEach(p => { const ov = Math.min(p.to, zz) - Math.max(p.from, a); if (ov > 0) { sw += ov * p.lean; w += ov; } });
+    const gap = (zz - a) - w;
+    if (gap > 0.02) { sw += gap * F.lean; w += gap; }
+    if (w > 0) out[f] = sw / w;
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- reading: the prompts
+const NB_LIMIT = 24500;
+const touchedLine = e => Math.floor(e.year) + ' ' + e.field + ' ' + e.kind + ': "' + clip(e.quote, 90) + '"';
 function promptA(text) {
-  const t = text.length > 36000 ? text.slice(text.length - 36000) : text;
-  const list = BETS.map(b => b.id + ' | ' + b.title + ' | ' + fieldsOf(b).join('/') + ' | ' + windowText(b)).join('\n');
+  const list = BETS.filter(b => !b.ex).map(b => b.id + ' | ' + b.title + ' | ' + fieldsOf(b).join('/') + ' | ' + windowText(b)).join('\n');
   const fl = FACTORS.map(f => '- ' + f + ': ' + FACTOR_HELP[f]).join('\n');
-  return [
-    'You are reading one person\'s private notebook to understand their situation across 2016 to 2026. Later, each of 69 researched life paths will be judged for this person alone, not for the online average.',
+  const head = [
+    'Return JSON only: no prose, no code fences. Shape:',
+    '{"entries":[{"year":2019.5,"field":"music|writing|markets|athletics|ai|crypto|conventional|other|<an extraFields id>","kind":"did|noticed|dropped|considered","pathId":"<id from PATHS, an extraPaths id, or null>","quote":"<short exact quote>"}],',
+    ' "factors":{"<factor>":{"read":"one plain sentence","lean":-1..1,"confidence":"low|medium|high","quotes":["..."],"periods":[{"from":2016,"to":2019.5,"label":"moved","lean":-1..1,"read":"one sentence","quotes":["..."]}]}},',
+    ' "values":{"money":0..1,"freedom":0..1,"craft":0..1,"standing":0..1,"health":0..1,"people":0..1,"confidence":"low|medium|high","quotes":["..."]},',
+    ' "unknown":["what the writing does not say that would matter most"],',
+    ' "places":[{"from":2016,"to":2021,"where":"city or town, region, country","kind":"big city|mid-size city|town|rural","quotes":["..."],"confidence":"low|medium|high"}],',
+    ' "extraFields":[{"id":"short-slug","name":"Cooking","quotes":["..."]}],',
+    ' "extraPaths":[{"id":"x-short-slug","title":"...","field":"<a field id or an extraFields id>","open":[2019,2024],"kind":"did|noticed|considered|dropped","quotes":["..."]}],',
+    ' "sheet":{"traits":[{"name":"<trait>","level":0..1,"confidence":"low|medium|high","quotes":["..."],"read":"one plain sentence"}],"suits":[{"domain":"writing|music|markets|athletics|ai|crypto|conventional","fit":0..1,"why":"one sentence"}],"archetype":"short plain label, not flattering"}}',
+    '',
     'Rules:',
-    '- Everything is fuzzy. Nothing is a hard gate. Each factor only nudges how open a path was, what it cost, and the odds.',
-    '- Use only what the writing says or clearly implies. Where it is silent, say so plainly, lower the confidence, and lean 0. Never invent facts, flatter, or give advice.',
-    '- Every quote must be copied exactly from the notebook, short (under 25 words), and must be the person\'s own words.',
-    '- Judge by process and by the person\'s own values, not by results or by what most people want.',
-    '',
-    'Return JSON only, with this shape:',
-    '{"entries":[{"year":2019.5,"field":"music|writing|markets|athletics|ai|crypto|conventional|other","kind":"did|noticed|dropped|considered","pathId":"<id from the list below, or null>","quote":"<short exact quote>"}],',
-    ' "factors":{"<factor>":{"read":"one plain sentence","lean":-1..1,"confidence":"low|medium|high","quotes":["..."]}},',
-    ' "values":{"money":0..1,"freedom":0..1,"craft":0..1,"standing":0.. 1,"health":0..1,"people":0..1,"confidence":"low|medium|high","quotes":["..."]},',
-    ' "unknown":["what the writing does not say that would matter most, plainly"],',
-    ' "sheet":{"traits":[{"name":"<trait>","level":0..1,"confidence":"low|medium|high","quotes":["..."],"read":"one plain sentence"}],',
-    '  "suits":[{"domain":"writing|music|markets|athletics|ai|crypto|conventional","fit":0..1,"why":"one sentence"}],',
-    '  "archetype":"a short plain label, not flattering"}}',
-    '',
-    'entries: every dated thing the person did, noticed, dropped or considered. year is a decimal (mid-2019 = 2019.5). Link pathId only when it clearly matches one path below. Include noticed things they never acted on.',
-    'factors: all ten of these. lean is how much this factor makes ambitious, uncertain paths in general easier or cheaper for this person (+1) or harder or costlier (-1), 0 if neutral or unknown.',
+    '- You are reading one person\'s private notebook (2016 to 2026). Later, each of many life paths is judged for this person alone, not for the online average.',
+    '- Everything is fuzzy; nothing is a hard gate. Use only what the writing says or clearly implies. Where it is silent say so, lower the confidence, lean 0. Never invent facts, flatter, or advise.',
+    '- Every quote is copied exactly from the notebook, under 25 words, the person\'s own words.',
+    '- Judge by process and by the person\'s own values, not by results or what most people want.',
+    '- entries: every dated thing they did, noticed, dropped or considered (year decimal: mid-2019 = 2019.5). Set pathId only when it clearly matches one path in PATHS. Include noticed things never acted on.',
+    '- factors: all ten. lean = how much this factor makes ambitious, uncertain paths easier or cheaper for them (+1) or harder or costlier (-1); 0 if neutral or unknown. The top-level lean is the overall one.',
     fl,
-    'values: how much each of money, freedom, craft (getting good at something), standing, health and people seems to matter to this person, 0 to 1, from how they write and what they keep or drop. Not a quiz. If unclear, say low confidence.',
-    'sheet.traits: one entry for each of these 11 names: ' + TRAITS.join(', ') + '. level is 0..1 (0.5 is the middle). Infer levels from behaviour in the writing, meaning what they kept doing, what they dropped and when, more than from how they describe themselves. If the writing is silent, say "Can\'t tell", use confidence low and a level near 0.5. No trait is good or bad: different kinds of people suit different paths.',
-    'sheet.suits: one entry per domain (writing, music, markets, athletics, ai, crypto, conventional). fit is how well this person\'s traits and situation match what that domain demands, 0..1, and why ties specific traits to what the domain demands, for example "Sprinting rewards daily discipline and staying unhurt; your writing shows neither comes easily unless you love it". sheet.archetype is a short plain label, not flattering, e.g. "restless risk-taker".',
-    'unknown: up to 6 things you could not tell that would change the picture most.',
+    '- periods (optional): only when the writing shows a factor really changed over time (moved city, money got tight, a child, an injury). Then split that factor into periods that cover the years, each with its own lean, a one or two word label, and a quote. Otherwise leave periods out.',
+    '- places: where they actually lived, over time, from the writing. Use "where" as city or town, region, country. If the writing never says, leave places out; do not guess.',
+    '- extraFields: only fields they wrote about that are NOT writing, music, markets, athletics, ai, crypto or conventional (for example cooking, teaching). id is a short lowercase slug. Needs a quote. At most 6.',
+    '- extraPaths: concrete paths in their writing that are not already in PATHS (something they did, noticed, considered or dropped). field must be a listed field id or an extraFields id. open = the years it was open to them, 2027 if still open. At most 8. Needs a quote.',
+    '- values: how much money, freedom, craft (getting good at something), standing, health and people seem to matter, 0..1, from what they keep or drop. Not a quiz. If unclear, low confidence.',
+    '- sheet.traits: one entry for each of: ' + TRAITS.join(', ') + '. level 0..1 (0.5 middle), inferred from what they kept doing and dropped more than from how they describe themselves. If silent: read "Can\'t tell", confidence low, level near 0.5. No trait is good or bad.',
+    '- sheet.suits: one entry per domain; fit = how well their traits and situation match what that domain demands; why ties specific traits to the demand. No flattery.',
+    '- unknown: up to 6 things you could not tell that would change the picture most.',
     '',
     'PATHS (id | title | fields | open window):',
     list,
     '',
     'NOTEBOOK:',
-    '"""',
-    t,
     '"""'
   ].join('\n');
+  const tail = '\n"""\nReturn JSON only.';
+  const room = Math.max(4000, NB_LIMIT - head.length - tail.length);
+  let t = text;
+  if (t.length > room) {
+    const h0 = Math.floor(room * 0.2), t0 = room - h0 - 40;
+    t = t.slice(0, h0).replace(/\s+\S*$/, '') + '\n[ … the middle of the notebook is left out … ]\n' + t.slice(t.length - t0).replace(/^\S*\s+/, '');
+  }
+  return head + '\n' + t + tail;
 }
-const clip = (s, n) => (typeof s === 'string' ? (s.length > n ? s.slice(0, n - 1) + '…' : s) : s);
-function trimPath(b) {
-  const p = b.path || {}, bt = b.bet;
-  return {
-    id: b.id, title: b.title, fields: fieldsOf(b), open: [b.a, b.z], who: clip(bt.who, 220), cost: clip(bt.cost, 240), baseRate: clip(bt.baseRate, 260),
-    outcomes: bt.outcomes ? { low: clip(bt.outcomes.low, 160), typical: clip(bt.outcomes.typical, 160), high: clip(bt.outcomes.high, 160) } : undefined,
-    takes: p.takes, leaves: clip(p.leaves, 220), for: clip(p.for, 280), needs: p.needs, placeNote: clip(p.placeNote, 280)
-  };
-}
-function promptB(A, chunk) {
-  const read = {
-    factors: Object.fromEntries(FACTORS.map(f => [f, { read: A.factors[f].read, lean: A.factors[f].lean, confidence: A.factors[f].confidence, quotes: A.factors[f].quotes }])),
-    values: A.values, unknown: A.unknown, sheet: A.sheet,
-    entries: A.entries.map(e => ({ year: e.year, field: e.field, kind: e.kind, pathId: e.pathId, quote: e.quote }))
-  };
+function promptL(A, pl, fields, search) {
+  const sch = '{"where":"<place>","fields":{"<field id>":{"years":[from,to],"scene":0..1,"market":0..1,"reach":0..1,"access":0..1,"read":"one or two plain sentences","events":[{"t":2018.5,"text":"one dated local fact"}],"sources":["https://..."],"confidence":"low|medium|high"}}}';
+  const did = A.entries.filter(e => fields.indexOf(e.field) >= 0 && e.quote && e.year >= pl.from - 0.5 && e.year <= pl.to + 0.5).slice(0, 14).map(e => '- ' + touchedLine(e));
   return [
-    'You have already read one person\'s notebook. Below is that reading and the research for some life paths. For each path, judge it for THIS person, from their own situation and values, not for the online average.',
+    'Return JSON only: no prose, no code fences. Shape:',
+    sch,
+    '',
     'Rules:',
-    '- Everything is fuzzy. No path is ever fully closed (open is never 0 or 1). Each factor only nudges open, cost and odds by degree.',
-    '- open: how reachable the path really was for them then. cost: what the path would take from them, in their terms (money, years, body, ties, how reversible). odds: how likely they would keep at it long enough for luck to land, given their fit and the research base rate. worth: what it would give them by their own values, weighed against what it takes. A reward can be life-changing and still meaningless given what it costs them.',
-    '- Where the writing is silent on what matters for a path, say so and keep the numbers near the research baseline (about 0.5 for open, and the research base rate for odds).',
-    '- walked: "yes" if the entries show they did it, "partly" if a smaller version, else "no". An entry with the path\'s pathId is the best evidence.',
-    '- The sheet gives traits and how well each domain suits this person. Let domain fit and the traits move each path\'s odds and cost (for example low patience with slow feedback lowers odds on slow crafts; low physical durability raises the cost of body-heavy paths). leans may name factors or traits.',
-    '- why: one or two plain sentences naming the person\'s own situation. leans: up to 4 factor names that moved it most. Quote only the person\'s own words. No flattery, no advice voice.',
+    '- Question: for a person living in ' + pl.where + ' during ' + yrText(pl.from) + ' to ' + yrText(pl.to) + ', what was each field\'s local reality then, and what was reachable globally from there?',
+    '- scene: was there a local scene or community for the field (people, venues, clubs, teachers). market: would people there pay for it (local audience, jobs, prices). reach: from there, how reachable was the global audience or market (language, platforms, payments, time zone, internet). access: legal and practical access to what the field needs (exchanges, brokers, labels, tracks, schools, gear).',
+    '- read: one or two plain sentences saying what the local scene and market were like there and then, versus what was reachable globally from there. The kind of thing wanted: "In a town with no rap market the local market was shut, but the global scene was open: reach was high and a laptop was enough."',
+    '- One entry for each field id listed below and no others. events: only dated local facts you found or know (none is fine). sources: only https URLs you actually saw; never invent one.',
+    '- ' + (search ? 'Use web_search a few times for dated local facts. If a search finds nothing, say so in read and use confidence "low".' : 'No web search is available: answer from what you know and set every confidence to "low".'),
+    '- Describe, do not advise. Do not flatter.',
     '',
-    'Return JSON only: {"<pathId>":{"open":0..1,"cost":0..1,"odds":0..1,"worth":0..1,"walked":"yes|partly|no","why":"...","leans":["factor",...]}} with one key for every path below.',
-    'Names allowed in leans: ' + FACTORS.concat(TRAITS).join(', ') + '.',
+    'PLACE: ' + pl.where + (pl.kind ? ' (' + pl.kind + ')' : '') + ', ' + yrText(pl.from) + ' to ' + yrText(pl.to),
+    pl.quotes && pl.quotes.length ? 'THEIR WORDS ABOUT IT:\n' + pl.quotes.map(q => '- "' + clip(q, 140) + '"').join('\n') : '',
+    'FIELDS (id: name):',
+    fields.map(f => '- ' + f + ': ' + fname(f)).join('\n'),
+    did.length ? 'WHAT THEY DID OR NOTICED THERE (year field kind: quote):\n' + did.join('\n') : '',
+    'Return JSON only.'
+  ].filter(x => x !== '').join('\n');
+}
+const TAKES_SHAPE = '"takes":{"hoursWeek":[from,to],"years":[from,to],"money":[usdFrom,usdTo],"body":0..3,"ties":0..3,"reversible":0..3,"forgoes":"what it gives up"}';
+const RES_SHAPE = '"who":"who it suits","cost":"what it costs","evidenceThen":"dated evidence from when it was open","baseRate":"honest base rate, or unknown","outcomes":{"low":"","typical":"","high":""},' + TAKES_SHAPE + ',"leaves":"what it leaves you with","for":"what it is worth, and to whom","sources":["https://..."],"confidence":"low|medium|high"';
+function promptR(A, group, quota, search) {
+  const f = group.field, pl = nowPlace({ A }) || A.places[0];
+  return [
+    'Return JSON only: no prose, no code fences. Shape:',
+    '{"paths":[{"id":"<id given below>",' + RES_SHAPE + '}],"siblings":[{"title":"...","open":[from,to],' + RES_SHAPE + '}]}',
     '',
-    'THE READING:',
-    JSON.stringify(read),
+    'Rules:',
+    '- Research life paths in the field "' + f.name + '" the way a careful researcher would: honest base rates and ranges, outcomes are mostly luck, no promises, no hype, no advice.',
+    '- paths: one entry for every id listed below, filling every field of the shape. siblings: ' + (quota > 0 ? 'between 1 and ' + quota + ' other concrete paths in the same field that were open in the same years and that the person did not mention (the options they could have seen), each with open = [fromYear, toYear], toYear 2027 if still open.' : 'leave this list empty.'),
+    '- takes: hoursWeek and years are ranges; money is the total cost range in US dollars; body, ties: 0 none, 1 light, 2 real, 3 heavy; reversible: 0 no way back, 1 hard to undo, 2 mostly undoable, 3 easy to undo.',
+    '- Ground claims in dated facts. sources: only https URLs you actually saw, never invent one. ' + (search ? 'Use web_search several times.' : 'No web search is available: answer from what you know and set every confidence to "low".'),
     '',
-    'PATHS:',
-    JSON.stringify(chunk.map(trimPath))
+    'FIELD: ' + f.name + '. Their words about it: ' + (f.quotes || []).map(q => '"' + clip(q, 120) + '"').join(' / '),
+    pl ? 'WHERE THEY LIVED: ' + A.places.map(p => p.where + ' ' + yrText(p.from) + ' to ' + yrText(p.to)).join('; ') : 'WHERE THEY LIVED: not stated in the writing.',
+    'PATHS (id | title | open window | what they did):',
+    group.paths.map(p => p.id + ' | ' + p.title + ' | ' + yrText(p.open[0]) + ' to ' + yrText(p.open[1]) + ' | ' + p.kind + ': "' + clip(p.quotes[0] || '', 120) + '"').join('\n'),
+    'Return JSON only.'
   ].join('\n');
 }
+function compactTakes(t) {
+  if (!t) return undefined;
+  const o = [];
+  if (t.hoursWeek) o.push(t.hoursWeek.join('-') + 'h/wk');
+  if (t.years) o.push(t.years.join('-') + 'y');
+  if (t.money) o.push('$' + t.money.join('-'));
+  if (typeof t.body === 'number') o.push('body ' + t.body);
+  if (typeof t.ties === 'number') o.push('ties ' + t.ties);
+  if (typeof t.reversible === 'number') o.push('undo ' + t.reversible);
+  return o.join(', ') || undefined;
+}
+function trimPath(b, rd) {
+  const p = b.path || {}, bt = b.bet, A = rd.A;
+  const o = { id: b.id, title: clip(b.title, 60), fields: fieldsOf(b).join('/'), open: [r1(b.a), r1(b.z)], who: clip(bt.who, 70), cost: clip(bt.cost, 80), baseRate: clip(bt.baseRate, 90), takes: compactTakes(p.takes), for: clip(p.for, 70) };
+  const ev = A.entries.filter(e => e.pathId === b.id).slice(0, 3).map(e => Math.floor(e.year) + ' ' + e.kind + (e.quote ? ' "' + clip(e.quote, 70) + '"' : ''));
+  if (ev.length) o.evidence = ev;
+  else if (b.ex && b.exKind) o.evidence = [b.exKind + ': ' + clip(b.exQuotes[0] || '', 80)];
+  const li = leansIn(A, b.a, b.z), d = {};
+  FACTORS.forEach(f => { if (li[f] != null && Math.abs(li[f] - A.factors[f].lean) >= 0.1) d[f] = r1(li[f]); });
+  if (Object.keys(d).length) o.leansInWindow = d;
+  const pls = placesFor(rd, b.a, b.z).slice(0, 2).map(k => {
+    const pl = placeByKey(rd, k), lf = localFor(rd, k, b);
+    if (!lf) return pl.where;
+    const F = lf.F;
+    return pl.where + ' | local ' + lf.f + ': scene ' + (F.scene == null ? '?' : r1(F.scene)) + ' market ' + (F.market == null ? '?' : r1(F.market)) + ' reach ' + (F.reach == null ? '?' : r1(F.reach)) + ' access ' + (F.access == null ? '?' : r1(F.access)) + ' | ' + clip(F.read, 100);
+  });
+  if (pls.length) o.where = pls;
+  if (b.upd && b.upd.evidence) o.newer = clip(b.upd.evidence, 90);
+  return o;
+}
+function readingForB(rd) {
+  const A = rd.A;
+  const factors = Object.fromEntries(FACTORS.map(f => { const F = A.factors[f]; const o = { read: clip(F.read, 150), lean: r1(F.lean), confidence: F.confidence }; if (F.periods.length) o.periods = F.periods.map(p => ({ from: r1(p.from), to: r1(p.to), lean: r1(p.lean), label: p.label || undefined })); return [f, o]; }));
+  const out = { factors, values: Object.fromEntries(VALUE_KEYS.map(k => [k, A.values[k] == null ? null : r1(A.values[k])]).concat([['confidence', A.values.confidence]])) };
+  if (A.sheet) { out.archetype = A.sheet.archetype; out.traits = Object.fromEntries(A.sheet.traits.map(t => [t.name, r1(t.level)])); out.suits = Object.fromEntries(A.sheet.suits.map(s => [s.domain, r1(s.fit)])); }
+  if (A.places.length) out.places = A.places.map(p => ({ where: p.where, kind: p.kind, years: [r1(p.from), r1(p.to)] }));
+  out.otherEntries = A.entries.filter(e => !e.pathId && e.quote).slice(0, 22).map(e => Math.floor(e.year) + ' ' + e.field + ' ' + e.kind + ': "' + clip(e.quote, 80) + '"');
+  return out;
+}
+const B_BUDGET = 17000;
+function chunkBets(list, rd) {
+  const chunks = []; let cur = [], size = 0;
+  list.forEach(b => {
+    const n = JSON.stringify(trimPath(b, rd)).length + 2;
+    if (cur.length && size + n > B_BUDGET) { chunks.push(cur); cur = []; size = 0; }
+    cur.push(b); size += n;
+  });
+  if (cur.length) chunks.push(cur);
+  return chunks;
+}
+function promptB(rd, chunk) {
+  return [
+    'Return JSON only: no prose, no code fences. One key for every path id in PATHS:',
+    '{"<pathId>":{"open":0..1,"cost":0..1,"odds":0..1,"worth":0..1,"walked":"yes|partly|no","why":"one or two plain sentences","leans":["factor or trait",...],"regret":"real|felt|none","regretWhy":"one plain sentence","firstMonth":"one plain sentence, only for paths whose window reaches now"}}',
+    '',
+    'Rules:',
+    '- Judge each path for THIS person from their own situation and values, not for the online average. Everything is fuzzy: no path is ever fully closed (open is never 0 or 1); each factor only nudges open, cost and odds by degree.',
+    '- open: how reachable the path really was for them then. cost: what it would take from them in their terms (money, years, body, ties, how reversible). odds: how likely they would keep at it long enough for luck to land, given their fit and the base rate. worth: what it would give them by their own values, weighed against what it takes from them.',
+    '- Where the writing is silent on what matters, say so and stay near the research baseline (about 0.5 open, and the research base rate for odds).',
+    '- walked: "yes" if the entries show they did it, "partly" if a smaller version, else "no". A path\'s evidence lines are the best proof.',
+    '- Use leansInWindow (the factor leans in effect during that path\'s own years) instead of the overall lean when present. Use traits and suits to move odds and cost (low patience lowers odds on slow crafts; low durability raises the cost of body-heavy paths). leans names up to 4 factors or traits that moved it most.',
+    '- where: the place(s) the person lived during the path\'s window and, when given, the local read for this field there (scene, market, reach, access, 0..1). Let it move open, cost and odds by degree: a field with no local market but wide global reach is still open, only differently; a field needing local access they lacked costs more.',
+    '- regret, only meaningful when walked is "no". real = open to them, worth a lot to them, decent odds, affordable for them, and they could have known (they noticed it, or it was visible in their world). felt = looks like a miss but was not: low odds for them, the cost would have eaten what they value, it was not knowable from where they stood, or the outcome they imagine is the high tail. none = not a miss. regretWhy: one plain sentence for real or felt, naming their own situation.',
+    '- firstMonth: only for a path whose open window reaches now (second number of open >= 2026.9). One plain sentence describing what the first month would look like for this person (hours, money, what they would do). Describe; do not urge.',
+    '- why names the person\'s own situation. No flattery, no advice voice. Quote only their own words.',
+    '- Names allowed in leans: ' + FACTORS.concat(TRAITS).join(', ') + '.',
+    '',
+    'THE READING:',
+    JSON.stringify(readingForB(rd)),
+    '',
+    'PATHS:',
+    JSON.stringify(chunk.map(b => trimPath(b, rd))),
+    'Return JSON only.'
+  ].join('\n');
+}
+const weight = r => r.worth * r.open * (0.5 + 0.5 * r.odds);
+const pathLine = (b, r) => b.title + ' | ' + fname(b.home) + ' | ' + yrText(b.a) + ' to ' + yrText(b.z) + ' | ' + clip(r.regretWhy || r.why, 140);
+function lists(rd) {
+  const out = { real: [], felt: [], good: [] };
+  BETS.forEach(b => {
+    const r = rd.paths[b.id]; if (!r) return;
+    if (r.regret === 'real') out.real.push({ b, r }); else if (r.regret === 'felt') out.felt.push({ b, r });
+    else if ((r.walked === 'yes' || r.walked === 'partly') && r.worth >= 0.6) out.good.push({ b, r });
+  });
+  Object.values(out).forEach(l => l.sort((p, q) => weight(q.r) - weight(p.r)));
+  return out;
+}
+function promptC(rd) {
+  const A = rd.A, L = lists(rd);
+  const reads = Object.fromEntries(FACTORS.map(f => [f, r1(A.factors[f].lean) + ' ' + clip(A.factors[f].read, 110)]));
+  return [
+    'Return JSON only: no prose, no code fences. Shape: {"closure":"one or two plain sentences"}',
+    '',
+    'Rules:',
+    '- This is the closing read of a person\'s look back at the paths they skipped. Say plainly where the real misses cluster and what they have in common (a field, a stretch of years, a kind of cost, a factor), and where the person can let go (the misses that only feel like misses).',
+    '- Plain, calm, specific to them. No advice voice, no flattery, no "you should". Name at most two or three paths or fields. Do not repeat the lists.',
+    '- If there are no real misses, say that plainly.',
+    '',
+    'WHAT MATTERS TO THEM: ' + JSON.stringify(Object.fromEntries(VALUE_KEYS.map(k => [k, A.values[k] == null ? null : r1(A.values[k])]))),
+    'THEIR SITUATION (overall lean, read): ' + JSON.stringify(reads),
+    'REAL MISSES (skipped; open to them, worth a lot to them, decent odds, affordable, knowable) - title | field | years | why:',
+    L.real.slice(0, 14).map(x => pathLine(x.b, x.r)).join('\n') || '(none)',
+    'ONLY FEEL LIKE MISSES - title | field | years | why:',
+    L.felt.slice(0, 14).map(x => pathLine(x.b, x.r)).join('\n') || '(none)',
+    'WALKED AND WORTH IT: ' + (L.good.slice(0, 8).map(x => x.b.title).join('; ') || '(none)'),
+    'Return JSON only.'
+  ].join('\n');
+}
+function promptResearch(rd, list, search) {
+  const A = rd.A, pl = nowPlace(rd);
+  const fields = touchedFields(A).map(f => f + ' (' + fname(f) + ')');
+  return [
+    'Return JSON only: no prose, no code fences. Shape:',
+    '{"updates":{"<pathId>":{"evidence":"what is new since 2024, dated","baseRate":"updated honest base rate, or unknown","outcomes":{"low":"","typical":"","high":""},"sources":["https://..."],"confidence":"low|medium|high"}},',
+    ' "newPaths":[{"id":"n-short-slug","title":"...","field":"<a field id listed below>","open":[2026,2028],' + RES_SHAPE + '}]}',
+    '',
+    'Rules:',
+    '- Today is ' + new Date().toISOString().slice(0, 10) + '. These are life paths still open today for one person. Update what is known about each from what is new (dated facts, figures), honestly: base rates and ranges, outcomes mostly luck, no promises, no advice, no hype.',
+    '- updates: only for paths where you found something new; skip the rest. newPaths: up to 6 paths that opened or became reachable recently, in the person\'s fields and place, not already in the list. open = [fromYear, 2027]. Fill every field of the shape.',
+    '- sources: only https URLs you actually saw; never invent one. ' + (search ? 'Use web_search several times.' : 'No web search is available: answer from what you know and set every confidence to "low".'),
+    '',
+    'WHERE THEY LIVE NOW: ' + (pl ? pl.where : 'not stated in the writing'),
+    'FIELDS: ' + fields.join(', '),
+    'PATHS STILL OPEN (id | title | field | open | base rate we have):',
+    list.map(b => b.id + ' | ' + clip(b.title, 80) + ' | ' + b.home + ' | ' + yrText(b.a) + ' to now | ' + clip(b.bet.baseRate, 120)).join('\n'),
+    'Return JSON only.'
+  ].join('\n');
+}
+
 function errCode(e) { return (e && (e.code || e.name)) || ''; }
 function say(msg, ms) {
   const t = $('#toast'); clearTimeout(say.t);
   if (!msg) { t.hidden = true; return; }
   t.textContent = msg; t.hidden = false;
   if (ms) say.t = setTimeout(() => { t.hidden = true; }, ms);
+}
+const aborted = (e, ctl) => (ctl && ctl.signal.aborted) || errCode(e) === 'aborted' || errCode(e) === 'AbortError';
+const fatal = (e, ctl) => aborted(e, ctl) || errCode(e) === 'not_granted';
+const chk = ctl => { if (ctl.signal.aborted) throw Object.assign(new Error('cancelled'), { code: 'aborted' }); };
+const failedKeys = rd => Object.keys(rd.steps).filter(k => !rd.steps[k].ok);
+const stepFailed = (rd, key) => !!(rd && rd.steps[key] && !rd.steps[key].ok);
+const idFailed = (rd, id) => !!rd && Object.keys(rd.steps).some(k => k[0] === 'B' && !rd.steps[k].ok && (rd.steps[k].ids || []).indexOf(id) >= 0);
+function groupsR(A) { return A.extraFields.map(f => ({ field: f, paths: A.extraPaths.filter(p => p.field === f.id) })).filter(g => g.paths.length); }
+
+async function runL(s, ctl, rd, pl, fields) {
+  const key = 'L:' + pl.key;
+  try {
+    const L = normL(await s.json(promptL(rd.A, pl, fields, !!mcp), callOpts(ctl, true)), pl, fields);
+    if (!mcp) Object.values(L.fields).forEach(f => { f.confidence = 'low'; });
+    rd.local[pl.key] = L; rd.steps[key] = { ok: true, place: pl.key };
+  } catch (e) { if (fatal(e, ctl)) throw e; rd.steps[key] = { ok: false, place: pl.key }; }
+}
+async function runR(s, ctl, rd, group, quota) {
+  const key = 'R:' + group.field.id, A = rd.A;
+  try {
+    const room = Math.max(0, 12 - A.extraPaths.length - Object.values(rd.extra).filter(x => x.sib).length);
+    const out = normR(await s.json(promptR(A, group, Math.min(quota, room), !!mcp), callOpts(ctl, true)), group.paths, group.field.id, Math.min(quota, room));
+    const at = Date.now();
+    Object.keys(out.res).forEach(id => { rd.extra[id] = Object.assign({ at }, out.res[id], mcp ? {} : { confidence: 'low' }); });
+    out.sibs.forEach(x => {
+      let id = 'x-' + (slug(x.title) || 'path');
+      for (let n = 2; IDSET.has(id) || A.extraPaths.some(p => p.id === id) || rd.extra[id]; n++) id = id.replace(/-\d+$/, '') + '-' + n;
+      rd.extra[id] = Object.assign({ at, sib: true }, x, mcp ? {} : { confidence: 'low' });
+    });
+    rd.steps[key] = { ok: Object.keys(out.res).length === group.paths.length, field: group.field.id };
+  } catch (e) { if (fatal(e, ctl)) throw e; rd.steps[key] = { ok: false, field: group.field.id }; }
+}
+
+async function runB(s, ctl, rd, key, ids) {
+  const chunk = ids.map(id => BYID[id]).filter(Boolean);
+  try {
+    const got = normPaths(await s.json(promptB(rd, chunk), callOpts(ctl, false)), chunk.map(b => b.id));
+    const miss = chunk.map(b => b.id).filter(id => !got[id]);
+    Object.assign(rd.paths, got); finishRegret(rd.paths, rd.A);
+    rd.steps[key] = { ok: !miss.length, ids: miss.length ? miss : chunk.map(b => b.id) };
+    if (!Object.keys(got).length) rd.steps[key].ok = false;
+  } catch (e) { if (fatal(e, ctl)) throw e; rd.steps[key] = { ok: false, ids: chunk.map(b => b.id) }; }
+}
+// judge every path of this reading that has no judgement and is not already waiting in a failed step
+async function judgePending(s, ctl, rd) {
+  const waiting = new Set(); Object.keys(rd.steps).forEach(k => { if (k[0] === 'B' && !rd.steps[k].ok) (rd.steps[k].ids || []).forEach(i => waiting.add(i)); });
+  const todo = BETS.filter(b => !rd.paths[b.id] && !waiting.has(b.id));
+  if (!todo.length) return;
+  const chunks = chunkBets(todo, rd);
+  await Promise.all(chunks.map(c => { let n = 0; while (rd.steps['B:' + n]) n++; const key = 'B:' + n; rd.steps[key] = { ok: false, ids: c.map(b => b.id) }; return runB(s, ctl, rd, key, c.map(b => b.id)); }));
+}
+async function runC(s, ctl, rd) {
+  const L = lists(rd);
+  if (!L.real.length && !L.felt.length) { rd.closure = null; rd.steps.C = { ok: true }; return; }
+  try { rd.closure = normC(await s.json(promptC(rd), callOpts(ctl, false))); rd.steps.C = { ok: true }; }
+  catch (e) { if (fatal(e, ctl)) throw e; rd.steps.C = { ok: false }; }
+}
+function quotas(A) {
+  let left = Math.max(0, 12 - A.extraPaths.length); const gs = groupsR(A), out = {};
+  gs.forEach((g, i) => { const q = Math.min(3, left, Math.ceil(left / (gs.length - i))); out[g.field.id] = q; left -= q; });
+  return out;
+}
+function errToast(e, ctl) {
+  const c = errCode(e);
+  if (aborted(e, ctl)) say('Cancelled.', 2000);
+  else if (c === 'not_granted') { notGranted = true; say('Reading isn’t switched on for this page.', 4500); }
+  else if (c === 'rate_limited') say('The reader is busy right now. Try again in a little while.', 5000);
+  else say('Couldn’t read that: ' + clip((e && e.message) || 'something went wrong', 120), 5000);
 }
 async function runRead(auto) {
   if (busy) { busy.abort(); return; }
@@ -327,36 +804,103 @@ async function runRead(auto) {
   if (!s) { updateChrome(); return; }
   const ctl = new AbortController(); busy = ctl; updateChrome();
   const key = hash(text);
-  const opts = { modelTier: 'default', signal: ctl.signal };
+  let rd = null;
   try {
-    say('reading… your notebook');
-    const A = normA(await s.json(promptA(text), opts), text);
-    if (ctl.signal.aborted) throw Object.assign(new Error('cancelled'), { code: 'aborted' });
-    say('reading… 69 paths, three at a time');
-    const per = Math.ceil(BETS.length / 3);
-    const chunks = [0, 1, 2].map(i => BETS.slice(i * per, (i + 1) * per)).filter(c => c.length);
-    const results = await Promise.allSettled(chunks.map(c => s.json(promptB(A, c), opts)));
-    if (ctl.signal.aborted) throw Object.assign(new Error('cancelled'), { code: 'aborted' });
-    let paths = {}, failed = null;
-    results.forEach((r, i) => {
-      if (r.status === 'fulfilled') Object.assign(paths, normPaths(r.value, chunks[i].map(b => b.id)));
-      else failed = failed || r.reason;
-    });
-    const n = Object.keys(paths).length;
-    if (!n && failed) throw failed;
-    store.readings[key] = { v: 3, at: Date.now(), partial: n < BETS.length, A, paths };
-    store.lastKey = key; saveNow();
-    say(n < BETS.length ? 'Read ' + n + ' of ' + BETS.length + ' paths. Press Read to try again.' : 'Read.', 3500);
+    say('Reading you…');
+    const A = normA(await s.json(promptA(text), callOpts(ctl, false)), text);
+    chk(ctl);
+    rd = { v: 4, at: Date.now(), partial: true, A, paths: {}, local: {}, extra: {}, closure: null, steps: {} };
+    store.readings[key] = rd; store.lastKey = key; saveNow(); refreshView(true);
+    // where they lived, and the extra paths they wrote about, at the same time
+    const places = distinctPlaces(A), fields = touchedFields(A), groups = groupsR(A), q = quotas(A);
+    const msg = []; if (places.length) msg.push('Looking at where you lived…'); if (A.extraPaths.length) msg.push('Researching ' + A.extraPaths.length + ' new path' + (A.extraPaths.length === 1 ? '' : 's') + '…');
+    if (msg.length) say(msg.join(' '));
+    await Promise.all(places.map(pl => runL(s, ctl, rd, pl, fields)).concat(groups.map(g => runR(s, ctl, rd, g, q[g.field.id] || 0))));
+    chk(ctl); setCtx(rd); saveNow();
+    say('Judging ' + BETS.length + ' paths…');
+    await judgePending(s, ctl, rd);
+    chk(ctl); saveNow();
+    if (!Object.keys(rd.paths).length) throw new Error('None of the paths came back readable.');
+    say('Closing up…');
+    await runC(s, ctl, rd);
+    rd.partial = failedKeys(rd).length > 0; rd.at = Date.now(); saveNow();
+    const nf = failedKeys(rd).length;
+    say(nf ? 'Read, except for ' + nf + ' part' + (nf === 1 ? '' : 's') + ' that didn’t come through.' : 'Read.', 3500);
   } catch (e) {
-    const c = errCode(e);
-    if (ctl.signal.aborted || c === 'aborted' || c === 'AbortError') say('Cancelled.', 2000);
-    else if (c === 'not_granted') { notGranted = true; say('Reading isn’t switched on for this page.', 4500); }
-    else if (c === 'rate_limited') say('The reader is busy right now. Try again in a little while.', 5000);
-    else say('Couldn’t read that: ' + clip((e && e.message) || 'something went wrong', 120), 5000);
+    if (rd) { rd.partial = true; saveNow(); }
+    errToast(e, ctl);
   } finally {
     busy = null; refreshView(true);
   }
 }
+// the failed parts only, once each, never in a loop
+async function retryKeys(keys) {
+  if (busy) { busy.abort(); return; }
+  const rd = view && view.reading;
+  if (!rd || view.kind === 'example' || !keys.length) return;
+  const s = await getSample(); if (!s) return;
+  const ctl = new AbortController(); busy = ctl; updateChrome();
+  try {
+    setCtx(rd);
+    const A = rd.A, places = distinctPlaces(A), fields = touchedFields(A), groups = groupsR(A), q = quotas(A);
+    say('Reading again…');
+    await Promise.all(keys.filter(k => k[0] === 'L' || k[0] === 'R').map(k => {
+      if (k[0] === 'L') { const pl = places.find(p => 'L:' + p.key === k); return pl ? runL(s, ctl, rd, pl, fields) : null; }
+      const g = groups.find(x => 'R:' + x.field.id === k); return g ? runR(s, ctl, rd, g, q[g.field.id] || 0) : null;
+    }));
+    chk(ctl); setCtx(rd);
+    await Promise.all(keys.filter(k => k[0] === 'B').map(k => { const ids = (rd.steps[k] && rd.steps[k].ids) || []; return ids.length ? runB(s, ctl, rd, k, ids) : null; }));
+    await judgePending(s, ctl, rd);
+    chk(ctl);
+    if (keys.indexOf('C') >= 0 || keys.some(k => k[0] === 'B')) await runC(s, ctl, rd);
+    rd.partial = failedKeys(rd).length > 0; saveNow();
+    say(rd.partial ? 'Some parts still didn’t come through.' : 'Read.', 3000);
+  } catch (e) { errToast(e, ctl); }
+  finally { busy = null; refreshView(true); }
+}
+const retryStep = key => retryKeys([key]);
+const retryAll = () => { const rd = view && view.reading; if (rd) retryKeys(failedKeys(rd)); };
+
+// ---------------------------------------------------------------- research loop (for paths still open)
+const RESEARCH_DAYS = 30;
+const researchAge = () => (store.research ? Math.floor((Date.now() - store.research.at) / DAY) : null);
+async function runResearch() {
+  if (busy) { busy.abort(); return; }
+  const rd = view && view.reading;
+  if (!rd || view.kind === 'example' || view.kind === 'none') { say('Read your notebook first, then research can add to it.', 3000); return; }
+  const s = await getSample(); if (!s) { say('Research isn’t available here.', 3000); return; }
+  const ctl = new AbortController(); busy = ctl; updateChrome();
+  try {
+    setCtx(rd);
+    const open = BETS.filter(stillOpen).sort((p, q) => (rd.paths[q.id] ? weight(rd.paths[q.id]) : 0) - (rd.paths[p.id] ? weight(rd.paths[p.id]) : 0)).slice(0, 12);
+    say('Researching what is new for ' + open.length + ' open paths…');
+    const raw = await s.json(promptResearch(rd, open, !!mcp), callOpts(ctl, true));
+    chk(ctl);
+    if (!raw || typeof raw !== 'object') throw new Error('No research came back.');
+    const now = Date.now(), old = store.research || { at: now, items: {}, newPaths: [], sources: [] };
+    const items = Object.assign({}, old.items);
+    const ids = new Set(open.map(b => b.id)), rawUp = raw.updates && typeof raw.updates === 'object' ? raw.updates : {};
+    const upd = normResearch({ at: now, items: Object.fromEntries(Object.keys(rawUp).filter(k => ids.has(k)).map(k => [k, rawUp[k]])) }).items;
+    Object.keys(upd).forEach(id => { items[id] = Object.assign({ at: now }, upd[id], mcp ? {} : { confidence: 'low' }); });
+    const fresh = [];
+    (Array.isArray(raw.newPaths) ? raw.newPaths : []).slice(0, 6).forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      const title = str(x.title, 90); if (!title) return;
+      if (BETS.some(b => b.title.toLowerCase() === title.toLowerCase())) return;
+      let id = 'n-' + (slug(title) || 'path'); for (let n = 2; BYID[id] || fresh.some(f => f.id === id); n++) id = id.replace(/-\d+$/, '') + '-' + n;
+      const f = laneIds().concat(TIDES).indexOf(x.field) >= 0 ? x.field : null;
+      const np = normResearch({ at: now, newPaths: [Object.assign({}, x, { id, field: f || 'zz', title })] }).newPaths[0];
+      if (np && f) fresh.push(Object.assign(np, mcp ? {} : { confidence: 'low' }));
+    });
+    store.research = { at: now, items, newPaths: old.newPaths.concat(fresh).slice(-12), sources: urls([].concat(...Object.values(upd).map(u => u.sources)), 8) };
+    saveNow(); setCtx(rd);
+    if (fresh.length) { say('Judging ' + fresh.length + ' new path' + (fresh.length === 1 ? '' : 's') + '…'); await judgePending(s, ctl, rd); rd.partial = failedKeys(rd).length > 0; }
+    saveNow();
+    say('Researched ' + dateText(now) + (fresh.length ? '. ' + fresh.length + ' newly opened path' + (fresh.length === 1 ? '' : 's') + ' added.' : '.'), 4000);
+  } catch (e) { errToast(e, ctl); }
+  finally { busy = null; refreshView(true); }
+}
+const dateText = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 // ---------------------------------------------------------------- view state
 const state = { showExample: !store.text.trim() };
@@ -375,7 +919,11 @@ function refreshView(force) {
   const changed = !view || nv.reading !== view.reading || nv.kind !== view.kind;
   view = nv;
   updateChrome();
-  if (changed || force) { buildCanvas(); if (peekState) openPeek(peekState.kind, peekState.id, true); }
+  if (changed || force) {
+    setCtx(view.reading);
+    if (peekState && peekState.kind === 'path' && !BYID[peekState.id]) closePeek();
+    buildCanvas(); if (peekState) openPeek(peekState.kind, peekState.id, true);
+  }
 }
 function updateChrome() {
   const tag = $('#tag');
@@ -391,7 +939,11 @@ function updateChrome() {
   if (view.kind === 'example') msg = 'Example paths for a made-up person. Write, then Read, to make them yours.';
   else if (view.kind === 'none') msg = sample && !notGranted ? 'Not read yet. Press Read to judge these for you.' : 'Reading isn’t available here, so these show the research only.';
   else if (view.kind === 'earlier') msg = 'From an earlier version of your notebook.' + (sample && !notGranted ? ' Press Read to refresh.' : '');
-  else if (view.reading && view.reading.partial) msg = 'Only some paths were read. Press Read to try the rest.';
+  const fk = view.reading ? failedKeys(view.reading) : [];
+  if (view.kind !== 'example' && view.kind !== 'none' && view.reading && view.reading.partial && !msg) msg = fk.length ? fk.length + ' part' + (fk.length === 1 ? '' : 's') + ' of the reading didn’t come through.' : 'This read was cut short. Press Read to run it again.';
+  const rt = $('#noteRetry'); rt.hidden = !(fk.length && sample && !notGranted && !busy && (view.kind === 'own' || view.kind === 'earlier'));
+  const rs = menu.querySelector('[data-m="research"]'); rs.disabled = !(sample && !notGranted && (view.kind === 'own' || view.kind === 'earlier'));
+  rs.title = rs.disabled ? 'Needs a read notebook and the reader' : 'Look for what is new on the paths still open';
   if (view.kind !== noteKind) { noteKind = view.kind; noteOff = false; }
   $('#noteText').textContent = msg; note.hidden = !msg || noteOff;
   $('#exnote').hidden = !(state.showExample && !has);
@@ -403,7 +955,6 @@ function updateChrome() {
 // ---------------------------------------------------------------- canvas
 const cvwrap = $('#cvwrap'), cv = $('#cv');
 let world = null, glyphs = [], labs = [], ORDER = [], KEYORDER = [], vt = { x: 0, y: 24, s: 0.5 }, userMoved = false, justDragged = false, lastS = -1, selId = null, navList = null;
-const FCOL = f => 'var(--' + (FIELD_NAME[f] ? f : 'other') + ')';
 const SEG = e => (e.kind === 'dropped' || e.kind === 'noticed' || e.kind === 'considered' || e.kind === 'did');
 
 function branchD(b, x1) {
@@ -426,8 +977,8 @@ function buildCanvas() {
   const rd = view && view.reading;
   const omit = new Set(), keys = new Set();
   if (rd) {
-    rd.A.entries.forEach(e => { if (e.pathId && (e.kind === 'noticed' || e.kind === 'considered') && rd.paths[e.pathId] && rd.paths[e.pathId].walked === 'no') omit.add(e.pathId); });
-    Object.keys(rd.paths).sort((p, q) => rd.paths[q].worth - rd.paths[p].worth).slice(0, 10).forEach(id => keys.add(id));
+    BETS.forEach(b => { const r = rd.paths[b.id]; if (r && r.regret === 'real') omit.add(b.id); });
+    Object.keys(rd.paths).filter(id => BYID[id]).sort((p, q) => rd.paths[q].worth - rd.paths[p].worth).slice(0, 10).forEach(id => keys.add(id));
     omit.forEach(id => keys.add(id));
   }
   doLayout(keys);
@@ -442,9 +993,9 @@ function buildCanvas() {
   grid.append(sv('line', { class: 'nowline', x1: tx(NOW), x2: tx(NOW), y1: 0, y2: LAYOUT.H }));
   world.append(grid);
   // ribbons
-  LANES.forEach(id => {
+  laneIds().forEach(id => {
     const L = LAYOUT.lanes[id];
-    world.append(sv('path', { class: 'rib', d: ribbon(laneWave(id), 0, 0, L.ruleY, 0.5, 2.6) }));
+    world.append(sv('path', { class: 'rib', d: ribbon(laneWave(id), 0, 0, L.ruleY, 0.5, 2.6), style: FIELD_NAME[id] ? null : 'fill:' + fcol(id) }));
   });
   TIDES.forEach(id => {
     const L = LAYOUT.tides[id];
@@ -488,7 +1039,7 @@ function buildCanvas() {
     g.addEventListener('mouseenter', () => hov(true)); g.addEventListener('mouseleave', () => hov(false));
     g.addEventListener('blur', () => hov(false));
     const wb = walkedBranch(b.id);
-    g.append(gl(b.x0, b.ruleY, sv('circle', { r: wb ? 4 : 3, fill: FCOL(b.home), stroke: wb ? 'var(--ink)' : 'var(--bg)', 'stroke-width': wb ? 1.4 : 1 }), 'sdot'));
+    g.append(gl(b.x0, b.ruleY, sv('circle', { r: wb ? 4 : 3, fill: fcol(b.home), stroke: wb ? 'var(--ink)' : 'var(--bg)', 'stroke-width': wb ? 1.4 : 1 }), 'sdot'));
     g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openPeek('path', b.id); } });
     g.addEventListener('focus', () => { ensureVisible(b); hov(true); });
     if (b.id === selId) g.classList.add('sel');
@@ -549,19 +1100,73 @@ function buildChrome() {
   const L = $('#labels'); L.textContent = '';
   const S = view && view.reading && view.reading.A.sheet;
   const fitDot = id => { const x = S && S.suits.find(y => y.domain === id); return x ? h('b', { class: 'fit', title: 'Fit for you: ' + pick(x.fit, ['poor', 'weak', 'some', 'good', 'strong']), style: 'opacity:' + (0.25 + 0.75 * x.fit).toFixed(2) }) : null; };
-  LANES.forEach(id => { const s = h('span', { 'data-y': LAYOUT.lanes[id].ruleY, style: '--c:var(--' + id + ')' }, h('i'), FIELD_NAME[id], fitDot(id)); L.append(s); });
+  laneIds().forEach(id => { const s = h('span', { 'data-y': LAYOUT.lanes[id].ruleY, style: '--c:' + fcol(id) }, h('i'), fname(id), fitDot(id)); L.append(s); });
   L.append(h('span', { class: 'tide', 'data-y': LAYOUT.bandTop, style: '--c:var(--dim)' }, 'Shared tides'));
-  TIDES.forEach(id => L.append(h('span', { class: 'tide', 'data-y': LAYOUT.tides[id].ruleY, style: '--c:var(--' + id + ')' }, h('i'), FIELD_NAME[id], fitDot(id))));
+  TIDES.forEach(id => L.append(h('span', { class: 'tide', 'data-y': LAYOUT.tides[id].ruleY, style: '--c:' + fcol(id) }, h('i'), fname(id), fitDot(id))));
+  buildStrip();
   const R = $('#ruler'); R.textContent = '';
   for (let y = 2016; y <= 2026; y++) R.append(h('span', { 'data-t': y }, String(y)));
   R.append(h('span', { class: 'now', 'data-t': NOW }, 'now'));
   const lg = $('#legend'); lg.textContent = '';
   lg.append(h('span', null, '● did'), h('span', null, '━ walked'), h('span', null, '○ noticed'), h('span', null, '╱ dropped'), h('span', { class: 'hide-s' }, 'thicker = more open for you'), h('span', { class: 'hide-s' }, 'darker = worth more to you'), h('span', { class: 'hide-s' }, 'broken = costly for you'));
 }
+// ---- life strip: one quiet row under the year ruler, a tick wherever a factor or the place changed
+let stripOn = false, stripTicks = [], stripShut = false;
+try { stripShut = localStorage.getItem('lookback.strip') === 'off'; } catch (e) { /* ignore */ }
+const SP = () => (stripOn && !stripShut ? 16 : 0);
+function lifeTicks(rd) {
+  const A = rd && rd.A; if (!A) return [];
+  const t = [];
+  FACTORS.forEach(f => A.factors[f].periods.forEach((p, i) => { if (i > 0) t.push({ t: p.from, f, label: p.label || FACTOR_SHORT[f] }); }));
+  A.places.forEach((p, i) => { if (i > 0 && p.key !== A.places[i - 1].key) t.push({ t: p.from, f: 'place', label: 'moved' }); });
+  t.sort((p, q) => p.t - q.t);
+  const out = [];
+  t.forEach(x => {
+    const last = out[out.length - 1];
+    if (last && x.t - last.t < 0.35) { if (last.labels.indexOf(x.label) < 0) last.labels.push(x.label); }
+    else out.push({ t: x.t, f: x.f, labels: [x.label] });
+  });
+  return out.filter(x => x.t >= Y0 && x.t <= Y1).map(x => ({ t: x.t, f: x.f, label: x.labels.slice(0, 2).join(' · ') }));
+}
+function buildStrip() {
+  const S = $('#strip'), T = $('#stripTicks'); T.textContent = '';
+  stripTicks = lifeTicks(view && view.reading);
+  stripOn = stripTicks.length > 0;
+  S.hidden = !stripOn; S.classList.toggle('shut', stripShut);
+  $('#stripBtn').setAttribute('aria-expanded', String(!stripShut));
+  $('#stripBtn').firstChild.textContent = stripShut ? 'life ▸' : 'life ▾';
+  stripTicks.forEach(k => {
+    const b = h('button', { class: 'tick', 'data-t': k.t, title: 'How it reads you: ' + (FACTOR_LABEL[k.f] || 'Places') + ' changes here (' + Math.floor(k.t) + ')', 'aria-label': k.label + ', ' + Math.floor(k.t) + '. Open how it reads you.' }, h('i'), h('span', null, k.label));
+    b._w = k.label.length * 5.8 + 14;
+    b.addEventListener('click', () => { if (peekState && peekState.kind === 'how' && peekState.id === k.f) { closePeek(); return; } openPeek('how', k.f); });
+    T.append(b);
+  });
+}
+$('#stripBtn').addEventListener('click', () => {
+  stripShut = !stripShut; try { localStorage.setItem('lookback.strip', stripShut ? 'off' : 'on'); } catch (e) { /* ignore */ }
+  buildStrip(); if (!userMoved) fit(); else applyView(true);
+});
+function placeStrip() {
+  if (!stripOn || stripShut) return;
+  const T = [...$('#stripTicks').children], W = cvwrap.clientWidth, xs = [];
+  T.forEach(t => {
+    const x = vt.x + tx(+t.dataset.t) * vt.s;
+    t.style.left = x.toFixed(1) + 'px';
+    const vis = x >= 46 && x <= W - 4;
+    t.style.display = vis ? '' : 'none';
+    xs.push(vis ? x : null);
+  });
+  T.forEach((t, i) => {
+    if (xs[i] == null) return;
+    const nx = xs.slice(i + 1).find(v => v != null), avail = (nx == null ? W - 6 : nx - 8) - xs[i] - 8;
+    t.classList.toggle('nolab', avail < 26);
+    t.firstChild.nextSibling.style.maxWidth = Math.max(0, avail).toFixed(0) + 'px';
+  });
+}
 function ensureVisible(b) {
   const r = cvwrap.getBoundingClientRect();
   const sx = vt.x + b.x0 * vt.s, sy = vt.y + b.y * vt.s;
-  if (sx < 24 || sx > r.width - 24 || sy < 40 || sy > r.height - 20) { vt.x += r.width / 2 - sx; vt.y += r.height / 2 - sy; userMoved = true; applyView(); }
+  if (sx < 24 || sx > r.width - 24 || sy < 40 + SP() || sy > r.height - 20) { vt.x += r.width / 2 - sx; vt.y += r.height / 2 - sy; userMoved = true; applyView(); }
 }
 function bottomChrome() {
   const r = cvwrap.getBoundingClientRect(); let top = r.bottom;
@@ -569,24 +1174,24 @@ function bottomChrome() {
   return Math.max(0, r.bottom - top) + 8;
 }
 function size() { return { w: cvwrap.clientWidth, h: cvwrap.clientHeight }; }
-function fitScale() { const z = size(); return clamp(Math.min((z.w - 24) / WW, (z.h - 36 - (z.w >= 600 ? bottomChrome() : 0)) / LAYOUT.H), 0.12, 1.4); }
+function fitScale() { const z = size(); return clamp(Math.min((z.w - 24) / WW, (z.h - 36 - SP() - (z.w >= 600 ? bottomChrome() : 0)) / LAYOUT.H), 0.12, 1.4); }
 let fitting = false, fitDepth = 0;
 function fit() {
   const z = size(); if (!z.w || !z.h) return;
   let s = fitScale();
   if (z.w >= 600 && !fitting) {
-    const avail = z.h - 36 - bottomChrome(), want = clamp(STRETCH * avail / (LAYOUT.H * s), 1, 2.4);
+    const avail = z.h - 36 - SP() - bottomChrome(), want = clamp(STRETCH * avail / (LAYOUT.H * s), 1, 2.4);
     if (Math.abs(want - STRETCH) > 0.03 && fitDepth < 3) { STRETCH = want; fitting = true; fitDepth++; try { buildCanvas(); } finally { fitting = false; } fit(); fitDepth = 0; return; }
   } else if (z.w < 600 && STRETCH !== 1 && !fitting) { STRETCH = 1; fitting = true; try { buildCanvas(); } finally { fitting = false; } return; }
-  if (z.w < 600) { s = Math.max(s, 0.5); vt = { s, x: 8 - tx(2017.5) * s, y: 30 }; if (LAYOUT.H * s < z.h - 36) vt.y = 30 + (z.h - 36 - LAYOUT.H * s) / 2; }
-  else vt = { s, x: (z.w - WW * s) / 2, y: 28 + Math.max(0, (z.h - 36 - bottomChrome() - LAYOUT.H * s) / 2) };
+  if (z.w < 600) { s = Math.max(s, 0.5); vt = { s, x: 8 - tx(2017.5) * s, y: 30 + SP() }; if (LAYOUT.H * s < z.h - 36 - SP()) vt.y = 30 + SP() + (z.h - 36 - SP() - LAYOUT.H * s) / 2; }
+  else vt = { s, x: (z.w - WW * s) / 2, y: 28 + SP() + Math.max(0, (z.h - 36 - SP() - bottomChrome() - LAYOUT.H * s) / 2) };
   userMoved = false; applyView(true);
 }
 function clampView() {
   const z = size();
   vt.s = clamp(vt.s, Math.max(0.1, fitScale() * 0.7), 4);
   vt.x = clamp(vt.x, z.w - 80 - WW * vt.s, 80);
-  vt.y = clamp(vt.y, z.h - 80 - LAYOUT.H * vt.s, 40);
+  vt.y = clamp(vt.y, z.h - 80 - LAYOUT.H * vt.s, 40 + SP());
 }
 function applyView(force) {
   if (!world) return;
@@ -603,7 +1208,8 @@ function applyView(force) {
   const R = $('#ruler').children;
   for (let i = 0; i < R.length; i++) R[i].style.left = (vt.x + tx(+R[i].dataset.t) * vt.s).toFixed(1) + 'px';
   const Ls = $('#labels').children;
-  for (let i = 0; i < Ls.length; i++) { const y = vt.y + (+Ls[i].dataset.y) * vt.s - 21; Ls[i].style.top = y + 'px'; Ls[i].style.display = y < 26 ? 'none' : ''; }
+  for (let i = 0; i < Ls.length; i++) { const y = vt.y + (+Ls[i].dataset.y) * vt.s - 21; Ls[i].style.top = y + 'px'; Ls[i].style.display = y < 26 + SP() ? 'none' : ''; }
+  placeStrip();
   declutter();
 }
 const MCTX = document.createElement('canvas').getContext('2d'), TW = new Map();
@@ -741,19 +1347,61 @@ function srcLink(u) {
   return h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, label);
 }
 function quoteBlock(q) { return h('blockquote', null, '“' + q + '”'); }
-function factorBlock(A, f, small) {
+const retryBtn = (key, text) => h('button', { class: 'linkbtn quiet', onclick: () => (key === 'all' ? retryAll() : retryStep(key)) }, text || 'Read again');
+const canRetry = () => !!(view && view.reading && (view.kind === 'own' || view.kind === 'earlier') && sample && !notGranted);
+const yrPlain = t => (t >= 2026.9 ? 'now' : String(Math.floor(t + 0.001)));
+const SCENEW = ['hardly any', 'thin', 'some', 'lively', 'strong'], MARKETW = ['hardly any', 'thin', 'small', 'fair', 'strong'], REACHW = ['shut', 'narrow', 'partial', 'wide', 'wide open'], ACCESSW = ['shut', 'hard', 'partial', 'fair', 'open'];
+const lw = (v, list) => (v == null ? 'can’t tell' : pick(v, list));
+const peekDate = t => dateText(t);
+function periodWord(l) { return l > 0.5 ? 'eases most paths' : l > 0.15 ? 'helps a little' : l < -0.5 ? 'narrows most paths' : l < -0.15 ? 'weighs a little' : 'neutral'; }
+function factorBlock(A, f, opts) {
   const F = A.factors[f]; if (!F) return null;
-  return h('div', { class: 'fac' },
-    h('div', null, h('b', null, FACTOR_LABEL[f]), ' · ', LEANWORD(F.lean), h('span', { class: 'conf' }, F.confidence === 'low' ? 'unclear from the writing' : F.confidence + ' confidence')),
-    h('div', null, F.read), F.quotes.map(quoteBlock));
+  const win = opts && opts.win != null ? opts.win : null;
+  const kids = [
+    h('div', null, h('b', null, FACTOR_LABEL[f]), ' · ', LEANWORD(F.lean), h('span', { class: 'conf' }, F.nr ? 'not read' : F.confidence === 'low' ? 'unclear from the writing' : F.confidence + ' confidence')),
+    h('div', null, F.read), F.quotes.map(quoteBlock)
+  ];
+  if (win != null && F.periods.length && Math.abs(win - F.lean) >= 0.1) kids.push(h('div', { class: 'muted' }, 'During this window it ' + periodWord(win) + '.'));
+  if (opts && opts.periods && F.periods.length) {
+    kids.push(h('div', { class: 'tl' }, F.periods.map(p => h('div', { class: 'tlrow' },
+      h('span', { class: 'tlyr' }, yrPlain(p.from) + ' – ' + yrPlain(p.to)),
+      h('span', null, h('b', { style: 'font-weight:500' }, (p.label ? cap(p.label) + ' · ' : '') + periodWord(p.lean)), p.read ? h('span', { class: 'muted', style: 'display:block' }, p.read) : null, p.quotes.map(quoteBlock))))));
+  }
+  return h('div', { class: 'fac', 'data-f': f }, kids);
+}
+function kindLine(b) {
+  const d = b.exAt ? ' · ' + peekDate(b.exAt) : '';
+  if (b.nw) return 'Researched for you' + d + '. Newly open for your fields and place.';
+  if (b.sib) return 'Researched for you' + d + '. You didn’t write about this one; it sits in the same field.';
+  return 'Researched for you' + d + '. You wrote about this' + (b.exKind ? ' (' + b.exKind + ')' : '') + '.';
+}
+function hereThen(rd, b) {
+  const keys = placesFor(rd, b.a, b.z), nodes = [h('h3', null, 'Here and then', h('small', null, 'where you were while it was open'))];
+  if (!keys.length) { nodes.push(h('p', { class: 'muted' }, rd.A.places.length ? 'None of the places in the notebook overlap these years.' : 'The notebook doesn’t say where you lived, so the local picture isn’t read.')); return nodes; }
+  keys.slice(0, 2).forEach(k => {
+    const pl = placeByKey(rd, k), lf = localFor(rd, k, b);
+    nodes.push(h('div', { class: 'fac' }, h('b', null, pl.where), ' · ' + pl.spans.map(s => yrPlain(s[0]) + ' – ' + yrPlain(s[1])).join(', ') + (pl.kind ? ' · ' + pl.kind : '')));
+    if (lf) {
+      const F = lf.F;
+      nodes.push(h('div', { class: 'rows' }, [['Scene', F.scene, SCENEW], ['Market', F.market, MARKETW], ['Reach', F.reach, REACHW], ['Access', F.access, ACCESSW]].map(([n, v, w]) => h('div', { class: 'row' }, h('span', { class: 'k' }, n), v == null ? h('span') : dots(v), h('span', null, lw(v, w))))));
+      nodes.push(h('p', null, F.read));
+      if (F.events.length) nodes.push(h('ul', null, F.events.map(e => h('li', null, h('span', { class: 'muted' }, Math.floor(e.t) + ' · '), e.text))));
+      if (F.sources.length) nodes.push(h('ul', { class: 'src' }, F.sources.map(u => h('li', null, srcLink(u)))));
+      nodes.push(h('p', { class: 'muted' }, (lf.f !== b.home ? 'Read for ' + fname(lf.f) + '. ' : '') + 'Local read, ' + (F.confidence === 'low' ? 'unsure' : F.confidence + ' confidence')+ '.'));
+    } else if (stepFailed(rd, 'L:' + k)) {
+      nodes.push(h('p', { class: 'muted' }, 'Local read: not read. ', canRetry() ? retryBtn('L:' + k) : null));
+    } else nodes.push(h('p', { class: 'muted' }, 'No local read for ' + fname(b.home) + ' in this place.'));
+  });
+  return nodes;
 }
 function peekPath(id, keep) {
   const b = BYID[id]; if (!b) return;
-  const r = rec(id), P = b.path, bt = b.bet, A = view && view.reading && view.reading.A;
+  const rd = view && view.reading, r = rec(id), P = b.path, bt = b.bet, A = rd && rd.A;
   const f = fieldsOf(b);
   const nodes = [];
   nodes.push(h('h2', null, b.title));
-  nodes.push(h('div', { class: 'meta' }, h('span', null, 'Open ' + windowText(b).replace(' to ', ' – ')), f.map(x => h('span', { class: 'fd', style: '--c:var(--' + x + ')' }, h('i'), FIELD_NAME[x] || x))));
+  nodes.push(h('div', { class: 'meta' }, h('span', null, 'Open ' + windowText(b).replace(' to ', ' – ')), f.map(x => h('span', { class: 'fd', style: '--c:' + fcol(x) }, h('i'), fname(x)))));
+  if (b.ex) nodes.push(h('p', { class: 'muted', style: 'margin:0 0 4px' }, kindLine(b)));
   nodes.push(h('h3', null, 'For you', h('small', null, 'read from your notebook · fuzzy')));
   if (view && view.kind === 'example') nodes.push(h('p', { class: 'muted' }, 'This is the example notebook’s reading, for a made-up person.'));
   if (r) {
@@ -761,22 +1409,39 @@ function peekPath(id, keep) {
       [['Open', 'open'], ['Cost', 'cost'], ['Odds', 'odds'], ['Worth', 'worth']].map(([k, key]) => h('div', { class: 'row' }, h('span', { class: 'k' }, k), dots(r[key]), h('span', null, WORDS[key](r[key]))))));
     if (r.why) nodes.push(h('p', { class: 'why' }, r.why));
     nodes.push(h('p', { class: 'muted' }, r.walked === 'yes' ? 'The notebook says you walked this.' : r.walked === 'partly' ? 'The notebook says you walked a smaller version of this.' : 'Nothing in the notebook says you walked this.'));
+    if (r.regret === 'real') nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'This one cost you. '), r.regretWhy));
+    else if (r.regret === 'felt') nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'This only feels like a miss. '), r.regretWhy));
+    if (rd && stillOpen(b) && r.firstMonth) nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'First month. '), r.firstMonth));
+    nodes.push.apply(nodes, hereThen(rd, b));
     const ents = A ? A.entries.filter(e => e.pathId === id && e.quote) : [];
     if (ents.length) {
       nodes.push(h('h3', null, 'In your notebook'));
       ents.forEach(e => nodes.push(h('div', { class: 'fac' }, h('div', null, h('b', null, cap({ did: 'did', noticed: 'noticed', dropped: 'dropped', considered: 'considered' }[e.kind])), ' · ' + Math.floor(e.year)), quoteBlock(e.quote))));
+    } else if (b.ex && b.exQuotes.length) {
+      nodes.push(h('h3', null, 'In your notebook'));
+      b.exQuotes.forEach(q => nodes.push(quoteBlock(q)));
     }
     if (A && r.leans.length) {
       nodes.push(h('h3', null, 'What moved it'));
-      r.leans.forEach(l => nodes.push(A.factors[l] ? factorBlock(A, l) : traitBlock(A, l)));
+      const li = leansIn(A, b.a, b.z);
+      r.leans.forEach(l => nodes.push(A.factors[l] ? factorBlock(A, l, { win: li[l] }) : traitBlock(A, l)));
       if (r.leans.every(l => (A.factors[l] || traitOf(A, l) || { confidence: 'low' }).confidence === 'low')) nodes.push(h('p', { class: 'muted' }, 'Your writing is thin on what matters most here, so this stays close to the research baseline.'));
     }
   } else {
-    nodes.push(h('p', { class: 'muted' }, view && view.kind === 'none' && sample && !notGranted ? 'Not read yet. Press Read and this path will be judged for you.' : 'No reading for this path yet, so only the research below applies.'));
+    const lost = idFailed(rd, id);
+    nodes.push(h('p', { class: 'muted' }, lost ? 'Not read. ' : view && view.kind === 'none' && sample && !notGranted ? 'Not read yet. Press Read and this path will be judged for you.' : 'No reading for this path yet, so only the research below applies.', lost && canRetry() ? retryBtn(Object.keys(rd.steps).find(k => k[0] === 'B' && !rd.steps[k].ok && (rd.steps[k].ids || []).indexOf(id) >= 0)) : null));
   }
-  if (P) {
+  if (b.upd) {
+    const U = b.upd;
+    nodes.push(h('h3', null, 'Since then', h('small', null, 'researched ' + peekDate(b.updAt))));
+    if (U.evidence) nodes.push(h('p', null, U.evidence));
+    if (U.baseRate) nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'Base rate now. '), U.baseRate));
+    if (U.outcomes && (U.outcomes.low || U.outcomes.typical || U.outcomes.high)) nodes.push(h('dl', { class: 'kv' }, [['Low', U.outcomes.low], ['Typical', U.outcomes.typical], ['High', U.outcomes.high]].filter(x => x[1]).map(x => [h('dt', null, x[0]), h('dd', null, x[1])])));
+    if (U.sources.length) nodes.push(h('ul', { class: 'src' }, U.sources.map(u => h('li', null, srcLink(u)))));
+  }
+  if (P && (b.ex ? b.researched : true)) {
     const t = P.takes || {};
-    nodes.push(h('h3', null, 'What it takes'));
+    nodes.push(h('h3', null, 'What it takes', b.ex ? null : h('small', null, 'general research')));
     const kv = [];
     const add = (k, v) => { if (v) { kv.push(h('dt', null, k)); kv.push(h('dd', null, v)); } };
     add('Hours a week', rng(t.hoursWeek, ''));
@@ -789,17 +1454,21 @@ function peekPath(id, keep) {
     if (kv.length) nodes.push(h('dl', { class: 'kv' }, kv));
     if (P.leaves) { nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'Leaves you with. '), P.leaves)); }
     if (P.for) { nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'For. '), P.for)); }
-    if (P.placeNote) nodes.push(h('p', { class: 'muted' }, 'Place: ' + P.placeNote));
+    if (P.placeNote) nodes.push(h('p', { class: 'muted' }, 'Country level, general research: ' + P.placeNote));
   }
-  nodes.push(h('h3', null, 'Known then'));
-  if (bt.evidenceThen) nodes.push(h('p', null, bt.evidenceThen));
-  if (bt.who) nodes.push(h('p', { class: 'muted' }, 'Who it suits: ' + bt.who));
-  if (bt.cost) nodes.push(h('p', { class: 'muted' }, 'Cost in the research: ' + bt.cost));
-  if (bt.baseRate) nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'Base rate. '), bt.baseRate));
-  if (bt.outcomes) nodes.push(h('dl', { class: 'kv' }, [['Low', bt.outcomes.low], ['Typical', bt.outcomes.typical], ['High', bt.outcomes.high]].filter(x => x[1]).map(x => [h('dt', null, x[0]), h('dd', null, x[1])])));
-  const srcs = [].concat((P && P.sources) || [], bt.sources || []).filter(safeUrl).filter((u, i, a) => a.indexOf(u) === i);
-  if (srcs.length) { nodes.push(h('h3', null, 'Sources')); nodes.push(h('ul', { class: 'src' }, srcs.map(u => h('li', null, srcLink(u))))); }
-  nodes.push(h('p', { class: 'muted', style: 'margin-top:14px' }, 'Research confidence: ' + (bt.confidence || 'unknown') + (P && P.confidence ? ' (process notes: ' + P.confidence + ')' : '') + '.'));
+  if (b.ex && !b.researched) {
+    nodes.push(h('p', { class: 'muted', style: 'margin-top:14px' }, 'Not researched. ', canRetry() && stepFailed(rd, 'R:' + b.home) ? retryBtn('R:' + b.home) : null));
+  } else {
+    nodes.push(h('h3', null, 'Known then', b.ex ? null : h('small', null, 'general research')));
+    if (bt.evidenceThen) nodes.push(h('p', null, bt.evidenceThen));
+    if (bt.who) nodes.push(h('p', { class: 'muted' }, 'Who it suits: ' + bt.who));
+    if (bt.cost) nodes.push(h('p', { class: 'muted' }, 'Cost in the research: ' + bt.cost));
+    if (bt.baseRate) nodes.push(h('p', null, h('b', { style: 'font-weight:500' }, 'Base rate. '), bt.baseRate));
+    if (bt.outcomes) nodes.push(h('dl', { class: 'kv' }, [['Low', bt.outcomes.low], ['Typical', bt.outcomes.typical], ['High', bt.outcomes.high]].filter(x => x[1]).map(x => [h('dt', null, x[0]), h('dd', null, x[1])])));
+    const srcs = [].concat((P && P.sources) || [], bt.sources || []).filter(safeUrl).filter((u, i, a) => a.indexOf(u) === i);
+    if (srcs.length) { nodes.push(h('h3', null, 'Sources')); nodes.push(h('ul', { class: 'src' }, srcs.map(u => h('li', null, srcLink(u))))); }
+    nodes.push(h('p', { class: 'muted', style: 'margin-top:14px' }, 'Research confidence: ' + (bt.confidence || 'unknown') + (P && P.confidence && !b.ex ? ' (process notes: ' + P.confidence + ')' : '') + '.'));
+  }
   show(nodes, keep);
 }
 function traitOf(A, name) { return A.sheet && A.sheet.traits.find(t => t.name === name); }
@@ -826,7 +1495,7 @@ function peekCharacter(keep) {
     x.why ? h('div', null, x.why) : null)));
   show(nodes, keep);
 }
-function peekReading(keep) {
+function peekReading(keep, focus) {
   const rd = view && view.reading, nodes = [h('h2', null, 'How it reads you')];
   if (!rd) {
     nodes.push(h('p', { class: 'muted' }, 'Nothing has been read yet. Write in the notebook and press Read. Everything it infers will show up here, with your own words as the evidence.'));
@@ -834,18 +1503,112 @@ function peekReading(keep) {
   }
   const A = rd.A;
   nodes.push(h('p', { class: 'muted' }, view.kind === 'example' ? 'This is the reading of the example notebook, a made-up person.' : 'Read from your notebook. Nothing here is a form: if something is wrong, write more and read again.'));
-  nodes.push(h('h3', null, 'Your situation'));
-  FACTORS.forEach(f => nodes.push(factorBlock(A, f)));
+  nodes.push(h('h3', null, 'Your situation', h('small', null, 'a timeline where it changed')));
+  FACTORS.forEach(f => nodes.push(factorBlock(A, f, { periods: true })));
+  if (A.miss && A.miss.length && view.kind !== 'example') nodes.push(h('p', { class: 'muted' }, 'Not read: ' + A.miss.map(m => FACTOR_LABEL[m] ? FACTOR_LABEL[m].toLowerCase() : m).join(', ') + '. ', canRetry() ? h('button', { class: 'linkbtn quiet', onclick: () => runRead(false) }, 'Read again') : null));
+  nodes.push(h('h3', { 'data-f': 'place' }, 'Places', h('small', null, 'where you were, and what was local there')));
+  const places = distinctPlaces(A);
+  if (!places.length) nodes.push(h('p', { class: 'muted' }, 'The notebook doesn’t say where you lived, so there is no local read. Writing about where you were, and when, adds one.'));
+  places.forEach(pl => {
+    nodes.push(h('div', { class: 'fac', 'data-f': 'place-' + pl.key }, h('div', null, h('b', null, pl.where), ' · ' + pl.spans.map(s => yrPlain(s[0]) + ' – ' + yrPlain(s[1])).join(', ') + (pl.kind ? ' · ' + pl.kind : '')), (pl.quotes || []).map(quoteBlock)));
+    const L = rd.local[pl.key];
+    if (L) Object.keys(L.fields).forEach(f => {
+      const F = L.fields[f];
+      nodes.push(h('details', { class: 'trait loc' },
+        h('summary', null, h('span', { class: 'fd', style: '--c:' + fcol(f) }, h('i'), fname(f)), h('span', { class: 'tc' }, 'scene ' + lw(F.scene, SCENEW) + ' · market ' + lw(F.market, MARKETW) + ' · reach ' + lw(F.reach, REACHW) + ' · access ' + lw(F.access, ACCESSW))),
+        h('div', { class: 'tb' }, h('div', null, F.read), F.events.length ? h('ul', null, F.events.map(e => h('li', null, Math.floor(e.t) + ' · ' + e.text))) : null, F.sources.length ? h('ul', { class: 'src' }, F.sources.map(u => h('li', null, srcLink(u)))) : null,
+          h('div', { class: 'muted' }, (F.confidence === 'low' ? 'Unsure' : cap(F.confidence) + ' confidence') + '.'))));
+    });
+    else if (stepFailed(rd, 'L:' + pl.key)) nodes.push(h('p', { class: 'muted' }, 'Local read: not read. ', canRetry() ? retryBtn('L:' + pl.key) : null));
+    else nodes.push(h('p', { class: 'muted' }, 'No local read yet.'));
+  });
   nodes.push(h('h3', null, 'What seems to matter to you', h('small', null, A.values.confidence + ' confidence')));
   const vw = v => v == null ? 'can’t tell' : v < 0.2 ? 'hardly there' : v < 0.4 ? 'some' : v < 0.6 ? 'matters' : v < 0.8 ? 'matters a lot' : 'comes first';
   nodes.push(h('div', { class: 'rows' }, VALUE_KEYS.map(k => h('div', { class: 'row' }, h('span', { class: 'k' }, cap(k)), A.values[k] == null ? h('span') : dots(A.values[k]), h('span', null, vw(A.values[k]))))));
   A.values.quotes.forEach(q => nodes.push(quoteBlock(q)));
+  if (A.extraFields.length) {
+    nodes.push(h('h3', null, 'Fields you wrote about', h('small', null, 'beyond the researched seven')));
+    A.extraFields.forEach(x => nodes.push(h('div', { class: 'fac' }, h('b', { style: 'font-weight:500;display:inline-flex;align-items:center;gap:6px' }, h('span', { class: 'fd', style: '--c:' + fcol(x.id) }, h('i')), x.name), x.quotes.map(quoteBlock))));
+  }
   if (A.unknown.length) {
     nodes.push(h('h3', null, 'What it can’t tell', h('small', null, 'write about these and it reads you better')));
     nodes.push(h('ul', null, A.unknown.map(u => h('li', null, u))));
   }
   const n = Object.keys(rd.paths).length;
   nodes.push(h('p', { class: 'muted', style: 'margin-top:18px' }, A.entries.length + ' dated things found in the writing. ' + n + ' of ' + BETS.length + ' paths judged.'));
+  const fk = failedKeys(rd);
+  if (fk.length && canRetry()) nodes.push(h('p', { class: 'muted' }, fk.length + ' part' + (fk.length === 1 ? '' : 's') + ' didn’t come through. ', retryBtn('all', 'Read those again')));
+  show(nodes, keep);
+  if (focus) { const el = peekBody.querySelector('[data-f="' + focus + '"]'); if (el) { el.classList.add('hl'); peekBody.scrollTop = Math.max(0, el.getBoundingClientRect().top - peekBody.getBoundingClientRect().top + peekBody.scrollTop - 14); } }
+}
+const rowFor = (x) => {
+  const { b, r } = x;
+  return h('button', { class: 'crow', onclick: () => openPeek('path', b.id) },
+    h('span', { class: 'ct' }, b.title),
+    h('span', { class: 'cm' }, fname(b.home) + ' · ' + windowText(b).replace(' to ', ' – ')),
+    r.regretWhy ? h('span', { class: 'cw' }, r.regretWhy) : null,
+    h('span', { class: 'cd' }, dots(clamp(weight(r) / 0.35, 0, 1)), h('span', null, 'weight')));
+};
+function peekClosure(keep) {
+  const rd = view && view.reading, nodes = [h('h2', null, 'Closure')];
+  if (!rd || !Object.keys(rd.paths).length) {
+    nodes.push(h('p', { class: 'muted' }, 'Nothing has been judged yet. Write in the notebook and press Read, and this will say which skipped paths really cost you and which only feel like they did.'));
+    return show(nodes, keep);
+  }
+  const L = lists(rd);
+  nodes.push(h('p', { class: 'muted' }, (view.kind === 'example' ? 'The example notebook’s reading, for a made-up person. ' : '') + 'Which skipped paths really cost you, and which only feel as if they did. Judged by what you value and what each would have taken from you.'));
+  if (rd.closure) nodes.push(h('p', { class: 'why closing' }, rd.closure.text));
+  else if (stepFailed(rd, 'C')) nodes.push(h('p', { class: 'muted' }, 'The closing read didn’t come through. ', canRetry() ? retryBtn('C') : null));
+  else if (!L.real.length && !L.felt.length) nodes.push(h('p', { class: 'why closing' }, 'Nothing in this reading looks like a skipped path that was open, worth a lot to you, affordable and knowable.'));
+  const sec = (title, sub, list, none, cap0) => {
+    nodes.push(h('h3', null, title, h('small', null, sub)));
+    if (!list.length) nodes.push(h('p', { class: 'muted' }, none));
+    list.slice(0, cap0).forEach(x => nodes.push(rowFor(x)));
+    if (list.length > cap0) nodes.push(h('p', { class: 'muted' }, 'and ' + (list.length - cap0) + ' more, lighter.'));
+  };
+  sec('Cost you', 'open, worth a lot to you, affordable, and you could have known', L.real, 'None that clearly did.', 12);
+  sec('Only feels like it', 'low odds for you, too costly for what you value, unknowable then, or only the high tail', L.felt, 'None.', 12);
+  sec('Walked, and worth it', 'paths you took that were worth a lot to you', L.good, 'None marked yet.', 8);
+  const miss = BETS.filter(b => !rd.paths[b.id]).length;
+  if (miss) nodes.push(h('p', { class: 'muted', style: 'margin-top:14px' }, miss + ' path' + (miss === 1 ? ' hasn’t' : 's haven’t') + ' been judged, so these lists may be short. ', failedKeys(rd).some(k => k[0] === 'B') && canRetry() ? retryBtn('all') : null));
+  show(nodes, keep);
+}
+function localLine(rd, b) {
+  const np = nowPlace(rd); if (!np) return null;
+  const lf = localFor(rd, np.key, b); if (!lf) return null;
+  const F = lf.F;
+  return 'In ' + np.where.split(',')[0] + ': scene ' + lw(F.scene, SCENEW) + ', market ' + lw(F.market, MARKETW) + ', reach ' + lw(F.reach, REACHW) + ', access ' + lw(F.access, ACCESSW) + '.';
+}
+function peekNow(keep) {
+  const rd = view && view.reading, nodes = [h('h2', null, 'Now')];
+  if (!rd) {
+    nodes.push(h('p', { class: 'muted' }, 'Nothing has been read yet. Once the notebook is read, this lists the paths still open today for you, described rather than recommended.'));
+    return show(nodes, keep);
+  }
+  nodes.push(h('p', { class: 'muted' }, (view.kind === 'example' ? 'The example notebook’s reading, for a made-up person. ' : '') + 'Paths whose window reaches today, ordered by how open, worth and likely they are for you. Described, not recommended.'));
+  const np = nowPlace(rd);
+  nodes.push(h('p', null, np ? 'Where you are now: ' + np.where + (np.kind ? ' (' + np.kind + ')' : '') + '.' : 'The notebook doesn’t say where you live now, so there is no local read.'));
+  const open = BETS.filter(stillOpen);
+  const read = open.filter(b => rd.paths[b.id]).sort((p, q) => rd.paths[q.id].open * rd.paths[q.id].worth * rd.paths[q.id].odds - rd.paths[p.id].open * rd.paths[p.id].worth * rd.paths[p.id].odds);
+  nodes.push(h('h3', null, 'Still open', h('small', null, read.length + ' of ' + open.length + ' judged')));
+  if (!read.length) nodes.push(h('p', { class: 'muted' }, 'None judged yet.'));
+  read.slice(0, 14).forEach(b => {
+    const r = rd.paths[b.id], ll = localLine(rd, b);
+    nodes.push(h('button', { class: 'crow', onclick: () => openPeek('path', b.id) },
+      h('span', { class: 'ct' }, b.title, b.nw ? h('span', { class: 'newtag' }, 'new') : null),
+      h('span', { class: 'cm' }, fname(b.home) + ' · cost ' + WORDS.cost(r.cost) + ' · odds ' + WORDS.odds(r.odds)),
+      ll ? h('span', { class: 'cw' }, ll) : null,
+      r.firstMonth ? h('span', { class: 'cw' }, h('b', { style: 'font-weight:500' }, 'First month. '), r.firstMonth) : null,
+      h('span', { class: 'cd' }, dots(r.open), h('span', null, 'open'))));
+  });
+  if (read.length > 14) nodes.push(h('p', { class: 'muted' }, 'and ' + (read.length - 14) + ' more, lighter.'));
+  nodes.push(h('h3', null, 'Research', h('small', null, 'for paths still open')));
+  const age = researchAge();
+  if (age == null) nodes.push(h('p', { class: 'muted' }, 'Only the general research is behind these so far. '));
+  else nodes.push(h('p', { class: 'muted' }, 'Researched ' + peekDate(store.research.at) + (age > RESEARCH_DAYS ? ', ' + age + ' days ago, so some of it may be out of date.' : '.') + (store.research.newPaths.length ? ' ' + store.research.newPaths.length + ' newly opened path' + (store.research.newPaths.length === 1 ? '' : 's') + ' added.' : '')));
+  const src = (store.research && store.research.sources) || [];
+  if (src.length) nodes.push(h('ul', { class: 'src' }, src.map(u => h('li', null, srcLink(u)))));
+  if (sample && !notGranted && (view.kind === 'own' || view.kind === 'earlier')) nodes.push(h('p', null, h('button', { class: 'linkbtn quiet', onclick: () => runResearch() }, age == null ? 'Research these now' : 'Refresh research')));
   show(nodes, keep);
 }
 function show(nodes, keep) {
@@ -855,10 +1618,12 @@ function show(nodes, keep) {
 function openPeek(kind, id, keep) {
   if (!keep) lastFocus = document.activeElement;
   peekState = { kind, id };
-  if (kind === 'path') peekPath(id, keep); else if (kind === 'character') peekCharacter(keep); else peekReading(keep);
   peek.hidden = false;
-  peek.setAttribute('aria-label', kind === 'path' ? (BYID[id] || {}).title || 'Path' : kind === 'character' ? 'Character' : 'How it reads you');
+  if (kind === 'path') peekPath(id, keep); else if (kind === 'character') peekCharacter(keep); else if (kind === 'closure') peekClosure(keep); else if (kind === 'now') peekNow(keep); else peekReading(keep, kind === 'how' ? id : null);
+  peek.hidden = false;
+  peek.setAttribute('aria-label', kind === 'path' ? (BYID[id] || {}).title || 'Path' : { character: 'Character', closure: 'Closure', now: 'Now' }[kind] || 'How it reads you');
   $('#howBtn').setAttribute('aria-pressed', String(kind === 'how'));
+  ['character', 'closure', 'now'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', String(kind === k)); });
   selId = kind === 'path' ? id : null;
   cv.querySelectorAll('.br').forEach(g => g.classList.toggle('sel', g.dataset.id === selId));
   labs.forEach(l => l.classList.toggle('hov', l.dataset.id === selId));
@@ -882,6 +1647,7 @@ function closePeek() {
   peek.hidden = true; peekState = null; selId = null; navList = null;
   if (was && was.x0 != null) { const z = size(); vt.x = z.w / 2 - (was.x0 + 60) * vt.s; vt.y = z.h / 2 - was.y * vt.s; userMoved = true; applyView(); }
   $('#howBtn').setAttribute('aria-pressed', 'false');
+  ['character', 'closure', 'now'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', 'false'); });
   cv.querySelectorAll('.br.sel').forEach(g => g.classList.remove('sel'));
   labs.forEach(l => l.classList.remove('hov'));
   if (lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus({ preventScroll: true });
@@ -889,7 +1655,7 @@ function closePeek() {
 $('#peekClose').addEventListener('click', closePeek);
 $('#peekPrev').addEventListener('click', () => stepPeek(-1));
 $('#peekNext').addEventListener('click', () => stepPeek(1));
-$('#charBtn').addEventListener('click', () => { if (peekState && peekState.kind === 'character') closePeek(); else openPeek('character'); });
+['character', 'closure', 'now'].forEach(k => $('#' + k + 'Btn').addEventListener('click', () => { if (peekState && peekState.kind === k) closePeek(); else openPeek(k); }));
 $('#howBtn').addEventListener('click', () => { if (peekState && peekState.kind === 'how') closePeek(); else openPeek('how'); });
 
 // ---------------------------------------------------------------- notebook UI
@@ -907,6 +1673,7 @@ ta.addEventListener('input', () => {
 $('#startOwn').addEventListener('click', () => { state.showExample = false; store.text = ''; ta.value = ''; paintText(); refreshView(true); ta.focus(); });
 window.addEventListener('resize', autosize);
 $('#readBtn').addEventListener('click', () => runRead(false));
+$('#noteRetry').addEventListener('click', () => retryAll());
 $('#noteX').addEventListener('click', () => { noteOff = true; $('#note').hidden = true; if (!userMoved) fit(); });
 
 // tabs
@@ -938,13 +1705,14 @@ menu.addEventListener('click', e => {
   if (m === 'theme') { themeMode = themeMode === 'auto' ? 'light' : themeMode === 'light' ? 'dark' : 'auto'; try { localStorage.setItem('lookback.theme', themeMode); } catch (x) { /* ignore */ } applyTheme(); return; }
   if (m === 'export') {
     const blob = new Blob([JSON.stringify(store, null, 1)], { type: 'application/json' });
-    const a = h('a', { href: URL.createObjectURL(blob), download: 'lookback-v3.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const a = h('a', { href: URL.createObjectURL(blob), download: 'lookback-v4.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     setMenu(false); return;
   }
   if (m === 'import') { $('#file').click(); setMenu(false); return; }
+  if (m === 'research') { setMenu(false); runResearch(); return; }
   if (m === 'clear') {
     if (!clearArmed) { clearArmed = true; e.target.textContent = 'Really clear everything?'; return; }
-    store = { v: 3, text: '', readings: {}, lastKey: null }; saveNow(); state.showExample = true; paintText(); setMenu(false); refreshView(true); say('Cleared.', 1800);
+    store = { v: 4, text: '', readings: {}, lastKey: null, research: null }; saveNow(); state.showExample = true; paintText(); setMenu(false); refreshView(true); say('Cleared.', 1800);
   }
 });
 $('#file').addEventListener('change', e => {
@@ -955,7 +1723,7 @@ $('#file').addEventListener('change', e => {
     try {
       const o = JSON.parse(String(fr.result));
       if (!o || typeof o.text !== 'string') throw new Error('not a notebook');
-      const ns = { v: 3, text: o.text.slice(0, 200000), readings: {}, lastKey: null };
+      const ns = { v: 4, text: o.text.slice(0, 200000), readings: {}, lastKey: null, research: normResearch(o.research) };
       if (o.readings && typeof o.readings === 'object') for (const k in o.readings) { const r = normReading(o.readings[k], null); if (r) ns.readings[k] = r; }
       ns.lastKey = ns.readings[o.lastKey] ? o.lastKey : null;
       store = ns; saveNow(); state.showExample = !store.text.trim(); paintText(); refreshView(true); say('Imported.', 2000);
@@ -974,6 +1742,7 @@ document.addEventListener('keydown', e => {
 applyTheme();
 paintText();
 view = computeView();
+setCtx(view.reading);
 buildCanvas();
 refreshView(true);
 getSample().then(s => {
@@ -982,5 +1751,38 @@ getSample().then(s => {
 });
 
 // small hook for testing
-window.__lookback = { fit, openPeek, closePeek, showTab, get view() { return view; } };
+window.__lookback = { normReading, normL, fit, openPeek, closePeek, showTab, runRead, retryAll, runResearch, get view() { return view; }, get store() { return store; } };
+
+// ?debug: the exact prompt strings the page sends, and the validators, so a harness can run them through a real model
+if (/[?&]debug(=|&|$)/.test(location.search)) {
+  const withCtx = (rd, fn) => { setCtx(rd); try { return fn(); } finally { setCtx(view && view.reading); } };
+  const plan = rd => {
+    const A = rd.A, places = distinctPlaces(A), fields = withCtx(rd, () => touchedFields(A)), groups = groupsR(A), q = quotas(A);
+    return { places, fields, groups, quotas: q };
+  };
+  const dump = (text, rd, search) => {
+    const out = { A: promptA(text) };
+    rd = rd || (EX && text.trim() === EX.text.trim() ? EXAMPLE_READING : null);
+    if (!rd) return out;
+    const pl = plan(rd), s = search !== false;
+    out.L = pl.places.map(p => ({ key: p.key, prompt: promptL(rd.A, p, pl.fields, s) }));
+    out.R = pl.groups.map(g => ({ field: g.field.id, prompt: promptR(rd.A, g, pl.quotas[g.field.id] || 0, s) }));
+    withCtx(rd, () => {
+      out.B = chunkBets(BETS, rd).map((c, i) => ({ chunk: i, ids: c.map(b => b.id), prompt: promptB(rd, c) }));
+      out.C = promptC(rd);
+      out.research = promptResearch(rd, BETS.filter(stillOpen).slice(0, 12), s);
+    });
+    return out;
+  };
+  window.__lookbackPrompts = {
+    dump, plan, sizes: (text, rd) => { const d = dump(text, rd); const o = { A: d.A.length, C: (d.C || '').length, research: (d.research || '').length }; ['L', 'R', 'B'].forEach(k => { o[k] = (d[k] || []).map(x => x.prompt.length); }); return o; },
+    A: promptA, L: promptL, R: promptR, C: promptC, research: promptResearch,
+    B: (rd, ids) => withCtx(rd, () => promptB(rd, ids.map(id => BYID[id]).filter(Boolean))),
+    chunksB: rd => withCtx(rd, () => chunkBets(BETS, rd).map(c => c.map(b => b.id))),
+    // validators: feed a model's parsed answer through the same checks the page uses
+    norm: { A: normA, L: normL, R: normR, paths: normPaths, C: normC, research: normResearch, reading: normReading, finishRegret },
+    ctx: rd => { setCtx(rd); return BETS.length; },
+    example: EX, exampleReading: EXAMPLE_READING
+  };
+}
 }
