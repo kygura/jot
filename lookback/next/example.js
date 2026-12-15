@@ -422,5 +422,79 @@ window.LOOKBACK_EXAMPLE = (function () {
     text: "The real misses cluster around cheap, solitary work in your own two languages that was open from your bedroom: learning AI from free courses in 2020, writing about local music, teaching online. Each stalled on a belief or a habit, not on money or place. The rest, the master's, the bitcoin you saw too late, GameStop, were shut by cost, by the dollar or by thin odds, and you can let those go.",
     at: AT
   };
-  return { text, reading: { A: { entries, factors, values, unknown, sheet, places, extraFields, extraPaths }, paths, local, extra, closure, steps: {} } };
+  // ---- calendar spans: lines the made-up person wrote about stretches of time, and hand-written judgements of them
+  const spans = [
+    { id: "ex-s1", from: "2020-03-02", to: "2020-03-19", at: 1584600000000,
+      text: "Double shifts at the bookshop for three weeks because two of the others were off sick, and I never once looked at the markets. All I heard was people at the counter saying everything was falling. I had nothing invested anyway." },
+    { id: "ex-s5", from: "2022-06-06", to: "2022-06-26", at: 1656300000000,
+      text: "Three weeks of evenings on the two phonk tracks after my shift, laptop on the bed. I redid the second drop four times. Put them both out the last weekend." },
+    { id: "ex-s2", from: "2023-06-05", to: "2023-08-18", at: 1692400000000,
+      text: "Drifting. After work I lay on the sofa with the leg up and scrolled, most days without a plan. I opened the beat program twice and closed it again. Physio on Tuesdays and Thursdays was the only thing with a time attached." },
+    { id: "ex-s4", from: "2023-09-04", to: "2023-10-15", at: 1697400000000,
+      text: "Back at the bookshop full time and the physio is finished. I jog slowly twice a week. My cousin kept sending me crypto charts and I told him I was fine; I let the monthly index buy run and did not open anything else." },
+    { id: "ex-s3", from: "2024-12-23", to: "2025-01-03", at: 1736000000000,
+      text: "Overnight bus to Bahía Blanca for the holidays. Stayed at my grandmother's, cooked with her every day and wrote down her empanada recipe with the real amounts. I left the laptop at home." }
+  ];
+  const CF = (field, state, read, sources) => ({ field, state, read, sources: sources || [] });
+  const EF = (pathId, lean, why) => ({ pathId, lean, why });
+  const W = "https://en.wikipedia.org/wiki/";
+  const spanJ = {
+    "ex-s1": { kind: "working", place: "Bahía Blanca, Argentina", at: 1584700000000,
+      read: "Three weeks of extra paid hours with your head down and no eye on prices, during the fastest fall in decades. For someone who bets small and had nothing to put in, being away cost very little.",
+      quotes: ["Double shifts at the bookshop", "I never once looked at the markets", "I had nothing invested anyway"],
+      conditions: [
+        CF("markets", "dislocation", "US stocks fell by about a third in five weeks to a low on 23 March. For a cautious person who bets small, that was a time to look, not to chase, and there was little to be in with; missing it was a small chance lost, not a real one.", [W + "2020_stock_market_crash"]),
+        CF("crypto", "dislocation", "Bitcoin dropped by about half in two days in mid-March. You held none, so nothing was lost by not watching.", [])
+      ],
+      effects: [
+        EF("index-dca", -0.2, "The March low was a rare cheap point to start a monthly index buy, and you were not looking; small, because you had almost nothing to put in."),
+        EF("retail-options", 0, "A frenzy you were never going to join, with your temperament and no spare cash."),
+        EF("conv-bachelors-2016-2020", 0.2, "The extra wages kept the nearly free degree and the family budget going.")
+      ] },
+    "ex-s5": { kind: "working", place: "Buenos Aires, Argentina", at: 1656400000000,
+      read: "Three weeks of evenings given to two tracks, redone until they were right and then put out. This is the kind of slow making you wrote that you keep at for its own sake.",
+      quotes: ["evenings on the two phonk tracks", "I redid the second drop four times", "Put them both out the last weekend"],
+      conditions: [
+        CF("crypto", "dislocation", "Crypto was in a rout after the Terra collapse in May, with lenders freezing withdrawals in mid-June. You held none and were making music; nothing there called for you.", [W + "Terra_(blockchain)"])
+      ],
+      effects: [
+        EF("b-phonk", 0.7, "The two tracks were finished in these weeks."),
+        EF("b-indie-release", 0.5, "Putting both out through a distributor took the release step."),
+        EF("crypto-work-industry", 0, "The crypto turmoil passed you by, and it did not need you.")
+      ] },
+    "ex-s2": { kind: "drifting", place: "Buenos Aires, Argentina", at: 1692500000000,
+      read: "Weeks with no plan after the injury. The club had stopped, the beats sat untouched, and the physio was the one fixed point. The leg was healing, but little else was being fed.",
+      quotes: ["Drifting", "I opened the beat program twice and closed it again", "Physio on Tuesdays and Thursdays"],
+      conditions: [
+        CF("markets", "trend", "US stocks climbed through the summer on low volatility. Nothing there needed anyone to be in the game, and a small monthly index buy was all you had running.", [])
+      ],
+      effects: [
+        EF("target-100m", -0.6, "The tear and the months after took away the training this path needs."),
+        EF("adult-club", -0.5, "You had stopped going to the club and did not go back in these weeks."),
+        EF("b-phonk", -0.3, "The beats stayed untouched, a path you liked going quiet."),
+        EF("index-dca", 0.1, "The small monthly buy kept running without you.")
+      ] },
+    "ex-s4": { kind: "sitting out", place: "Buenos Aires, Argentina", at: 1697500000000,
+      read: "A steady stretch of work, rehab and a slow return to jogging, with the one small standing buy left alone. You turned down the charts on purpose, and there was little to catch anyway.",
+      quotes: ["I jog slowly twice a week", "I told him I was fine", "I let the monthly index buy run"],
+      conditions: [
+        CF("crypto", "chop", "Bitcoin sat in a narrow range for weeks, with unusually low volatility. For a cautious person who bets small there was nothing to catch, and sitting out cost nothing.", []),
+        CF("markets", "chop", "US stocks slid and bounced within a modest band. Letting a monthly buy run was enough for your way of investing.", [])
+      ],
+      effects: [
+        EF("index-dca", 0.2, "Leaving the monthly buy alone was the whole job in a choppy stretch."),
+        EF("crypto-post-ftx-btc-etf", 0, "No opening was lost: the range gave nothing that needed you."),
+        EF("target-100m", 0.15, "Slow jogging again was the first step back toward training.")
+      ] },
+    "ex-s3": { kind: "travelling", place: "Bahía Blanca, Argentina", at: 1736100000000,
+      read: "Ten days away from the laptop, cooking beside your grandmother. Learning the recipe with the real amounts is the groundwork for the Friday trays that began a few weeks later; the newsletter and the AI work simply paused.",
+      quotes: ["cooked with her every day", "wrote down her empanada recipe with the real amounts", "I left the laptop at home"],
+      conditions: [],
+      effects: [
+        EF("x-empanada-stall", 0.5, "The recipe, with its amounts, was the groundwork for the trays you began selling soon after."),
+        EF("start-paid-newsletter-now", -0.2, "No issues went out while you were away, a small gap in a free newsletter."),
+        EF("ai-literate-specialist", -0.1, "The tinkering at the bookshop paused for the holidays.")
+      ] }
+  };
+  return { text, spans, reading: { A: { entries, factors, values, unknown, sheet, places, extraFields, extraPaths }, paths, local, extra, closure, steps: {}, spanJ } };
 })();

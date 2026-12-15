@@ -143,9 +143,80 @@ function doLayout(keys) {
 doLayout(new Set());
 const HOMEY = id => (LAYOUT.lanes[id] || LAYOUT.tides[id] || {}).ruleY;
 
+// ---------------------------------------------------------------- dates, spans, conditions
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MON = MONTHS.map(m => m.slice(0, 3));
+const dayIdx = (y, m, d) => Math.round(Date.UTC(y, m, d) / DAY);
+const idxDate = i => new Date(i * DAY);
+const idxIso = i => idxDate(i).toISOString().slice(0, 10);
+function isoIdx(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
+  if (!m) return NaN;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), d = new Date(t);
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? Math.round(t / DAY) : NaN;
+}
+// a day as a year with a fraction, the unit the canvas and the reading use
+function idxYear(i) {
+  const y = idxDate(i).getUTCFullYear(), a = dayIdx(y, 0, 1), z = dayIdx(y + 1, 0, 1);
+  return y + (i - a) / (z - a);
+}
+const dowMon = i => (idxDate(i).getUTCDay() + 6) % 7;
+const TODAY_I = (() => { const n = new Date(); return dayIdx(n.getFullYear(), n.getMonth(), n.getDate()); })();
+const CAL_Y0 = 2016, CAL_Y1 = Math.max(2026, new Date().getFullYear());
+const monthStartI = (y, m) => dayIdx(y, m, 1), monthEndI = (y, m) => dayIdx(y, m + 1, 1) - 1;
+const dayText = (i, yr) => { const d = idxDate(i); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (yr ? ' ' + d.getUTCFullYear() : ''); };
+function rangeText(a, b) {
+  const A = idxDate(a), B = idxDate(b);
+  if (a === b) return dayText(a, true);
+  if (A.getUTCFullYear() === B.getUTCFullYear()) return dayText(a, false) + ' – ' + dayText(b, true);
+  return dayText(a, true) + ' – ' + dayText(b, true);
+}
+// "3 weeks in March 2020": the length said at the zoom it is felt in
+function lengthText(a, b) {
+  const n = b - a + 1, A = idxDate(a), B = idxDate(b);
+  const sameM = A.getUTCFullYear() === B.getUTCFullYear() && A.getUTCMonth() === B.getUTCMonth();
+  const whole = A.getUTCDate() === 1 && idxDate(b + 1).getUTCDate() === 1;
+  const my = d => MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  const plural = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
+  if (whole && sameM) return my(A);
+  if (whole) return A.getUTCFullYear() === B.getUTCFullYear() ? MONTHS[A.getUTCMonth()] + ' to ' + my(B) : my(A) + ' to ' + my(B);
+  if (n === 1) return dayText(a, true);
+  const where = sameM ? ' in ' + my(A) : ' from ' + dayText(a, true);
+  if (n < 7) return plural(n, 'day') + where;
+  if (n < 84) return plural(Math.max(1, Math.round(n / 7)), 'week') + where;
+  return plural(Math.max(1, Math.round(n / 30.44)), 'month') + ' from ' + my(A);
+}
+// Moments of known market dislocation. A starting set, checked by hand; the model's own conditions come on top of it.
+const CONDITIONS = [
+  { from: '2016-06-24', to: '2016-06-24', fields: ['markets'], note: 'Brexit vote shock: the UK voted to leave the EU, and sterling and stock markets fell sharply.', src: 'https://en.wikipedia.org/wiki/2016_United_Kingdom_European_Union_membership_referendum' },
+  { from: '2018-02-05', to: '2018-02-05', fields: ['markets'], note: '“Volmageddon”: the VIX more than doubled in a day and short-volatility products collapsed.', src: 'https://en.wikipedia.org/wiki/List_of_stock_market_crashes_and_bear_markets' },
+  { from: '2018-12-24', to: '2018-12-24', fields: ['markets'], note: 'Christmas Eve low: US stocks hit the bottom of the fourth-quarter selloff, then rebounded.', src: 'https://en.wikipedia.org/wiki/List_of_stock_market_crashes_and_bear_markets' },
+  { from: '2020-02-24', to: '2020-03-23', fields: ['markets', 'crypto'], note: 'COVID crash: US stocks fell by about a third in a month to a low on 23 March; bitcoin halved in two days in mid-March.', src: 'https://en.wikipedia.org/wiki/2020_stock_market_crash' },
+  { from: '2021-01-25', to: '2021-02-02', fields: ['markets'], note: 'GameStop squeeze: retail buying forced short sellers out and the stock spiked, until brokers restricted buying.', src: 'https://en.wikipedia.org/wiki/GameStop_short_squeeze' },
+  { from: '2021-05-19', to: '2021-05-19', fields: ['crypto'], note: 'Crypto crash: bitcoin fell by nearly a third at the low in a day, as leveraged positions were liquidated.', src: 'https://en.wikipedia.org/wiki/History_of_bitcoin' },
+  { from: '2022-05-07', to: '2022-05-13', fields: ['crypto'], note: 'Terra/LUNA collapse: the TerraUSD stablecoin lost its peg and LUNA fell to almost nothing within days.', src: 'https://en.wikipedia.org/wiki/Terra_(blockchain)' },
+  { from: '2022-11-08', to: '2022-11-11', fields: ['crypto'], note: 'FTX collapse: the exchange halted withdrawals and filed for bankruptcy, and crypto prices fell sharply.', src: 'https://en.wikipedia.org/wiki/Collapse_of_FTX' },
+  { from: '2023-03-10', to: '2023-03-13', fields: ['markets', 'crypto'], note: 'SVB failure: Silicon Valley Bank was shut by regulators, bank stocks fell hard, and the USDC stablecoin briefly lost its peg.', src: 'https://en.wikipedia.org/wiki/Collapse_of_Silicon_Valley_Bank' },
+  { from: '2024-08-05', to: '2024-08-05', fields: ['markets', 'crypto'], note: 'Yen carry unwind: the yen jumped and Japanese stocks fell about 12% in a day, with a sharp but short-lived spike in volatility worldwide.', src: 'https://www.bis.org/publ/qtrpdf/r_qt2409.htm' },
+  { from: '2025-04-02', to: '2025-04-09', fields: ['markets', 'crypto'], note: 'Tariff selloff: new US tariffs announced on 2 April hit stocks for a week, until a pause on 9 April sent them sharply higher.', src: 'https://en.wikipedia.org/wiki/2025_stock_market_crash' }
+].map(c => Object.assign({ a: isoIdx(c.from), b: isoIdx(c.to) }, c));
+const condsIn = (a, b) => CONDITIONS.filter(c => c.a <= b && c.b >= a);
+const spanHash = sp => hash(sp.from + '|' + sp.to + '|' + sp.text);
+function normSpans(arr) {
+  const out = [];
+  (Array.isArray(arr) ? arr : []).forEach(x => {
+    if (!x || typeof x !== 'object' || out.length >= 300) return;
+    const a = isoIdx(x.from), b = isoIdx(x.to), text = str(x.text, 600), id = typeof x.id === 'string' && /^[\w.-]{1,40}$/.test(x.id) ? x.id : null;
+    if (!id || !text || !Number.isFinite(a) || !Number.isFinite(b) || b < a || out.some(o => o.id === id)) return;
+    out.push({ id, from: idxIso(a), to: idxIso(b), text, at: num(x.at, 0) });
+  });
+  return out.sort((p, q) => p.from < q.from ? -1 : p.from > q.from ? 1 : p.at - q.at);
+}
+const EX_SPANS = EX && EX.spans ? normSpans(EX.spans) : [];
+
 // ---------------------------------------------------------------- store
 const KEY = 'lookback.v4';
-let store = { v: 4, text: '', readings: {}, lastKey: null, research: null };
+let store = { v: 4, text: '', readings: {}, lastKey: null, research: null, spans: [] };
 let saveT = 0;
 function saveNow() {
   clearTimeout(saveT);
@@ -374,6 +445,46 @@ function normResearch(raw) {
   const at = num(raw.at, NaN);
   return Number.isFinite(at) ? { at, items, newPaths, sources: urls(raw.sources, 8) } : null;
 }
+// call D: one judgement per calendar span. Quotes must be exact substrings of the span's own words.
+const D_STATES = ['dislocation', 'trend', 'chop', 'quiet', 'other'];
+const anyPathId = id => /^[\w.-]{1,60}$/.test(id);
+function normJ(x, text, known) {
+  if (!x || typeof x !== 'object') return null;
+  const kind = str(x.kind, 30).toLowerCase().split(/\s+/).filter(Boolean).slice(0, 3).join(' '), read = str(x.read, 460);
+  if (!kind && !read) return null;
+  const quotes = (Array.isArray(x.quotes) ? x.quotes : []).map(v => str(v, 240)).filter((v, i, a) => v.length >= 3 && (text == null || text.indexOf(v) >= 0) && a.indexOf(v) === i).slice(0, 3);
+  const conditions = (Array.isArray(x.conditions) ? x.conditions : []).map(c => {
+    if (!c || typeof c !== 'object') return null;
+    const field = slug(c.field), rd = str(c.read, 360);
+    return field && rd ? { field, state: oneOf(c.state, D_STATES, 'other'), read: rd, sources: urls(c.sources, 4) } : null;
+  }).filter(Boolean).slice(0, 4);
+  const seen = {};
+  const effects = (Array.isArray(x.effects) ? x.effects : []).map(e => {
+    if (!e || typeof e !== 'object' || typeof e.pathId !== 'string' || !known(e.pathId) || seen[e.pathId]) return null;
+    const lean = num(e.lean, NaN); if (!Number.isFinite(lean)) return null;
+    seen[e.pathId] = 1;
+    return { pathId: e.pathId, lean: clamp(lean, -1, 1), why: str(e.why, 260) };
+  }).filter(Boolean).sort((p, q) => Math.abs(q.lean) - Math.abs(p.lean)).slice(0, 6);
+  const place = str(x.place, 80);
+  return { kind: kind || 'span', place: place && !/^(null|none|unknown|n\/a)$/i.test(place) ? place : null, read, quotes, conditions, effects };
+}
+// list: [{id, text}] asked about; known: path id -> bool. Spans the model skipped or garbled are simply absent.
+function normD(raw, list, known) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  const root = raw.spans && typeof raw.spans === 'object' && !Array.isArray(raw.spans) ? raw.spans : raw;
+  (list || []).forEach(sp => { const j = normJ(root[sp.id], sp.text, known || anyPathId); if (j) out[sp.id] = j; });
+  return out;
+}
+function normSpanJ(raw) {
+  const out = {};
+  if (raw && typeof raw === 'object') for (const id in raw) {
+    if (!/^[\w.-]{1,40}$/.test(id)) continue;
+    const j = normJ(raw[id], null, anyPathId);
+    if (j) out[id] = Object.assign(j, { h: str(raw[id].h, 40), at: num(raw[id].at, 0) });
+  }
+  return out;
+}
 function normSteps(st) {
   const o = {};
   if (st && typeof st === 'object') for (const k in st) { const v = st[k]; if (v && typeof v === 'object' && /^[A-Za-z]:?[\w.-]{0,40}$/.test(k)) o[k] = { ok: !!v.ok, ids: Array.isArray(v.ids) ? v.ids.filter(i => typeof i === 'string').slice(0, 60) : undefined, field: typeof v.field === 'string' ? v.field : undefined, place: typeof v.place === 'string' ? v.place : undefined }; }
@@ -398,11 +509,12 @@ function normReading(raw, text) {
     }
     const paths = finishRegret(normPaths(raw.paths, null), A);
     const c = raw.closure && typeof raw.closure === 'object' ? str(raw.closure.text, 700) : '';
-    return { v: 4, at: num(raw.at, Date.now()), partial: !!raw.partial, A, paths, local, extra, closure: c ? { text: c, at: num(raw.closure.at, Date.now()) } : null, steps: normSteps(raw.steps) };
+    return { v: 4, at: num(raw.at, Date.now()), partial: !!raw.partial, A, paths, local, extra, closure: c ? { text: c, at: num(raw.closure.at, Date.now()) } : null, steps: normSteps(raw.steps), spanJ: normSpanJ(raw.spanJ) };
   } catch (e) { return null; }
 }
 function fieldKnown(A, f) { return f !== 'other' && (!!FIELD_NAME[f] || A.extraFields.some(x => x.id === f)); }
 const EXAMPLE_READING = EX ? normReading(EX.reading, EX.text) : null;
+if (EXAMPLE_READING) EX_SPANS.forEach(sp => { const j = EXAMPLE_READING.spanJ[sp.id]; if (j) j.h = spanHash(sp); });
 // load what was saved (after every normaliser and helper above exists)
 try {
   const o = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('lookback.v3') || 'null');
@@ -411,6 +523,7 @@ try {
     if (o.readings && typeof o.readings === 'object') for (const k in o.readings) { const r = normReading(o.readings[k], null); if (r) store.readings[k] = r; }
     store.lastKey = store.readings[o.lastKey] ? o.lastKey : null;
     store.research = normResearch(o.research);
+    store.spans = normSpans(o.spans);
   }
 } catch (e) { /* ignore */ }
 
@@ -703,6 +816,60 @@ function promptC(rd) {
     'Return JSON only.'
   ].join('\n');
 }
+// ---- call D: what each calendar span did to the paths it touched
+const D_MAX = 6, D_PATHS = 25;
+const allSpans = () => (view && view.kind === 'example' ? EX_SPANS : []).concat(store.spans);
+const spanById = id => allSpans().find(x => x.id === id) || null;
+function spanJd(sp, rd) { rd = rd || (view && view.reading); const j = rd && rd.spanJ && rd.spanJ[sp.id]; return j && j.h === spanHash(sp) ? j : null; }
+const spanYears = sp => [idxYear(isoIdx(sp.from)), idxYear(isoIdx(sp.to) + 1)];
+function readingForD(rd) {
+  const A = rd.A, o = { factors: Object.fromEntries(FACTORS.map(f => [f, r1(A.factors[f].lean)])) };
+  o.values = Object.fromEntries(VALUE_KEYS.map(k => [k, A.values[k] == null ? null : r1(A.values[k])]));
+  if (A.sheet) { o.archetype = A.sheet.archetype; o.temperament = A.sheet.temperament || temperamentWord(axisOf(A.sheet, 'drive'), axisOf(A.sheet, 'steady')); o.traits = Object.fromEntries(A.sheet.traits.map(t => [t.name, r1(t.level)])); o.profile = clip(A.sheet.profile || composeProfile(A.sheet).map(r => r.text).join(' '), 420); }
+  return o;
+}
+// paths whose window overlaps the span (or opens within a few weeks after it), the most worth to this person first
+function spanPaths(rd, a, z) {
+  return BETS.filter(b => b.a < z + 0.12 && b.z > a).map(b => ({ b, w: rd.paths[b.id] ? rd.paths[b.id].worth : 0.3 })).sort((p, q) => q.w - p.w).slice(0, D_PATHS).map(x => x.b);
+}
+function promptD(rd, list) {
+  const A = rd.A, tab = new Map();
+  const per = list.map(sp => {
+    const a0 = isoIdx(sp.from), z0 = isoIdx(sp.to), yy = spanYears(sp), a = yy[0], z = yy[1];
+    const ps = spanPaths(rd, a, z); ps.forEach(b => tab.set(b.id, b));
+    const li = leansIn(A, a, z), d = {};
+    FACTORS.forEach(f => { if (li[f] != null) d[f] = r1(li[f]); });
+    const pls = placesFor(rd, a, z).slice(0, 2).map(k => { const pl = placeByKey(rd, k); return pl ? pl.where + (pl.kind ? ' (' + pl.kind + ')' : '') : k; });
+    const kc = condsIn(a0, z0).map(c => c.from + (c.to !== c.from ? ' to ' + c.to : '') + ' [' + c.fields.join('/') + '] ' + c.note);
+    const o = { id: sp.id, from: sp.from, to: sp.to, text: sp.text, factorLeansThen: d, placesThen: pls, paths: ps.map(b => b.id) };
+    if (kc.length) o.knownConditions = kc;
+    return o;
+  });
+  const search = !!mcp;
+  return [
+    'Return JSON only: no prose, no code fences. One key for every span id in SPANS. Shape:',
+    '{"spans":{"<id>":{"kind":"short plain label, 1-3 words","place":"where, or null","read":"one or two sentences","quotes":["exact words from the span text"],"conditions":[{"field":"markets|crypto|...","state":"dislocation|trend|chop|quiet|other","read":"one sentence on what that field was like then and whether, for THIS person\'s temperament and the way they trade or work, it was a time to be in the game or fine to sit out","sources":["https://..."]}],"effects":[{"pathId":"...","lean":-1..1,"why":"one sentence"}]}}}',
+    '',
+    'Rules:',
+    '- Each span is a stretch of time the person marked on a calendar, with one line in their own words saying what they were doing. Judge what that stretch did to the paths it touched, for THIS person alone, from the reading below. Everything is fuzzy: leans are degrees, never yes or no. Never invent facts, flatter, or advise.',
+    '- kind: a plain 1-3 word label taken from what they wrote (for example drifting, working, travelling, in the game, out of the game, resting), or their own word.',
+    '- place: where they were, from the span text, else from placesThen, else null.',
+    '- read: one or two plain sentences on what the stretch was, quoting nothing you were not given. quotes: up to 3, copied exactly from the span text.',
+    '- conditions: for each field the span touches or the person is active in (at most 3), what that field was like on those dates (state), and whether, for THIS person\'s temperament and the way they trade or work, it was a time to be in the game or fine to sit out. What counts as good conditions depends on the person: for a bold, fast trader extreme dislocation may be the moment to pay attention; for a cautious one with small bets it may be a time to stay out, and chop a time to let things run or do nothing. Use knownConditions where given and add what else you find. ' + (search ? 'Use web_search for dated facts. ' : 'No web search is available: answer from what you know and say when you are unsure. ') + 'sources: only https URLs you actually saw; never invent one; an empty list is fine.',
+    '- effects: at most 6 paths, only ids from that span\'s own "paths" list. lean from -1 to 1: above 0 means the span fed that path, below 0 means it drained or cost it, 0 means it passed by. About 0.2 is a little, 0.5 some, 0.8 a lot. why: one sentence naming their own situation.',
+    '- Missing an opening counts as a drain only if conditions were good for that person and the span shows them absent. Time spent elsewhere while conditions did not call for them is not a drain.',
+    '',
+    'THE READING:',
+    JSON.stringify(readingForD(rd)),
+    '',
+    'PATHS (id | title | field | walked):',
+    [...tab.values()].map(b => b.id + ' | ' + clip(b.title, 70) + ' | ' + fieldsOf(b).join('/') + ' | ' + (rd.paths[b.id] ? rd.paths[b.id].walked : 'unknown')).join('\n'),
+    '',
+    'SPANS:',
+    JSON.stringify(per),
+    'Return JSON only.'
+  ].join('\n');
+}
 function promptResearch(rd, list, search) {
   const A = rd.A, pl = nowPlace(rd);
   const fields = touchedFields(A).map(f => f + ' (' + fname(f) + ')');
@@ -787,6 +954,46 @@ async function runC(s, ctl, rd) {
   try { rd.closure = normC(await s.json(promptC(rd), callOpts(ctl, false))); rd.steps.C = { ok: true }; }
   catch (e) { if (fatal(e, ctl)) throw e; rd.steps.C = { ok: false }; }
 }
+// spans of this notebook that have no judgement under this reading
+const spanUnjudged = (rd, sp) => !spanJd(sp, rd);
+async function runD(s, ctl, rd, key, ids) {
+  const list = ids.map(id => store.spans.find(x => x.id === id)).filter(Boolean);
+  if (!list.length) { delete rd.steps[key]; return; }
+  try {
+    const got = normD(await s.json(promptD(rd, list), callOpts(ctl, true)), list, id => !!BYID[id]);
+    const at = Date.now(); rd.spanJ = rd.spanJ || {};
+    Object.keys(got).forEach(id => { got[id].h = spanHash(list.find(x => x.id === id)); got[id].at = at; rd.spanJ[id] = got[id]; });
+    const miss = list.map(x => x.id).filter(id => !got[id]);
+    rd.steps[key] = { ok: !miss.length, ids: miss.length ? miss : list.map(x => x.id) };
+  } catch (e) { if (fatal(e, ctl)) throw e; rd.steps[key] = { ok: false, ids: list.map(x => x.id) }; }
+}
+// judge every span that has no judgement and is not already waiting in a failed step (only: a list of ids to limit it to)
+async function judgeSpans(s, ctl, rd, only) {
+  const waiting = new Set(); Object.keys(rd.steps).forEach(k => { if (k[0] === 'D' && !rd.steps[k].ok) (rd.steps[k].ids || []).forEach(i => waiting.add(i)); });
+  const todo = store.spans.filter(sp => spanUnjudged(rd, sp) && !waiting.has(sp.id) && (!only || only.indexOf(sp.id) >= 0));
+  const jobs = [];
+  for (let i = 0; i < todo.length; i += D_MAX) {
+    const ids = todo.slice(i, i + D_MAX).map(x => x.id); let n = 0; while (rd.steps['D:' + n]) n++;
+    const key = 'D:' + n; rd.steps[key] = { ok: false, ids };
+    jobs.push(runD(s, ctl, rd, key, ids));
+  }
+  await Promise.all(jobs);
+}
+// right after Save: judge the new spans if a reader is there and the notebook has been read
+async function judgeAfterSave(ids) {
+  if (busy) return;
+  const rd = view && view.reading; if (!rd || (view.kind !== 'own' && view.kind !== 'earlier')) return;
+  const s = await getSample(); if (!s || notGranted || busy) return;
+  const ctl = new AbortController(); busy = ctl; updateChrome();
+  try {
+    say('Reading what you wrote…'); setCtx(rd);
+    await judgeSpans(s, ctl, rd, ids); chk(ctl);
+    rd.partial = failedKeys(rd).length > 0; saveNow();
+    say(ids.some(id => stepOfSpan(rd, id)) ? 'That didn’t come through. Read again to retry it.' : 'Read.', 3000);
+  } catch (e) { errToast(e, ctl); }
+  finally { busy = null; refreshView(true); }
+}
+const stepOfSpan = (rd, id) => Object.keys(rd.steps).find(k => k[0] === 'D' && !rd.steps[k].ok && (rd.steps[k].ids || []).indexOf(id) >= 0) || null;
 function quotas(A) {
   let left = Math.max(0, 12 - A.extraPaths.length); const gs = groupsR(A), out = {};
   gs.forEach((g, i) => { const q = Math.min(3, left, Math.ceil(left / (gs.length - i))); out[g.field.id] = q; left -= q; });
@@ -812,7 +1019,7 @@ async function runRead(auto) {
     say('Reading you…');
     const A = normA(await s.json(promptA(text), callOpts(ctl, false)), text);
     chk(ctl);
-    rd = { v: 4, at: Date.now(), partial: true, A, paths: {}, local: {}, extra: {}, closure: null, steps: {} };
+    rd = { v: 4, at: Date.now(), partial: true, A, paths: {}, local: {}, extra: {}, closure: null, steps: {}, spanJ: {} };
     store.readings[key] = rd; store.lastKey = key; saveNow(); refreshView(true);
     // where they lived, and the extra paths they wrote about, at the same time
     const places = distinctPlaces(A), fields = touchedFields(A), groups = groupsR(A), q = quotas(A);
@@ -824,6 +1031,7 @@ async function runRead(auto) {
     await judgePending(s, ctl, rd);
     chk(ctl); saveNow();
     if (!Object.keys(rd.paths).length) throw new Error('None of the paths came back readable.');
+    if (store.spans.length) { say('Reading ' + store.spans.length + ' span' + (store.spans.length === 1 ? '' : 's') + '…'); await judgeSpans(s, ctl, rd); chk(ctl); saveNow(); }
     say('Closing up…');
     await runC(s, ctl, rd);
     rd.partial = failedKeys(rd).length > 0; rd.at = Date.now(); saveNow();
@@ -854,6 +1062,9 @@ async function retryKeys(keys) {
     chk(ctl); setCtx(rd);
     await Promise.all(keys.filter(k => k[0] === 'B').map(k => { const ids = (rd.steps[k] && rd.steps[k].ids) || []; return ids.length ? runB(s, ctl, rd, k, ids) : null; }));
     await judgePending(s, ctl, rd);
+    chk(ctl);
+    await Promise.all(keys.filter(k => k[0] === 'D').map(k => { const ids = (rd.steps[k] && rd.steps[k].ids) || []; return ids.length ? runD(s, ctl, rd, k, ids) : null; }));
+    await judgeSpans(s, ctl, rd);
     chk(ctl);
     if (keys.indexOf('C') >= 0 || keys.some(k => k[0] === 'B')) await runC(s, ctl, rd);
     rd.partial = failedKeys(rd).length > 0; saveNow();
@@ -925,6 +1136,7 @@ function refreshView(force) {
   if (changed || force) {
     setCtx(view.reading);
     if (peekState && peekState.kind === 'path' && !BYID[peekState.id]) closePeek();
+    if (peekState && peekState.kind === 'span' && !spanById(peekState.id)) closePeek();
     buildCanvas(); if (peekState) openPeek(peekState.kind, peekState.id, true);
   }
 }
@@ -1010,6 +1222,30 @@ function buildCanvas() {
     world.append(sv('line', { class: 'connector', x1: b.x0, x2: b.x0, y1: Math.min.apply(null, ys), y2: Math.max.apply(null, ys) }));
     ys.forEach(y => world.append(sv('circle', { cx: b.x0, cy: y, r: 1.6, fill: 'var(--dim)', opacity: 0.7, class: 'sdot' })));
   });
+  // calendar spans: a thin translucent band at their dates on each lane they touched, with a small node at its top; under the branches
+  const sbg = sv('g', { class: 'sbands' });
+  if (rd) allSpans().forEach(sp => {
+    const j = spanJd(sp, rd); if (!j) return;
+    const yy = spanYears(sp); if (yy[1] < Y0 || yy[0] > Y1 - 0.2) return;
+    const lanes = {};
+    j.effects.forEach(e => { const b = BYID[e.pathId]; if (b && (LAYOUT.lanes[b.home] || LAYOUT.tides[b.home])) (lanes[b.home] = lanes[b.home] || []).push(e.lean); });
+    const x0 = tx(clamp(yy[0], Y0, Y1 - 0.2)), x1 = tx(clamp(yy[1], Y0, Y1 - 0.2)), w = Math.max(x1 - x0, 3), xm = x0 + w / 2;
+    Object.keys(lanes).forEach(id => {
+      const m = lanes[id].reduce((p, q) => p + q, 0) / lanes[id].length; if (Math.abs(m) < 0.05) return;
+      const L = LAYOUT.lanes[id] || LAYOUT.tides[id], top = L.ruleY - 3, ht = Math.max(14, L.top - top - 10), fed = m > 0, o = Math.abs(m);
+      const lbl = (j.kind ? cap(j.kind) : 'Span') + ', ' + lengthText(isoIdx(sp.from), isoIdx(sp.to)) + ', ' + fname(id) + ': ' + leanText(m);
+      const open = () => { if (!justDragged) openPeek('span', sp.id); };
+      const band = sv('rect', { class: 'sband ' + (fed ? 'fed' : 'dr'), x: x0.toFixed(1), y: top.toFixed(1), width: w.toFixed(1), height: ht.toFixed(1), 'fill-opacity': fed ? (0.07 + 0.2 * o).toFixed(2) : 0.03, 'stroke-opacity': fed ? null : (0.3 + 0.5 * o).toFixed(2), 'data-id': sp.id }, sv('title', null, lbl));
+      band.addEventListener('click', open);
+      sbg.append(band);
+      const nd = gl(xm, L.ruleY - 8, [sv('title', null, lbl), sv('circle', { class: 'hit', r: 11 }), sv('circle', { class: 'nd', r: 3.4 })], 'snode ' + (fed ? 'fed' : 'dr'));
+      nd.setAttribute('tabindex', '0'); nd.setAttribute('role', 'button'); nd.setAttribute('aria-label', lbl); nd.setAttribute('data-id', sp.id); nd.style.opacity = (0.55 + 0.45 * o).toFixed(2);
+      nd.addEventListener('click', open);
+      nd.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); openPeek('span', sp.id); } });
+      sbg.append(nd);
+    });
+  });
+  world.append(sbg);
   // branches, in time order (tab order)
   const order = BETS.slice().sort((p, q) => p.a - q.a || p.z - q.z || p.y - q.y);
   ORDER = order.map(b => b.id); KEYORDER = order.filter(b => keys.has(b.id)).map(b => b.id);
@@ -1269,7 +1505,7 @@ function zoomAt(f, px, py) {
   const dist = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
   const mid = () => { const a = [...ptrs.values()], r = cvwrap.getBoundingClientRect(); return { x: (a[0].x + a[1].x) / 2 - r.left, y: (a[0].y + a[1].y) / 2 - r.top }; };
   cv.addEventListener('click', e => {
-    if (justDragged || (e.target.closest && e.target.closest('.en.link'))) return;
+    if (justDragged || (e.target.closest && e.target.closest('.en.link, .sband, .snode'))) return;
     const hitL = e.target.closest && e.target.closest('.lab');
     if (hitL && hitL.dataset.id) { openPeek('path', hitL.dataset.id); return; }
     const hitG = e.target.closest && e.target.closest('.br');
@@ -1433,6 +1669,14 @@ function peekPath(id, keep) {
   } else {
     const lost = idFailed(rd, id);
     nodes.push(h('p', { class: 'muted' }, lost ? 'Not read. ' : view && view.kind === 'none' && sample && !notGranted ? 'Not read yet. Press Read and this path will be judged for you.' : 'No reading for this path yet, so only the research below applies.', lost && canRetry() ? retryBtn(Object.keys(rd.steps).find(k => k[0] === 'B' && !rd.steps[k].ok && (rd.steps[k].ids || []).indexOf(id) >= 0)) : null));
+  }
+  const touch = spansTouching(id);
+  if (touch.length) {
+    nodes.push(h('h3', null, 'Spans in this window', h('small', null, 'what you were doing, and what it did here')));
+    touch.forEach(({ sp, e }) => nodes.push(h('button', { type: 'button', class: 'crow', onclick: () => openPeek('span', sp.id) },
+      h('span', { class: 'ct' }, kindName(spanJd(sp))),
+      h('span', { class: 'cm' }, lengthText(isoIdx(sp.from), isoIdx(sp.to)) + ' · ' + leanText(e.lean)),
+      e.why ? h('span', { class: 'cw' }, e.why) : null)));
   }
   if (b.upd) {
     const U = b.upd;
@@ -1694,11 +1938,13 @@ function openPeek(kind, id, keep) {
   if (!keep) lastFocus = document.activeElement;
   peekState = { kind, id };
   peek.hidden = false;
-  if (kind === 'path') peekPath(id, keep); else if (kind === 'character') peekCharacter(keep); else if (kind === 'closure') peekClosure(keep); else if (kind === 'now') peekNow(keep); else peekReading(keep, kind === 'how' ? id : null);
+  peek.classList.toggle('wide', kind === 'calendar');
+  if (kind !== 'span') { cal.edit = null; cal.arm = null; }
+  if (kind === 'path') peekPath(id, keep); else if (kind === 'calendar') peekCalendar(keep); else if (kind === 'span') peekSpan(id, keep); else if (kind === 'character') peekCharacter(keep); else if (kind === 'closure') peekClosure(keep); else if (kind === 'now') peekNow(keep); else peekReading(keep, kind === 'how' ? id : null);
   peek.hidden = false;
-  peek.setAttribute('aria-label', kind === 'path' ? (BYID[id] || {}).title || 'Path' : { character: 'Character', closure: 'Closure', now: 'Now' }[kind] || 'How it reads you');
+  peek.setAttribute('aria-label', kind === 'path' ? (BYID[id] || {}).title || 'Path' : { character: 'Character', closure: 'Closure', now: 'Now', calendar: 'Calendar', span: 'A span' }[kind] || 'How it reads you');
   $('#howBtn').setAttribute('aria-pressed', String(kind === 'how'));
-  ['character', 'closure', 'now'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', String(kind === k)); });
+  ['character', 'closure', 'now', 'calendar'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', String(kind === k)); });
   selId = kind === 'path' ? id : null;
   cv.querySelectorAll('.br').forEach(g => g.classList.toggle('sel', g.dataset.id === selId));
   labs.forEach(l => l.classList.toggle('hov', l.dataset.id === selId));
@@ -1719,10 +1965,10 @@ function stepPeek(dir) {
 function closePeek() {
   if (peek.hidden) return;
   const was = selId && BYID[selId];
-  peek.hidden = true; peekState = null; selId = null; navList = null;
+  peek.hidden = true; peek.classList.remove('wide'); peekState = null; selId = null; navList = null; cal.note = null;
   if (was && was.x0 != null) { const z = size(); vt.x = z.w / 2 - (was.x0 + 60) * vt.s; vt.y = z.h / 2 - was.y * vt.s; userMoved = true; applyView(); }
   $('#howBtn').setAttribute('aria-pressed', 'false');
-  ['character', 'closure', 'now'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', 'false'); });
+  ['character', 'closure', 'now', 'calendar'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', 'false'); });
   cv.querySelectorAll('.br.sel').forEach(g => g.classList.remove('sel'));
   labs.forEach(l => l.classList.remove('hov'));
   if (lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus({ preventScroll: true });
@@ -1730,8 +1976,260 @@ function closePeek() {
 $('#peekClose').addEventListener('click', closePeek);
 $('#peekPrev').addEventListener('click', () => stepPeek(-1));
 $('#peekNext').addEventListener('click', () => stepPeek(1));
-['character', 'closure', 'now'].forEach(k => $('#' + k + 'Btn').addEventListener('click', () => { if (peekState && peekState.kind === k) closePeek(); else openPeek(k); }));
+['character', 'closure', 'now', 'calendar'].forEach(k => $('#' + k + 'Btn').addEventListener('click', () => { if (peekState && peekState.kind === k) closePeek(); else openPeek(k); }));
 $('#howBtn').addEventListener('click', () => { if (peekState && peekState.kind === 'how') closePeek(); else openPeek('how'); });
+
+// ---------------------------------------------------------------- calendar: pick time frames, say what you were doing
+const cal = { zoom: 'months', year: CAL_Y1, month: new Date().getMonth(), back: [], sel: [], pend: null, pick: false, note: null, draft: '', drag: null, dragFrom: null, focusMonth: null, noClick: false, edit: null, arm: null };
+const spanNet = j => { const l = j.effects.filter(e => Math.abs(e.lean) >= 0.05).map(e => e.lean); return l.length ? l.reduce((p, q) => p + q, 0) / l.length : 0; };
+const DEGREE = a => a < 0.15 ? 'barely' : a < 0.35 ? 'a little' : a < 0.6 ? 'some' : a < 0.8 ? 'a lot' : 'strongly';
+const leanText = l => Math.abs(l) < 0.05 ? 'passed by' : (l > 0 ? 'fed ' : 'drained ') + DEGREE(Math.abs(l));
+const spansIn = (a, b) => allSpans().filter(sp => isoIdx(sp.from) <= b && isoIdx(sp.to) >= a);
+const curSel = () => cal.sel.concat(cal.pend ? [cal.pend] : []);
+const overlaps = (c, r) => !!r && c.a <= r.b && c.b >= r.a;
+const STATEWORD = { dislocation: 'dislocation', trend: 'trending', chop: 'chop', quiet: 'quiet', other: '' };
+const kindName = j => cap(j.kind);
+function unjudgedNote(sp) {
+  const rd = view && view.reading;
+  if (view && view.kind === 'example' && !EX_SPANS.some(x => x.id === sp.id)) return 'Not read yet. Write in the notebook, then press Read.';
+  if (rd && stepOfSpan(rd, sp.id)) return 'Didn’t come through.';
+  if (sample && !notGranted) return 'Not read yet. Press Read.';
+  return 'Not read, because reading isn’t available here.';
+}
+function addRange(a, b) {
+  b = Math.min(b, TODAY_I); if (b < a) return;
+  let r = { a, b };
+  cal.sel = cal.sel.filter(x => { if (x.a <= r.b + 1 && x.b >= r.a - 1) { r = { a: Math.min(r.a, x.a), b: Math.max(r.b, x.b) }; return false; } return true; });
+  cal.sel.push(r); cal.sel.sort((p, q) => p.a - q.a);
+}
+function calCells() {
+  const y = cal.year, out = [];
+  if (cal.zoom === 'months') {
+    for (let yy = CAL_Y0; yy <= CAL_Y1; yy++) for (let m = 0; m < 12; m++) { const a = monthStartI(yy, m); out.push({ a, b: monthEndI(yy, m), y: yy, m, label: null, aria: MONTHS[m] + ' ' + yy, off: a > TODAY_I, today: TODAY_I >= a && TODAY_I <= monthEndI(yy, m) }); }
+  } else if (cal.zoom === 'weeks') {
+    for (let m = 0; m < 12; m++) {
+      const first = monthStartI(y, m), last = monthEndI(y, m), mon0 = first + (7 - dowMon(first)) % 7, ye = dayIdx(y, 11, 31);
+      if (m === 0 && mon0 > first) out.push({ a: first, b: mon0 - 1, y, m, label: '1', aria: 'days from 1 January ' + y, off: first > TODAY_I, today: TODAY_I >= first && TODAY_I < mon0 });
+      for (let mon = mon0; mon <= last; mon += 7) { const b = Math.min(mon + 6, ye); out.push({ a: mon, b, y, m, label: String(idxDate(mon).getUTCDate()), aria: 'week of ' + dayText(mon, true), off: mon > TODAY_I, today: TODAY_I >= mon && TODAY_I <= b }); }
+    }
+  } else {
+    const first = monthStartI(y, cal.month), last = monthEndI(y, cal.month);
+    for (let i = first; i <= last; i++) out.push({ a: i, b: i, y, m: cal.month, label: String(idxDate(i).getUTCDate()), aria: dayText(i, true), off: i > TODAY_I, today: i === TODAY_I, col: dowMon(i) });
+  }
+  return out;
+}
+function calCell(c) {
+  const sp = spansIn(c.a, c.b), cd = condsIn(c.a, c.b);
+  const dots = sp.length ? h('span', { class: 'cdots' }, sp.slice(0, 4).map(x => { const j = spanJd(x), n = j ? spanNet(j) : 0; return h('i', { class: 'sn ' + (!j ? 'un' : n > 0.1 ? 'fed' : n < -0.1 ? 'dr' : 'ne'), style: j ? 'opacity:' + (0.55 + 0.45 * Math.min(1, Math.abs(n) * 1.5)).toFixed(2) : null }); })) : null;
+  const names = cd.map(x => x.note.split(':')[0]).join(', ');
+  const btn = h('button', { type: 'button', class: 'cc', 'data-a': c.a, 'data-b': c.b, 'data-y': c.y, 'data-m': c.m, disabled: c.off, 'aria-label': c.aria + (sp.length ? ', ' + sp.length + ' span' + (sp.length === 1 ? '' : 's') : '') + (cd.length ? ', market conditions: ' + names : '') }, c.label != null ? h('span', { class: 'cl' }, c.label) : null, dots);
+  const w = h('div', { class: 'cw' + (c.today ? ' today' : '') + (c.off ? ' off' : ''), style: c.col != null && c.a === monthStartI(c.y, c.m) ? 'grid-column-start:' + (c.col + 1) : null }, btn);
+  if (cd.length) {
+    const f = new Set(); cd.forEach(x => x.fields.forEach(k => f.add(k)));
+    w.append(h('button', { type: 'button', class: 'cmark ' + (f.has('markets') && f.has('crypto') ? 'both' : f.has('crypto') ? 'crypto' : 'markets'), 'aria-label': 'Market conditions: ' + names, title: names, onclick: e => { e.stopPropagation(); cal.note = { a: c.a, b: c.b }; calNote(); } }));
+  }
+  return w;
+}
+function paintSel() {
+  peekBody.querySelectorAll('button.cc').forEach(el => {
+    const c = { a: +el.dataset.a, b: +el.dataset.b };
+    el.classList.toggle('sel', cal.sel.some(r => overlaps(c, r)));
+    el.classList.toggle('pre', overlaps(c, cal.drag));
+    el.classList.toggle('anch', overlaps(c, cal.pend));
+  });
+}
+function calNoteNode() {
+  const n = cal.note, list = n ? condsIn(n.a, n.b) : [];
+  if (!list.length) return h('div', { class: 'calnote', hidden: true });
+  return h('div', { class: 'calnote' }, list.map(c => h('div', { class: 'fac' }, h('div', null, h('b', null, rangeText(c.a, c.b)), h('span', { class: 'conf' }, c.fields.map(fname).join(' · '))), h('div', null, c.note), h('div', { class: 'muted' }, srcLink(c.src)))),
+    h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { cal.note = null; calNote(); } }, 'Hide'));
+}
+function calNote() { const old = peekBody.querySelector('.calnote'); if (old) old.replaceWith(calNoteNode()); }
+function calVisible() {
+  if (cal.zoom === 'months') return [dayIdx(CAL_Y0, 0, 1), TODAY_I];
+  if (cal.zoom === 'weeks') return [dayIdx(cal.year, 0, 1), dayIdx(cal.year, 11, 31)];
+  return [monthStartI(cal.year, cal.month), monthEndI(cal.year, cal.month)];
+}
+function calZoom(z) {
+  if (z === cal.zoom) return;
+  cal.back.push({ zoom: cal.zoom, year: cal.year, month: cal.month }); cal.back = cal.back.slice(-20);
+  cal.zoom = z; cal.note = null;
+  if (z === 'weeks') cal.focusMonth = cal.year === CAL_Y1 ? new Date().getMonth() : 0;
+  peekCalendar(false);
+}
+function calBack() { const s = cal.back.pop(); if (!s) return; Object.assign(cal, s, { note: null }); peekCalendar(false); }
+function calStep(d) {
+  if (cal.zoom === 'weeks') cal.year = clamp(cal.year + d, CAL_Y0, CAL_Y1);
+  else if (cal.zoom === 'days') { let m = cal.month + d, y = cal.year; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } if (y >= CAL_Y0 && y <= CAL_Y1) { cal.month = m; cal.year = y; } }
+  cal.note = null; peekCalendar(false);
+}
+function drill(c) {
+  cal.back.push({ zoom: cal.zoom, year: cal.year, month: cal.month }); cal.back = cal.back.slice(-20);
+  if (cal.zoom === 'months') { cal.zoom = 'weeks'; cal.year = c.y; cal.focusMonth = c.m; }
+  else { cal.zoom = 'days'; cal.year = c.y; cal.month = c.m; }
+  cal.note = null; peekCalendar(false);
+}
+function tapSelect(c) {
+  if (cal.pend) { const p = cal.pend; cal.pend = null; addRange(Math.min(p.a, c.a), Math.max(p.b, c.b)); }
+  else { const hit = cal.sel.find(r => overlaps(c, r)); if (hit) cal.sel = cal.sel.filter(r => r !== hit); else cal.pend = { a: c.a, b: Math.min(c.b, TODAY_I) }; }
+  peekCalendar(true);
+}
+const cellTap = c => (cal.pick || cal.zoom === 'days' ? tapSelect(c) : drill(c));
+const cellOfEl = t => (t && t.closest ? t.closest('button.cc:not([disabled])') : null);
+function wireCalGrid(grid) {
+  grid.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const c = cellOfEl(e.target); if (c) cal.dragFrom = { a: +c.dataset.a, b: +c.dataset.b, el: c, moved: false };
+  });
+  grid.addEventListener('pointermove', e => {
+    const d = cal.dragFrom; if (!d || e.pointerType !== 'mouse' || !(e.buttons & 1)) return;
+    const c = cellOfEl(document.elementFromPoint(e.clientX, e.clientY)); if (!c) return;
+    if (c !== d.el) d.moved = true;
+    if (d.moved) { cal.drag = { a: Math.min(d.a, +c.dataset.a), b: Math.max(d.b, +c.dataset.b) }; paintSel(); }
+  });
+  grid.addEventListener('click', e => {
+    if (cal.noClick) return;
+    const c = cellOfEl(e.target); if (c) cellTap({ a: +c.dataset.a, b: +c.dataset.b, y: +c.dataset.y, m: +c.dataset.m });
+  });
+}
+// a drag ends anywhere on the page: it becomes one more selected range
+document.addEventListener('pointerup', () => {
+  const d = cal.dragFrom; cal.dragFrom = null;
+  if (!d || !d.moved) return;
+  const r = cal.drag; cal.drag = null; cal.noClick = true; setTimeout(() => { cal.noClick = false; }, 80);
+  if (r && peekState && peekState.kind === 'calendar') { if (cal.pend) { addRange(cal.pend.a, cal.pend.b); cal.pend = null; } addRange(r.a, r.b); peekCalendar(true); }
+});
+function saveSpans() {
+  const text = cal.draft.trim(), sel = curSel(); if (!text || !sel.length) return;
+  const at = Date.now(), ids = [];
+  sel.forEach((r, i) => { const id = 's' + at.toString(36) + i; store.spans.push({ id, from: idxIso(r.a), to: idxIso(Math.min(r.b, TODAY_I)), text: text.slice(0, 600), at }); ids.push(id); });
+  store.spans = normSpans(store.spans);
+  cal.sel = []; cal.pend = null; cal.draft = '';
+  saveNow(); say('Saved.', 1500); refreshView(true); judgeAfterSave(ids);
+}
+function forgetSpan(id) {
+  Object.values(store.readings).forEach(rd => {
+    if (rd.spanJ) delete rd.spanJ[id];
+    Object.keys(rd.steps).forEach(k => { if (k[0] !== 'D') return; const st = rd.steps[k]; st.ids = (st.ids || []).filter(i => i !== id); if (!st.ids.length) delete rd.steps[k]; });
+  });
+}
+function peekCalendar(keep) {
+  const hadInput = !!document.activeElement && document.activeElement.id === 'calText';
+  const nodes = [h('h2', null, 'Calendar')];
+  nodes.push(h('div', { class: 'calbar' },
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Zoom' }, ['months', 'weeks', 'days'].map(z => h('button', { type: 'button', 'aria-pressed': String(cal.zoom === z), onclick: () => calZoom(z) }, cap(z)))),
+    h('button', { type: 'button', class: 'pick', 'aria-pressed': String(cal.pick), onclick: () => { cal.pick = !cal.pick; peekCalendar(true); } }, 'Select')));
+  const title = cal.zoom === 'months' ? CAL_Y0 + ' – ' + CAL_Y1 : cal.zoom === 'weeks' ? String(cal.year) : MONTHS[cal.month] + ' ' + cal.year;
+  const atStart = cal.zoom === 'weeks' ? cal.year <= CAL_Y0 : cal.year <= CAL_Y0 && cal.month === 0, atEnd = cal.zoom === 'weeks' ? cal.year >= CAL_Y1 : cal.year >= CAL_Y1 && cal.month >= new Date().getMonth();
+  nodes.push(h('div', { class: 'calnav' },
+    cal.back.length ? h('button', { type: 'button', class: 'linkbtn quiet', onclick: calBack }, 'Back') : h('span'),
+    h('b', { class: 'caltitle' }, title),
+    cal.zoom === 'months' ? h('span') : h('span', { class: 'arrows' },
+      h('button', { type: 'button', class: 'act', 'aria-label': cal.zoom === 'weeks' ? 'Previous year' : 'Previous month', disabled: atStart, onclick: () => calStep(-1) }, '‹'),
+      h('button', { type: 'button', class: 'act', 'aria-label': cal.zoom === 'weeks' ? 'Next year' : 'Next month', disabled: atEnd, onclick: () => calStep(1) }, '›'))));
+  // the grid
+  const cells = calCells(), grid = h('div', { class: 'calgrid z-' + cal.zoom });
+  if (cal.zoom === 'months') {
+    grid.append(h('div', { class: 'calrow calhead' }, h('span'), 'JFMAMJJASOND'.split('').map(ch => h('span', { class: 'ch' }, ch))));
+    for (let yy = CAL_Y0; yy <= CAL_Y1; yy++) grid.append(h('div', { class: 'calrow' }, h('span', { class: 'cy' }, String(yy)), cells.filter(c => c.y === yy).map(calCell)));
+  } else if (cal.zoom === 'weeks') {
+    for (let m = 0; m < 12; m++) { const cs = cells.filter(c => c.m === m); if (cs[0] && cs[0].a > TODAY_I) continue; grid.append(h('div', { class: 'calgroup', 'data-month': m }, h('span', { class: 'cgl' }, MON[m]), h('div', { class: 'gw' }, cs.map(calCell)))); }
+  } else {
+    grid.append(h('div', { class: 'calhead7' }, 'MTWTFSS'.split('').map(ch => h('span', { class: 'ch' }, ch))), h('div', { class: 'days7' }, cells.map(calCell)));
+  }
+  wireCalGrid(grid);
+  nodes.push(grid, calNoteNode());
+  // the one line: what were you doing?
+  const sel = curSel();
+  if (sel.length) {
+    const save = h('button', { type: 'button', class: 'calsave', disabled: !cal.draft.trim(), onclick: saveSpans }, 'Save');
+    const inp = h('input', { id: 'calText', type: 'text', maxlength: 600, autocomplete: 'off', value: cal.draft, 'aria-label': 'What were you doing?', oninput: e => { cal.draft = e.target.value; save.disabled = !cal.draft.trim(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveSpans(); } } });
+    nodes.push(h('div', { class: 'calsel' },
+      h('div', { class: 'calsum' }, h('span', null, sel.map(r => lengthText(r.a, Math.min(r.b, TODAY_I))).join(' · ')), h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { cal.sel = []; cal.pend = null; peekCalendar(true); } }, 'Clear')),
+      h('label', { for: 'calText' }, 'What were you doing?'),
+      h('div', { class: 'calwrite' }, inp, save)));
+  }
+  // spans in view, as tappable lines
+  const vis = calVisible(), sps = spansIn(vis[0], vis[1]);
+  if (sps.length) {
+    nodes.push(h('h3', null, 'Your spans'));
+    sps.slice(0, 8).forEach(sp => {
+      const j = spanJd(sp), a = isoIdx(sp.from), b = isoIdx(sp.to), net = j ? spanNet(j) : 0;
+      nodes.push(h('button', { type: 'button', class: 'crow', onclick: () => openPeek('span', sp.id) },
+        h('span', { class: 'ct' }, h('i', { class: 'sn inl ' + (!j ? 'un' : net > 0.1 ? 'fed' : net < -0.1 ? 'dr' : 'ne') }), j ? kindName(j) : clip(sp.text, 36)),
+        h('span', { class: 'cm' }, lengthText(a, b) + (j && j.place ? ' · ' + j.place : '')),
+        h('span', { class: 'cw' }, j ? clip(j.read, 120) : clip(sp.text, 120)),
+        j ? null : h('span', { class: 'cm' }, unjudgedNote(sp))));
+    });
+    if (sps.length > 8) nodes.push(h('p', { class: 'muted' }, 'and ' + (sps.length - 8) + ' more.'));
+  }
+  show(nodes, keep);
+  paintSel();
+  if (hadInput) { const t = $('#calText'); if (t) { t.focus(); const n = t.value.length; try { t.setSelectionRange(n, n); } catch (x) { /* ignore */ } } }
+  if (cal.focusMonth != null) { const g = peekBody.querySelector('[data-month="' + cal.focusMonth + '"]'); cal.focusMonth = null; if (g) peekBody.scrollTop = Math.max(0, g.getBoundingClientRect().top - peekBody.getBoundingClientRect().top + peekBody.scrollTop - 150); }
+}
+
+// ---------------------------------------------------------------- span peek
+function effRow(e) {
+  const b = BYID[e.pathId]; if (!b) return null;
+  return h('button', { type: 'button', class: 'crow', onclick: () => openPeek('path', b.id) },
+    h('span', { class: 'ct' }, b.title),
+    h('span', { class: 'cm' }, fname(b.home) + ' · ' + leanText(e.lean)),
+    e.why ? h('span', { class: 'cw' }, e.why) : null);
+}
+// the person's text with the words the reading leaned on picked out
+function marked(text, quotes) {
+  const hits = [];
+  quotes.forEach(q => { const i = text.indexOf(q); if (i >= 0 && !hits.some(x => i < x[1] && i + q.length > x[0])) hits.push([i, i + q.length]); });
+  hits.sort((p, q) => p[0] - q[0]);
+  const out = []; let at = 0;
+  hits.forEach(x => { out.push(text.slice(at, x[0]), h('mark', null, text.slice(x[0], x[1]))); at = x[1]; });
+  out.push(text.slice(at));
+  return out;
+}
+function peekSpan(id, keep) {
+  const sp = spanById(id); if (!sp) return;
+  const a = isoIdx(sp.from), b = isoIdx(sp.to), rd = view && view.reading, j = spanJd(sp), own = store.spans.some(x => x.id === id);
+  const nodes = [h('h2', null, j ? kindName(j) : 'A span you marked')];
+  nodes.push(h('div', { class: 'meta' }, h('span', null, rangeText(a, b)), h('span', null, lengthText(a, b)), j && j.place ? h('span', null, j.place) : null));
+  nodes.push(h('p', { class: 'muted', style: 'margin:0 0 4px' }, h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => openPeek('calendar') }, 'Back to the calendar')));
+  nodes.push(h('h3', null, 'In your words'));
+  if (cal.edit === id && own) {
+    const ta2 = h('textarea', { id: 'spanText', rows: 3, maxlength: 600, 'aria-label': 'What were you doing?' }, sp.text);
+    nodes.push(ta2, h('p', null,
+      h('button', { type: 'button', class: 'linkbtn', onclick: () => { const t = ta2.value.trim(); if (!t) return; const x = store.spans.find(y => y.id === id); x.text = t.slice(0, 600); forgetSpan(id); cal.edit = null; saveNow(); refreshView(true); judgeAfterSave([id]); } }, 'Save'),
+      ' ', h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { cal.edit = null; openPeek('span', id, true); } }, 'Cancel')));
+  } else nodes.push(h('blockquote', null, j ? marked(sp.text, j.quotes) : sp.text));
+  if (j) {
+    nodes.push(h('p', { class: 'why' }, j.read));
+  } else {
+    nodes.push(h('p', { class: 'muted' }, unjudgedNote(sp), rd && stepOfSpan(rd, id) && canRetry() ? [' ', retryBtn(stepOfSpan(rd, id))] : null));
+  }
+  const known = condsIn(a, b);
+  if (known.length || (j && j.conditions.length)) {
+    nodes.push(h('h3', null, 'Conditions then'));
+    known.forEach(c => nodes.push(h('div', { class: 'fac' }, h('div', null, h('b', null, rangeText(c.a, c.b)), h('span', { class: 'conf' }, c.fields.map(fname).join(' · ') + ' · known date')), h('div', null, c.note), h('div', { class: 'muted' }, srcLink(c.src)))));
+    if (j) j.conditions.forEach(c => nodes.push(h('div', { class: 'fac' }, h('div', null, h('b', null, fname(c.field)), ' · ' + (STATEWORD[c.state] || 'something else')), h('div', null, c.read), c.sources.length ? h('ul', { class: 'src' }, c.sources.map(u => h('li', null, srcLink(u)))) : null)));
+  }
+  if (j) {
+    const fed = j.effects.filter(e => e.lean >= 0.05 && BYID[e.pathId]), dr = j.effects.filter(e => e.lean <= -0.05 && BYID[e.pathId]), pass = j.effects.filter(e => Math.abs(e.lean) < 0.05 && BYID[e.pathId]);
+    nodes.push(h('h3', null, 'Fed', h('small', null, 'paths this span helped')));
+    if (fed.length) fed.forEach(e => nodes.push(effRow(e))); else nodes.push(h('p', { class: 'muted' }, 'None.'));
+    nodes.push(h('h3', null, 'Drained', h('small', null, 'paths it cost')));
+    if (dr.length) dr.forEach(e => nodes.push(effRow(e))); else nodes.push(h('p', { class: 'muted' }, 'None.'));
+    if (pass.length) nodes.push(h('p', { class: 'muted' }, 'Passed by: ' + pass.map(e => BYID[e.pathId].title).join('; ') + '.'));
+  }
+  if (own && cal.edit !== id) nodes.push(h('p', { style: 'margin-top:22px' },
+    h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { cal.edit = id; openPeek('span', id, true); } }, 'Edit words'), ' ',
+    h('button', { type: 'button', class: 'linkbtn quiet', onclick: e => { if (cal.arm !== id) { cal.arm = id; e.target.textContent = 'Really remove?'; return; } cal.arm = null; forgetSpan(id); store.spans = store.spans.filter(x => x.id !== id); saveNow(); refreshView(true); openPeek('calendar'); } }, cal.arm === id ? 'Really remove?' : 'Remove')));
+  show(nodes, keep);
+}
+// spans whose judgement touched a path, with the lean
+function spansTouching(pathId) {
+  const out = [];
+  allSpans().forEach(sp => { const j = spanJd(sp); const e = j && j.effects.find(x => x.pathId === pathId); if (e) out.push({ sp, e }); });
+  return out.sort((p, q) => (p.sp.from < q.sp.from ? -1 : 1));
+}
 
 // ---------------------------------------------------------------- notebook UI
 const ta = $('#text');
@@ -1787,7 +2285,7 @@ menu.addEventListener('click', e => {
   if (m === 'research') { setMenu(false); runResearch(); return; }
   if (m === 'clear') {
     if (!clearArmed) { clearArmed = true; e.target.textContent = 'Really clear everything?'; return; }
-    store = { v: 4, text: '', readings: {}, lastKey: null, research: null }; saveNow(); state.showExample = true; paintText(); setMenu(false); refreshView(true); say('Cleared.', 1800);
+    store = { v: 4, text: '', readings: {}, lastKey: null, research: null, spans: [] }; saveNow(); state.showExample = true; paintText(); setMenu(false); refreshView(true); say('Cleared.', 1800);
   }
 });
 $('#file').addEventListener('change', e => {
@@ -1798,7 +2296,7 @@ $('#file').addEventListener('change', e => {
     try {
       const o = JSON.parse(String(fr.result));
       if (!o || typeof o.text !== 'string') throw new Error('not a notebook');
-      const ns = { v: 4, text: o.text.slice(0, 200000), readings: {}, lastKey: null, research: normResearch(o.research) };
+      const ns = { v: 4, text: o.text.slice(0, 200000), readings: {}, lastKey: null, research: normResearch(o.research), spans: normSpans(o.spans) };
       if (o.readings && typeof o.readings === 'object') for (const k in o.readings) { const r = normReading(o.readings[k], null); if (r) ns.readings[k] = r; }
       ns.lastKey = ns.readings[o.lastKey] ? o.lastKey : null;
       store = ns; saveNow(); state.showExample = !store.text.trim(); paintText(); refreshView(true); say('Imported.', 2000);
@@ -1826,10 +2324,11 @@ getSample().then(s => {
 });
 
 // small hook for testing
-window.__lookback = { normReading, normL, fit, openPeek, closePeek, showTab, runRead, retryAll, runResearch, get view() { return view; }, get store() { return store; } };
+window.__lookback = { normReading, normL, fit, openPeek, closePeek, showTab, runRead, retryAll, runResearch, cal, lengthText, get spans() { return store.spans; }, get view() { return view; }, get store() { return store; } };
 
 // ?debug: the exact prompt strings the page sends, and the validators, so a harness can run them through a real model
 if (/[?&]debug(=|&|$)/.test(location.search)) {
+  const allSpansFor = (rd, id) => (rd === EXAMPLE_READING ? EX_SPANS : []).concat(store.spans).find(x => x.id === id);
   const withCtx = (rd, fn) => { setCtx(rd); try { return fn(); } finally { setCtx(view && view.reading); } };
   const plan = rd => {
     const A = rd.A, places = distinctPlaces(A), fields = withCtx(rd, () => touchedFields(A)), groups = groupsR(A), q = quotas(A);
@@ -1840,6 +2339,7 @@ if (/[?&]debug(=|&|$)/.test(location.search)) {
     rd = rd || (EX && text.trim() === EX.text.trim() ? EXAMPLE_READING : null);
     if (!rd) return out;
     const pl = plan(rd), s = search !== false;
+    { const sps = rd === EXAMPLE_READING ? EX_SPANS : store.spans; out.D = []; for (let i = 0; i < sps.length; i += D_MAX) { const c = sps.slice(i, i + D_MAX); out.D.push({ ids: c.map(x => x.id), prompt: withCtx(rd, () => promptD(rd, c)) }); } }
     out.L = pl.places.map(p => ({ key: p.key, prompt: promptL(rd.A, p, pl.fields, s) }));
     out.R = pl.groups.map(g => ({ field: g.field.id, prompt: promptR(rd.A, g, pl.quotas[g.field.id] || 0, s) }));
     withCtx(rd, () => {
@@ -1852,10 +2352,11 @@ if (/[?&]debug(=|&|$)/.test(location.search)) {
   window.__lookbackPrompts = {
     dump, plan, sizes: (text, rd) => { const d = dump(text, rd); const o = { A: d.A.length, C: (d.C || '').length, research: (d.research || '').length }; ['L', 'R', 'B'].forEach(k => { o[k] = (d[k] || []).map(x => x.prompt.length); }); return o; },
     A: promptA, L: promptL, R: promptR, C: promptC, research: promptResearch,
+    D: (rd, ids) => withCtx(rd, () => promptD(rd, ids.map(i => allSpansFor(rd, i)).filter(Boolean))),
     B: (rd, ids) => withCtx(rd, () => promptB(rd, ids.map(id => BYID[id]).filter(Boolean))),
     chunksB: rd => withCtx(rd, () => chunkBets(BETS, rd).map(c => c.map(b => b.id))),
     // validators: feed a model's parsed answer through the same checks the page uses
-    norm: { A: normA, L: normL, R: normR, paths: normPaths, C: normC, research: normResearch, reading: normReading, finishRegret },
+    norm: { A: normA, L: normL, R: normR, paths: normPaths, C: normC, D: normD, research: normResearch, reading: normReading, finishRegret },
     ctx: rd => { setCtx(rd); return BETS.length; },
     example: EX, exampleReading: EXAMPLE_READING
   };

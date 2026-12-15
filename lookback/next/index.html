@@ -14,6 +14,7 @@
   --hover:rgba(55,53,47,.06); --accent:#2383e2; --shadow:0 8px 30px rgba(15,15,15,.12),0 0 0 1px rgba(15,15,15,.06);
   --writing:#b8742f; --music:#b5547a; --markets:#3a8f7b; --athletics:#4b7fb8;
   --ai:#6c8ab3; --crypto:#a68a2f; --conventional:#8a8a7e; --other:#999;
+  --fed:var(--markets); --drained:var(--writing);
   --x0:#8d6e63; --x1:#6f8f72; --x2:#7e6fa3; --x3:#a0707a; --x4:#5f8a99; --x5:#9a8a52;
   --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:light;
@@ -224,6 +225,76 @@ svg{display:block}
 #peekbody .crow .cd{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--dim)}
 #peekbody .newtag{margin-left:8px;font-size:11px;font-weight:400;color:var(--dim);border:1px solid var(--rule);border-radius:8px;padding:0 6px}
 
+/* calendar and spans */
+#peek.wide{width:min(660px,100%)}
+#peekbody .calbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 2px}
+#peekbody .seg{display:inline-flex;gap:2px;margin-left:-10px}
+#peekbody .seg button,#peekbody .pick{min-height:44px;padding:0 10px;font-size:14px;color:var(--dim);border-radius:6px}
+#peekbody .seg button:hover,#peekbody .pick:hover{color:var(--ink)}
+#peekbody .seg button[aria-pressed="true"],#peekbody .pick[aria-pressed="true"]{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1.5px}
+#peekbody .calnav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px}
+#peekbody .calnav>.linkbtn{justify-self:start;margin-left:0}
+#peekbody .calnav .caltitle{font-weight:500;text-align:center;padding:0 6px}
+#peekbody .calnav .arrows{justify-self:end;display:inline-flex;margin-right:-8px}
+#peekbody .calnav .act{font-size:20px}
+#peekbody .calgrid{user-select:none;-webkit-user-select:none;margin:4px 0 8px}
+#peekbody .calrow{display:grid;grid-template-columns:34px repeat(12,minmax(0,1fr));gap:3px;align-items:center;margin-bottom:3px}
+#peekbody .calrow .cy{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#peekbody .ch{font-size:11px;color:var(--dim);text-align:center}
+#peekbody .cw{position:relative;min-width:0}
+#peekbody .cc{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:28px;padding:0;border-radius:5px;background:var(--hover);font-size:12px;color:var(--ink);overflow:hidden;touch-action:manipulation}
+#peekbody .cc:hover:not([disabled]){background:var(--faint)}
+#peekbody .cc[disabled]{cursor:default}
+#peekbody .cw.off .cc{opacity:.3}
+#peekbody .cc.sel,#peekbody .cc.pre{background:color-mix(in srgb,var(--accent) 24%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+#peekbody .cc.anch{background:color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+#peekbody .cw.today .cc{box-shadow:inset 0 0 0 1px var(--dim)}
+#peekbody .cw.today .cc.sel,#peekbody .cw.today .cc.anch{box-shadow:inset 0 0 0 1.5px var(--accent)}
+#peekbody .cdots{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:100%}
+#peekbody .sn{width:7px;height:7px;border-radius:50%;background:var(--dim);display:block;flex:none;box-sizing:border-box}
+#peekbody .sn.un{opacity:.5}
+#peekbody .sn.fed{background:var(--fed)}
+#peekbody .sn.ne{background:var(--dim)}
+#peekbody .sn.dr{background:transparent;border:1.5px solid var(--drained)}
+#peekbody .sn.inl{display:inline-block;margin-right:8px;vertical-align:middle}
+#peekbody .cmark{position:absolute;left:3px;right:3px;bottom:1px;height:3px;border-radius:2px;background:var(--markets);opacity:.7;padding:0}
+#peekbody .cmark::before{content:"";position:absolute;left:-3px;right:-3px;top:-8px;bottom:-1px}
+#peekbody .cmark.crypto{background:var(--crypto)}
+#peekbody .cmark.both{background:linear-gradient(90deg,var(--markets) 50%,var(--crypto) 50%)}
+#peekbody .calgroup{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;align-items:start;margin-bottom:8px}
+#peekbody .cgl{font-size:12px;color:var(--dim);padding-top:10px}
+#peekbody .gw{display:flex;flex-wrap:wrap;gap:3px}
+#peekbody .gw .cw{width:42px}
+#peekbody .z-weeks .cc{height:36px}
+#peekbody .calhead7,#peekbody .days7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#peekbody .calhead7{margin-bottom:3px}
+#peekbody .z-days .cc{height:50px;align-items:flex-start;justify-content:flex-start;padding:5px 6px;font-size:13px}
+#peekbody .z-days .cdots{position:absolute;left:6px;right:6px;bottom:7px;justify-content:flex-start}
+#peekbody .cw.today .cl{font-weight:600}
+#peekbody blockquote mark{background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--dim);text-decoration-thickness:1px;text-underline-offset:3px}
+#peekbody .calnote{margin:4px 0 8px;padding:10px 12px 0;border-radius:6px;background:var(--hover);font-size:14px}
+#peekbody .calnote .fac{margin:0 0 10px}
+#peekbody .calnote .linkbtn{min-height:36px}
+#peekbody .calsel{position:sticky;bottom:0;margin:10px -28px 0;padding:10px 28px 14px;background:var(--panel);border-top:1px solid var(--faint);z-index:3}
+#peekbody .calsum{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+#peekbody .calsum .quiet{min-height:36px}
+#peekbody .calsel label{display:block;font-size:13px;color:var(--dim);margin:4px 0 6px}
+#peekbody .calwrite{display:flex;gap:8px}
+#peekbody .calwrite input,#peekbody textarea#spanText{flex:1;min-width:0;min-height:44px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
+#peekbody textarea#spanText{display:block;width:100%;padding:8px 10px;line-height:1.5;resize:vertical}
+#peekbody .calwrite input:focus-visible,#peekbody textarea#spanText:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#peekbody .calsave{min-height:44px;padding:0 16px;border-radius:6px;font-weight:500;box-shadow:0 0 0 1px var(--rule)}
+#peekbody .calsave:hover:not([disabled]){background:var(--hover)}
+#peekbody .calsave[disabled]{opacity:.4;cursor:default}
+.sband{cursor:pointer}
+.sband.fed{fill:var(--ink)}
+.sband.dr{fill:var(--ink);stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.snode{cursor:pointer;outline:0}
+.snode .hit{fill:transparent}
+.snode.fed .nd{fill:var(--ink)}
+.snode.dr .nd{fill:var(--bg);stroke:var(--ink);stroke-width:1.4}
+.snode:focus-visible .nd{stroke:var(--accent);stroke-width:2}
+
 #toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--ink);color:var(--bg);font-size:13px;padding:7px 14px;border-radius:18px;z-index:80;pointer-events:none;text-align:center}
 #file{display:none}
 
@@ -239,8 +310,15 @@ svg{display:block}
 }
 @media (max-width:520px){
   #crumb .hide-s,#legend .hide-s{display:none}
-  #crumb .crumbbtn{padding:0 4px;margin-left:0}
-  #crumb{gap:2px}
+  #crumb .crumbbtn{padding:0 3px;margin-left:0;font-size:13px}
+  #crumb{gap:1px}
+  #crumb .tag{padding:0 5px;font-size:11px;margin-left:0}
+}
+@media (max-width:380px){
+  #crumb .tag{display:none}
+}
+@media (max-width:340px){
+  #crumb .crumbbtn{font-size:12px;padding:0 2px}
 }
 @media (prefers-reduced-motion:no-preference){
   #peek{animation:slide .16s ease-out}
@@ -251,7 +329,7 @@ svg{display:block}
 <body>
 <div id="app">
   <header id="bar">
-    <nav id="crumb" aria-label="Breadcrumb"><span class="hide-s">Lookback</span><span class="sep hide-s">/</span><b class="hide-s">Notebook</b><span class="sep hide-s">/</span><span class="hide-s" id="range">2016 – 2026</span><button class="crumbbtn" id="characterBtn" aria-label="Character" aria-pressed="false">Character</button><button class="crumbbtn" id="closureBtn" aria-label="Closure" aria-pressed="false">Closure</button><button class="crumbbtn" id="nowBtn" aria-label="Now" aria-pressed="false">Now</button><span class="tag" id="tag" hidden></span></nav>
+    <nav id="crumb" aria-label="Breadcrumb"><span class="hide-s">Lookback</span><span class="sep hide-s">/</span><b class="hide-s">Notebook</b><span class="sep hide-s">/</span><span class="hide-s" id="range">2016 – 2026</span><button class="crumbbtn" id="characterBtn" aria-label="Character" aria-pressed="false">Character</button><button class="crumbbtn" id="closureBtn" aria-label="Closure" aria-pressed="false">Closure</button><button class="crumbbtn" id="nowBtn" aria-label="Now" aria-pressed="false">Now</button><button class="crumbbtn" id="calendarBtn" aria-label="Calendar" aria-pressed="false">Calendar</button><span class="tag" id="tag" hidden></span></nav>
     <button class="act txt" id="readBtn" hidden title="Read the notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v13h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4z"/><path d="M12 6v13"/></svg><span id="readLbl">Read</span></button>
     <button class="act" id="howBtn" title="How it reads you" aria-label="How it reads you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <span id="zoomgrp">
