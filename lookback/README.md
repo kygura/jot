@@ -34,7 +34,7 @@ You rate the first two from 0 to 3. The third comes from the wave data. When a y
 
 ## Run
 
-Open `index.html` in a browser. No build step. Data stays in the browser's localStorage. Export it as JSON from the Setup section.
+Open `index.html` in a browser, or `npm install && npm run dev`. `npm run build` writes every page to `dist/` (Vite, multi-page); Vercel builds this folder and sends `/` to the current page in `next/`. Data stays in the browser's localStorage. Export it as JSON from the Setup section.
 
 ## Wave data
 
