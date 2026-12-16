@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lookback · Character creation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbfa; --panel:#ffffff; --ink:#37352f; --dim:#787774; --faint:#e9e9e7; --rule:#dcdcd9;
+  --hover:rgba(55,53,47,.06); --accent:#2383e2; --shadow:0 8px 30px rgba(15,15,15,.08),0 0 0 1px rgba(15,15,15,.06);
+  --fill:#2383e2;
+  --drive:#b8742f; --grit:#8d6e63; --nerve:#3a8f7b; --curiosity:#7e6fa3; --presence:#b5547a; --body:#4b7fb8;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#191919; --panel:#202020; --ink:#e3e2e0; --dim:#9b9a97; --faint:#2b2b2b; --rule:#363635;
+  --hover:rgba(255,255,255,.07); --accent:#529cca; --shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.07);
+  --fill:#529cca;
+  --drive:#d09a5c; --grit:#b89387; --nerve:#5fb7a0; --curiosity:#a597c9; --presence:#d77ea0; --body:#7aa8d9;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+header{padding:22px 28px 6px;max-width:1180px;margin:0 auto}
+header h1{font-size:20px;font-weight:600;margin:0}
+header p{margin:4px 0 0;color:var(--dim);max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;padding:18px 28px 40px;max-width:1180px;margin:0 auto}
+@media (max-width:860px){main{grid-template-columns:1fr;padding:14px 16px 32px}header{padding:18px 16px 4px}}
+.card{background:var(--panel);border-radius:10px;box-shadow:var(--shadow);padding:20px 22px}
+.tabs{display:flex;gap:4px;margin:-6px 0 16px;border-bottom:1px solid var(--faint)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 10px;font:inherit;color:var(--dim);cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:500}
+.progress{display:flex;gap:4px;margin-bottom:16px}
+.progress i{flex:1;height:4px;border-radius:2px;background:var(--faint);cursor:pointer}
+.progress i.done{background:var(--dim)}
+.progress i.on{background:var(--ink)}
+.kicker{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.scene h2{font-size:18px;font-weight:500;margin:6px 0 16px;line-height:1.35}
+.opt{display:block;width:100%;text-align:left;background:none;border:1px solid var(--rule);border-radius:8px;padding:11px 14px;margin:0 0 8px;font:inherit;color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+.opt:hover,.opt:focus-visible{background:var(--hover);outline:none}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--hover)}
+.opt small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.linkbtn{background:none;border:0;color:var(--dim);font:inherit;cursor:pointer;padding:4px 0}
+.linkbtn:hover{color:var(--ink)}
+.linkbtn:disabled{opacity:.35;cursor:default}
+.slider{margin:0 0 16px}
+.slider .top{display:flex;justify-content:space-between;align-items:baseline}
+.slider b{font-weight:500}
+.slider .val{color:var(--dim);font-size:12px}
+.slider input{width:100%;accent-color:var(--c);margin:6px 0 2px}
+.slider .poles{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+.slider .from{font-size:12px;color:var(--dim)}
+.hexwrap{position:relative}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.ring{fill:none;stroke:var(--faint)}
+.ring.outer{stroke:var(--rule)}
+.spoke{stroke:var(--faint)}
+.shape{fill:var(--fill);fill-opacity:.18;stroke:var(--fill);stroke-width:2;stroke-linejoin:round}
+.ghost{fill:none;stroke:var(--dim);stroke-dasharray:3 4;stroke-opacity:.6}
+.vtx{stroke:var(--panel);stroke-width:2}
+.vtx.unsure{fill-opacity:.35}
+.lab{font-size:13px;font-weight:500;fill:var(--ink)}
+.pole{font-size:11px;fill:var(--dim)}
+.who{text-align:center;margin-top:4px}
+.who .arch{font-size:22px;font-weight:600;margin:0}
+.who .line{color:var(--dim);margin:2px 0 0}
+.who .temper{margin:10px 0 0;font-size:13px}
+.who .temper span{color:var(--dim)}
+h3{font-size:13px;font-weight:600;margin:22px 0 8px;display:flex;gap:8px;align-items:baseline}
+h3 small{font-weight:400;color:var(--dim)}
+.trait{display:grid;grid-template-columns:210px 1fr 64px;gap:10px;align-items:center;font-size:13px;padding:3px 0}
+.trait .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trait .n i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:1px}
+.trait .bar{position:relative;height:6px;background:var(--faint);border-radius:3px}
+.trait .bar u{position:absolute;top:-3px;width:1px;height:12px;background:var(--rule);left:50%}
+.trait .bar s{position:absolute;top:0;height:6px;border-radius:3px;background:var(--c);opacity:.25}
+.trait .bar b{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);transition:left .35s}
+.trait .c{color:var(--dim);font-size:12px;text-align:right}
+@media (max-width:520px){.trait{grid-template-columns:120px 1fr 56px}}
+.foot{display:flex;gap:14px;margin-top:18px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:500;cursor:pointer}
+.btn.quiet{background:none;color:var(--ink);border:1px solid var(--rule)}
+.note{color:var(--dim);font-size:12px}
+.done h2{font-size:18px;font-weight:500;margin:4px 0 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Character creation</h1>
+  <p>Answer a few scenes. Each answer nudges eleven underlying qualities, which fold into six axes on the hexagon. No end of any axis is better: different shapes suit different paths. Tune the result with the sliders afterwards.</p>
+</header>
+<main>
+  <section class="card" id="left">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-scenes" aria-selected="true">Scenes</button>
+      <button role="tab" id="tab-tune" aria-selected="false">Tune</button>
+    </div>
+    <div id="pane"></div>
+  </section>
+  <section class="card">
+    <div class="hexwrap"><svg id="hex" viewBox="-250 -215 500 430" role="img" aria-label="Character hexagon"></svg></div>
+    <div class="who" aria-live="polite">
+      <p class="arch" id="arch"></p>
+      <p class="line" id="archline"></p>
+      <p class="temper" id="temper"></p>
+    </div>
+    <h3>Qualities <small>what the six axes are made of</small></h3>
+    <div id="traits"></div>
+    <div class="foot">
+      <button class="btn quiet" id="copy">Copy sheet as JSON</button>
+      <button class="linkbtn" id="reset">Start over</button>
+      <span class="note" id="copied"></span>
+    </div>
+  </section>
+</main>
+<script>
+// ---------------------------------------------------------------- model
+// The eleven qualities and their poles are the same as in next/app.js, so the copied sheet drops into Lookback.
+const POLES = { 'conscientiousness': ['loose', 'thorough'], 'risk appetite': ['cautious', 'bold'], 'openness': ['set in ways', 'curious'], 'extraversion': ['private', 'outgoing'], 'agreeableness': ['blunt', 'accommodating'], 'steadiness under pressure': ['rattled', 'steady'], 'patience with slow feedback': ['needs it fast', 'can wait years'], 'need for novelty': ['likes the familiar', 'restless'], 'tolerance for obscurity': ['needs an audience', 'fine unseen'], 'competitiveness': ['self-paced', 'competitive'], 'physical durability': ['fragile', 'hardy'] };
+const TRAITS = Object.keys(POLES);
+
+// Six axes. Each quality belongs to exactly one; sign -1 means its high end pulls the axis down.
+const AXES = [
+  { key: 'drive', label: 'Drive', poles: ['unhurried', 'driven'], parts: [['risk appetite', 1], ['competitiveness', 1]] },
+  { key: 'grit', label: 'Grit', poles: ['flits', 'grinds'], parts: [['conscientiousness', 1], ['patience with slow feedback', 1]] },
+  { key: 'nerve', label: 'Nerve', poles: ['shaken', 'steady'], parts: [['steadiness under pressure', 1]] },
+  { key: 'curiosity', label: 'Curiosity', poles: ['settled', 'roving'], parts: [['openness', 1], ['need for novelty', 1]] },
+  { key: 'presence', label: 'Presence', poles: ['private', 'out front'], parts: [['extraversion', 1], ['agreeableness', 1], ['tolerance for obscurity', -1]] },
+  { key: 'body', label: 'Body', poles: ['fragile', 'hardy'], parts: [['physical durability', 1]] }
+];
+const AXIS_OF = {}; AXES.forEach(a => a.parts.forEach(([t, s]) => { AXIS_OF[t] = { axis: a.key, sign: s }; }));
+
+// Shorthand for scene effects.
+const K = { con: 'conscientiousness', risk: 'risk appetite', open: 'openness', ext: 'extraversion', agr: 'agreeableness', steady: 'steadiness under pressure', pat: 'patience with slow feedback', nov: 'need for novelty', obs: 'tolerance for obscurity', comp: 'competitiveness', body: 'physical durability' };
+const SCENES = [
+  { title: 'A stranger offers you a stake in a venture that may fold within the year.', opts: [
+    ['Put in more than is comfortable.', { risk: .22, steady: .05 }],
+    ['Put in a little and watch it closely.', { con: .1, risk: .02 }],
+    ['Pass, and ask again in a year.', { risk: -.2, pat: .1 }] ] },
+  { title: 'Eight months into a piece of work, nobody has noticed it.', opts: [
+    ['Keep going. It isn’t for them yet.', { pat: .2, obs: .2 }],
+    ['Show it louder, and find the room that will look.', { ext: .15, obs: -.18 }],
+    ['Start something new.', { nov: .2, pat: -.15 }] ] },
+  { title: 'A rival beats you, in front of everyone.', opts: [
+    ['Study what they did and come back for them.', { comp: .22, con: .08 }],
+    ['Shrug. You were racing your own last effort.', { comp: -.2, steady: .1 }],
+    ['It stays with you for weeks.', { steady: -.2, comp: .06 }] ] },
+  { title: 'The road forks in a town you have never seen.', opts: [
+    ['Take the one the locals avoid.', { open: .15, nov: .15, risk: .06 }],
+    ['Ask around, then pick.', { ext: .1, agr: .1, con: .05 }],
+    ['Take the road you know leads somewhere.', { nov: -.2, con: .1 }] ] },
+  { title: 'Ten days of hard travel with a heavy pack.', opts: [
+    ['Carry it and sleep anywhere.', { body: .25, steady: .05 }],
+    ['Pace it, rest often, arrive intact.', { con: .1, pat: .06, body: -.05 }],
+    ['Find a cart, and someone to share it with.', { ext: .1, body: -.15 }] ] },
+  { title: 'The party settles on a plan you think is wrong.', opts: [
+    ['Say so, flatly.', { agr: -.2, ext: .05 }],
+    ['Go along, and quietly cover the gap yourself.', { agr: .2, con: .05 }],
+    ['Split off and do it your way.', { ext: -.15, risk: .1 }] ] },
+  { title: 'The plan falls apart the night before.', opts: [
+    ['Improvise. It’s more fun now.', { steady: .15, nov: .1, con: -.1 }],
+    ['Stay up rebuilding it properly.', { con: .15, pat: .05, body: -.05 }],
+    ['Feel the floor drop, then recover by morning.', { steady: -.15, pat: .05 }] ] },
+  { title: 'An evening at the inn.', opts: [
+    ['The middle of the table.', { ext: .2, obs: -.1 }],
+    ['A corner seat, a book, half listening.', { ext: -.2, obs: .1, open: .05 }],
+    ['Arm-wrestling for the next round.', { comp: .15, body: .12 }] ] },
+  { title: 'A master offers to teach you, but it takes five years.', opts: [
+    ['Accept.', { pat: .2, con: .1, nov: -.1 }],
+    ['Take one year, then see.', { open: .1, nov: .05 }],
+    ['Teach yourself, faster.', { risk: .05, nov: .1, pat: -.1, comp: .05 }] ] }
+].map(s => ({ title: s.title, opts: s.opts.map(([text, fx]) => ({ text, fx: Object.fromEntries(Object.entries(fx).map(([k, v]) => [K[k], v])) })) }));
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const state = { answers: SCENES.map(() => null), tweak: Object.fromEntries(AXES.map(a => [a.key, 0])), at: 0, tab: 'scenes' };
+
+// qualities from scenes, before tuning
+function baseTraits() {
+  const lv = Object.fromEntries(TRAITS.map(t => [t, .5])), seen = Object.fromEntries(TRAITS.map(t => [t, 0]));
+  state.answers.forEach((ai, si) => { if (ai == null) return; for (const [t, d] of Object.entries(SCENES[si].opts[ai].fx)) { lv[t] += d; seen[t]++; } });
+  return TRAITS.map(t => ({ name: t, level: clamp(lv[t]), seen: seen[t] }));
+}
+// tuning moves an axis; the move is spread over its qualities (inverted ones move the other way)
+function traits() {
+  return baseTraits().map(t => { const m = AXIS_OF[t.name]; return Object.assign(t, { level: clamp(t.level + m.sign * state.tweak[m.axis]), tuned: state.tweak[m.axis] !== 0 }); });
+}
+function axisValue(a, ts) {
+  let v = 0; a.parts.forEach(([n, s]) => { const t = ts.find(x => x.name === n); v += s > 0 ? t.level : 1 - t.level; });
+  return v / a.parts.length;
+}
+const confOf = seen => seen >= 3 ? 'high' : seen === 2 ? 'medium' : 'low';
+function axisConf(a, ts) { const s = a.parts.reduce((m, [n]) => m + ts.find(x => x.name === n).seen, 0) / a.parts.length; return confOf(Math.round(s)); }
+
+// ---------------------------------------------------------------- archetype, from the hexagon's shape
+const PAIRS = {
+  'drive+grit': ['The Grinder', 'Wants to win and will put in the years to do it.'],
+  'drive+nerve': ['The Duelist', 'Takes big swings and holds steady when they miss.'],
+  'drive+curiosity': ['The Prospector', 'Chases new ground hard, and bets on it.'],
+  'drive+presence': ['The Captain', 'Pushes, and pulls other people along.'],
+  'drive+body': ['The Vanguard', 'First in, and built to take it.'],
+  'grit+nerve': ['The Warden', 'Slow, careful, unshaken. Holds a line for years.'],
+  'grit+curiosity': ['The Scholar', 'Curious about a lot and patient enough to go deep.'],
+  'grit+presence': ['The Steward', 'Does the long, unglamorous work that keeps a group running.'],
+  'grit+body': ['The Pilgrim', 'Walks a long road one hard day at a time.'],
+  'nerve+curiosity': ['The Wayfarer', 'Goes somewhere unknown and stays calm there.'],
+  'nerve+presence': ['The Anchor', 'Keeps a room steady when things go wrong.'],
+  'nerve+body': ['The Sentinel', 'Takes knocks, of every kind, and stays put.'],
+  'curiosity+presence': ['The Bard', 'Collects things and people, and passes them on.'],
+  'curiosity+body': ['The Ranger', 'Roams far on foot and likes the edges of the map.'],
+  'presence+body': ['The Champion', 'Out front, physical, made for an audience.']
+};
+const SINGLE = {
+  drive: ['The Striker', 'Mostly drive: bold and competitive, the rest near the middle.'],
+  grit: ['The Mason', 'Mostly grit: lays one stone after another.'],
+  nerve: ['The Stoic', 'Mostly nerve: hard to rattle, otherwise even.'],
+  curiosity: ['The Seeker', 'Mostly curiosity: restless and open, the rest near the middle.'],
+  presence: ['The Herald', 'Mostly presence: social, seen, attuned to others.'],
+  body: ['The Brawler', 'Mostly body: hardy first, everything else after.']
+};
+// low ends have a shape too: when nothing stands high, name the character by what stands lowest
+const LOWS = {
+  drive: ['The Drifter', 'Unhurried and self-paced. Lets things come.'],
+  grit: ['The Spark', 'Quick to start and quick to move on.'],
+  nerve: ['The Live Wire', 'Feels every hit. Sensitive to how things go.'],
+  curiosity: ['The Homesteader', 'Knows what they like and stays with it.'],
+  presence: ['The Hermit', 'Private, blunt, fine unseen.'],
+  body: ['The Sage', 'Works with the head; the body is not the instrument.']
+};
+function archetype(vals) {
+  if (state.answers.every(a => a == null) && AXES.every(a => !state.tweak[a.key])) return ['Unwritten', 'Answer a scene to begin.'];
+  const ranked = AXES.map((a, i) => ({ k: a.key, v: vals[i], i })).sort((x, y) => y.v - x.v);
+  const hi = ranked.filter(r => r.v >= .62);
+  if (hi.length >= 2 && hi[0].v - hi[1].v < .18) { const pair = [hi[0], hi[1]].sort((x, y) => x.i - y.i).map(r => r.k).join('+'); return PAIRS[pair]; }
+  if (hi.length >= 1) return SINGLE[hi[0].k];
+  const lo = ranked[ranked.length - 1];
+  if (lo.v <= .38) return LOWS[lo.k];
+  return ['The Wanderer', 'Everything near the middle. Hard to pin down yet.'];
+}
+
+// temperament: same two fuzzy axes and wording as next/app.js
+const TAX = {
+  drive: { poles: ['unhurried', 'driven'], traits: ['risk appetite', 'need for novelty', 'competitiveness', 'extraversion'] },
+  steady: { poles: ['unsettled', 'steady'], traits: ['steadiness under pressure', 'patience with slow feedback', 'conscientiousness', 'tolerance for obscurity'] }
+};
+const CONFW = { high: 1, medium: .7, low: .35 };
+function taxOf(ts, key) {
+  let w = 0, v = 0; TAX[key].traits.forEach(n => { const t = ts.find(x => x.name === n); const k = CONFW[confOf(t.seen)] || .35; w += k; v += k * t.level; });
+  return { level: v / w };
+}
+const DEG = d => d > .32 ? 'very ' : d > .16 ? '' : d > .07 ? 'a little ' : null;
+function temperamentWord(ts) {
+  const part = (a, poles) => { const d = Math.abs(a.level - .5), adv = DEG(d); return adv == null ? null : adv + poles[a.level > .5 ? 1 : 0]; };
+  const w = [part(taxOf(ts, 'steady'), TAX.steady.poles), part(taxOf(ts, 'drive'), TAX.drive.poles)].filter(Boolean);
+  return w.length ? w.join(', ') : 'even, hard to pin down';
+}
+const WORD = v => v < .2 ? 'very low' : v < .4 ? 'lowish' : v < .6 ? 'middling' : v < .8 ? 'fairly high' : 'high';
+
+// ---------------------------------------------------------------- hexagon
+const NS = 'http://www.w3.org/2000/svg', R = 150;
+const svg = document.getElementById('hex');
+const ang = i => -Math.PI / 2 + i * Math.PI / 3;
+const pt = (i, r) => [Math.cos(ang(i)) * r, Math.sin(ang(i)) * r];
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+const poly = vs => vs.map((v, i) => pt(i, R * (.08 + .92 * v)).map(n => n.toFixed(1)).join(',')).join(' ');
+
+[.25, .5, .75, 1].forEach(f => el('polygon', { class: 'ring' + (f === 1 ? ' outer' : ''), points: AXES.map((_, i) => pt(i, R * (.08 + .92 * f)).join(',')).join(' ') }));
+AXES.forEach((a, i) => {
+  const [x, y] = pt(i, R); el('line', { class: 'spoke', x1: 0, y1: 0, x2: x, y2: y });
+  const [lx, ly] = pt(i, R + 30), anchor = Math.abs(lx) < 5 ? 'middle' : lx > 0 ? 'start' : 'end';
+  const dy = ly < -R ? -10 : ly > R ? 14 : 0;
+  const t = el('text', { class: 'lab', x: lx, y: ly + dy, 'text-anchor': anchor }); t.textContent = a.label;
+  const p = el('text', { class: 'pole', x: lx, y: ly + dy + 15, 'text-anchor': anchor }); p.textContent = a.poles[0] + ' → ' + a.poles[1];
+});
+const ghost = el('polygon', { class: 'ghost' });
+const shape = el('polygon', { class: 'shape' });
+const dots = AXES.map(a => el('circle', { class: 'vtx', r: 5.5, fill: 'var(--' + a.key + ')' }));
+
+let shown = AXES.map(() => .5), target = shown.slice(), prev = shown.slice(), raf = 0;
+function animate() {
+  let moving = false;
+  shown = shown.map((v, i) => { const d = target[i] - v; if (Math.abs(d) > .002) { moving = true; return v + d * .18; } return target[i]; });
+  shape.setAttribute('points', poly(shown));
+  shown.forEach((v, i) => { const [x, y] = pt(i, R * (.08 + .92 * v)); dots[i].setAttribute('cx', x); dots[i].setAttribute('cy', y); });
+  raf = moving ? requestAnimationFrame(animate) : 0;
+}
+
+// ---------------------------------------------------------------- left pane
+const pane = document.getElementById('pane');
+const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in attrs || {}) { if (k.startsWith('on')) e[k] = attrs[k]; else if (attrs[k] != null) e.setAttribute(k, attrs[k]); } kids.flat().forEach(c => c != null && e.append(c)); return e; };
+
+function renderScenes() {
+  const done = state.at >= SCENES.length;
+  const bar = h('div', { class: 'progress' }, SCENES.map((_, i) => h('i', { class: i === state.at ? 'on' : state.answers[i] != null ? 'done' : '', title: 'Scene ' + (i + 1), onclick: () => { state.at = i; render(); } })));
+  if (done) {
+    const n = state.answers.filter(a => a != null).length;
+    return [bar, h('div', { class: 'done' },
+      h('div', { class: 'kicker' }, n + ' of ' + SCENES.length + ' scenes answered'),
+      h('h2', null, 'That’s the shape the scenes give.'),
+      h('p', { class: 'note' }, 'Qualities touched by three or more answers are read with high confidence; hollow dots on the hexagon mean fewer. Switch to Tune to adjust any axis by hand, or go back to change an answer.'),
+      h('div', { class: 'nav' }, h('button', { class: 'linkbtn', onclick: () => { state.at = SCENES.length - 1; render(); } }, '← Back'), h('button', { class: 'btn', onclick: () => { state.tab = 'tune'; render(); } }, 'Tune →')))];
+  }
+  const s = SCENES[state.at];
+  return [bar, h('div', { class: 'scene' },
+    h('div', { class: 'kicker' }, 'Scene ' + (state.at + 1) + ' of ' + SCENES.length),
+    h('h2', null, s.title),
+    s.opts.map((o, i) => h('button', { class: 'opt', 'aria-pressed': String(state.answers[state.at] === i), onclick: () => choose(i) }, o.text,
+      h('small', null, Object.entries(o.fx).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map(([t, d]) => POLES[t][d > 0 ? 1 : 0]).join(' · ')))),
+    h('div', { class: 'nav' },
+      h('button', { class: 'linkbtn', disabled: state.at === 0 ? '' : null, onclick: () => { state.at--; render(); } }, '← Back'),
+      h('button', { class: 'linkbtn', onclick: () => { state.at++; render(); } }, state.answers[state.at] == null ? 'Skip →' : 'Next →')))];
+}
+function choose(i) {
+  state.answers[state.at] = i; render();
+  setTimeout(() => { if (state.at < SCENES.length) { state.at++; render(); } }, 260);
+}
+function renderTune() {
+  const ts = traits(), base = baseTraits();
+  return [h('p', { class: 'note', style: 'margin:0 0 16px' }, 'Each slider shifts one axis. The shift spreads across the qualities it’s made of, so the copied sheet stays consistent.'),
+    AXES.map((a, i) => {
+      const v = axisValue(a, ts), b = axisValue(a, base);
+      const inp = h('input', { type: 'range', min: 0, max: 100, value: Math.round(v * 100), 'aria-label': a.label });
+      inp.oninput = () => { state.tweak[a.key] = clamp(inp.value / 100 - b, -1, 1); if (Math.abs(state.tweak[a.key]) < .01) state.tweak[a.key] = 0; update(); val.textContent = WORD(inp.value / 100); };
+      const val = h('span', { class: 'val' }, WORD(v));
+      return h('div', { class: 'slider', style: '--c:var(--' + a.key + ')' },
+        h('div', { class: 'top' }, h('b', null, a.label), val),
+        inp,
+        h('div', { class: 'poles' }, h('span', null, a.poles[0]), h('span', { class: 'from' }, a.parts.map(([n, s]) => (s < 0 ? 'less ' : '') + n).join(', ')), h('span', null, a.poles[1])));
+    }),
+    h('button', { class: 'linkbtn', onclick: () => { AXES.forEach(a => { state.tweak[a.key] = 0; }); render(); } }, 'Clear tuning')];
+}
+
+// ---------------------------------------------------------------- render
+function update() {
+  const ts = traits(), vals = AXES.map(a => axisValue(a, ts));
+  prev = target; target = vals;
+  ghost.setAttribute('points', poly(prev));
+  AXES.forEach((a, i) => dots[i].classList.toggle('unsure', axisConf(a, ts) === 'low' && !state.tweak[a.key]));
+  if (!raf) raf = requestAnimationFrame(animate);
+  const [name, line] = archetype(vals);
+  document.getElementById('arch').textContent = name;
+  document.getElementById('archline').textContent = line;
+  document.getElementById('temper').replaceChildren(h('span', null, 'Temperament: '), temperamentWord(ts));
+  svg.setAttribute('aria-label', name + '. ' + AXES.map((a, i) => a.label + ' ' + WORD(vals[i])).join(', '));
+  document.getElementById('traits').replaceChildren(...AXES.flatMap(a => a.parts.map(([n]) => {
+    const t = ts.find(x => x.name === n), c = confOf(t.seen), band = c === 'high' ? .06 : c === 'medium' ? .12 : .22;
+    return h('div', { class: 'trait', style: '--c:var(--' + a.key + ')', title: POLES[n][0] + ' ↔ ' + POLES[n][1] },
+      h('span', { class: 'n' }, h('i'), n),
+      h('span', { class: 'bar' }, h('u'), h('s', { style: 'left:' + clamp(t.level - band) * 100 + '%;width:' + (clamp(t.level + band) - clamp(t.level - band)) * 100 + '%' }), h('b', { style: 'left:' + t.level * 100 + '%' })),
+      h('span', { class: 'c' }, t.tuned ? 'tuned' : c === 'low' && !t.seen ? 'unread' : c));
+  })));
+}
+function render() {
+  document.getElementById('tab-scenes').setAttribute('aria-selected', String(state.tab === 'scenes'));
+  document.getElementById('tab-tune').setAttribute('aria-selected', String(state.tab === 'tune'));
+  pane.replaceChildren(...(state.tab === 'scenes' ? renderScenes() : renderTune()).flat());
+  update();
+}
+document.getElementById('tab-scenes').onclick = () => { state.tab = 'scenes'; render(); };
+document.getElementById('tab-tune').onclick = () => { state.tab = 'tune'; render(); };
+document.getElementById('reset').onclick = () => { state.answers = SCENES.map(() => null); AXES.forEach(a => { state.tweak[a.key] = 0; }); state.at = 0; state.tab = 'scenes'; render(); };
+document.getElementById('copy').onclick = async () => {
+  const ts = traits(), vals = AXES.map(a => axisValue(a, ts));
+  const sheet = {
+    archetype: archetype(vals)[0], temperament: temperamentWord(ts),
+    axes: Object.fromEntries(AXES.map((a, i) => [a.key, Math.round(vals[i] * 100) / 100])),
+    traits: ts.map(t => ({ name: t.name, level: Math.round(t.level * 100) / 100, confidence: confOf(t.seen), quotes: [], read: 'From character creation' + (t.tuned ? ', tuned by hand.' : '.') })),
+    suits: [], source: 'character-creation'
+  };
+  const txt = JSON.stringify(sheet, null, 2), note = document.getElementById('copied');
+  try { await navigator.clipboard.writeText(txt); note.textContent = 'Copied.'; } catch { console.log(txt); note.textContent = 'Clipboard blocked; sheet logged to the console.'; }
+  setTimeout(() => { note.textContent = ''; }, 2500);
+};
+render();
+</script>
+</body>
+</html>
