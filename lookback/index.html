@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lookback</title>
+<meta name="claude:search" content="Lookback is a timeline tool for looking back over the years since 2016 and exploring counterfactual paths. Domain lanes (writing, music, markets, athletics) draw each field's outside waves behind your own entries, with shared waves like AI and crypto running across all of them. For any year it lists the bets that were open, what they cost, what you could have known, and the low, typical and high outcomes, and it can look forward from today. It looks like a precision instrument: a long horizontal scale with an orange pointer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#5d6168,#9a9fa7);
+--panel:light-dark(#ffffff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;
+--w1:light-dark(#2d5c8a,#7fb0e0);--w2:light-dark(#6b7480,#a3abb5);--w3:light-dark(#8a5a2b,#d6a26d);--w4:light-dark(#3f7a55,#86c79c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:0}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:700}
+h3{font-size:16px;margin:18px 0 6px;font-weight:700}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+header p{max-width:62ch;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);width:100%}
+textarea{min-height:96px;resize:vertical}
+label{display:block;font-size:14px;margin:10px 0 4px}
+
+/* readout */
+#readout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 32px;align-items:end}
+#ryear{font-size:clamp(56px,10vw,104px);line-height:.9;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+#rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.rcell{background:var(--panel);border-radius:10px;padding:12px 14px;cursor:pointer;border:2px solid transparent}
+.rcell.sel{border-color:var(--acc)}
+.rcell b{display:block;font-size:15px}
+.rcell .v{font-size:14px}
+.rcell .k{font-size:13px;color:var(--mute)}
+.dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
+.dots i.f{background:var(--ink)}
+
+/* scale */
+#scale{background:var(--panel);border-radius:14px;padding:8px 0 12px;margin-top:20px}
+#axis{display:grid;margin:0 16px 0 128px}
+#axis button{min-height:40px;border:0;background:none;padding:0;font-size:14px;font-variant-numeric:tabular-nums;color:var(--mute);border-radius:6px}
+#axis button.sel{color:var(--acc);font-weight:700}
+.lane{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 0;align-items:stretch;border-top:1px solid var(--line);padding:0 16px}
+.lane .nm{border:0;background:none;text-align:left;padding:10px 8px 10px 0;font-weight:700;border-radius:0;min-height:44px}
+.lane .nm span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.lane.sel .nm{color:var(--acc)}
+.lane svg{width:100%;height:132px;display:block;cursor:crosshair}
+svg text{font:12px Geist,system-ui,sans-serif}
+#legendline{margin:8px 16px 0 128px}
+
+/* lower */
+#lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border-radius:14px;padding:20px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-width:44px;padding:0 12px}
+.q{font-size:15px;margin:14px 0 6px}
+.entries{list-style:none;margin:10px 0 0;padding:0}
+.entries li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.entries li span:first-child{flex:1 1 12em}
+.entries li button{min-height:36px;padding:0 10px;font-size:13px}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mute);white-space:nowrap}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips span{background:var(--bg);border-radius:999px;padding:3px 10px;font-size:14px}
+ul.plain{margin:4px 0 8px;padding-left:18px}
+.wv{border-top:1px solid var(--line);padding:8px 0}
+.wv b{font-weight:500}
+.verdict{font-size:18px;font-weight:500;margin:4px 0 0}
+.verdict.good{color:var(--w4)}
+details{margin-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#note{font-size:13px;color:var(--mute);margin-top:8px}
+.sharedlane{background:light-dark(#f4f5f6,#191a1d);border-radius:14px 14px 0 0}
+#bets{margin-top:12px;border-top:1px solid var(--line)}
+.bet{border-bottom:1px solid var(--line)}
+.bet summary{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;min-height:52px}
+.btitle{flex:1 1 16em;font-weight:500}
+.bet .win{flex:0 0 140px;position:relative;height:8px;background:var(--bg);border-radius:4px}
+.win i{position:absolute;top:0;bottom:0;background:var(--w1);border-radius:4px}
+.win s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--acc)}
+.bbody{display:flex;flex-direction:column;gap:10px;padding:0 0 16px}
+.bbody p{margin:0}
+.bet dl{display:grid;grid-template-columns:8em minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px;max-width:900px}
+.bet dt{color:var(--mute)}
+.bet dd{margin:0}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:15px}
+.outs div{background:var(--bg);border-radius:8px;padding:10px}
+.outs span{display:block;font-size:13px;color:var(--mute)}
+.outs div:last-child span{color:var(--acc)}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:4px 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.irow .small{grid-column:1/-1}
+.irow:not(.linked){opacity:.8}
+.meter{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--w1)}
+.irow.linked .meter i{background:var(--acc)}
+.imatrix{border-collapse:collapse;font-size:13px;min-width:560px;width:100%}
+.imatrix th{font-weight:500;text-align:left;padding:4px 8px 4px 0;white-space:nowrap}
+.imatrix thead th{text-align:center;color:var(--mute)}
+.imatrix th.sel{color:var(--acc)}
+.imatrix td{padding:2px}
+.imatrix td button{width:100%;min-height:32px;padding:0;border:0;border-radius:4px;background:color-mix(in srgb,var(--acc) calc(var(--o)*100%),var(--bg));font-size:12px;font-weight:700}
+.imatrix td.sel button{outline:2px solid var(--ink)}
+@media(max-width:600px){.irow{grid-template-columns:minmax(0,1fr)}}
+.orow{border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:6px}
+.ohead b{margin-right:6px}
+.opay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:14px;max-width:900px}
+.opay div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.opay span{display:block;font-size:13px;color:var(--mute)}
+.opay div:last-child span{color:var(--acc)}
+.judge{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.judge .seg button{min-height:36px;min-width:36px;padding:0 8px}
+[hidden]{display:none!important}
+@media(max-width:600px){.opay{grid-template-columns:minmax(0,1fr)}}
+.trow{display:grid;grid-template-columns:11em 160px minmax(0,1fr);gap:4px 14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trow .meter i{background:var(--ink)}
+@media(max-width:600px){.trow{grid-template-columns:minmax(0,1fr) 120px}.trow .small{grid-column:1/-1}}
+.took-yes,.took-part{border-color:var(--acc);color:var(--acc)}
+
+.linkish{min-height:0;border:0;background:none;padding:0;text-decoration:underline;text-align:left}
+a{color:var(--w1)}
+@media(max-width:600px){.bet .win{flex-basis:100%}.outs{grid-template-columns:minmax(0,1fr)}.bet dl{grid-template-columns:minmax(0,1fr)}.bet dt{margin-top:4px}}
+@media(max-width:820px){#lower{grid-template-columns:minmax(0,1fr)}#readout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .lane{grid-template-columns:minmax(0,1fr);padding:0 8px}
+  .lane .nm{padding:8px 0 0}
+  #axis,#legendline{margin-left:8px;margin-right:8px}
+  .row{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Lookback</h1>
+    <p class="mute">Each lane shows the outside waves of a field behind your own attempts. For any year: were you gathering the input the field demands, were you in the right place, and where was the wave?</p>
+  </div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="wrap">
+    <section id="readout" aria-live="polite">
+      <div id="ryear">2026</div>
+      <div id="rgrid"></div>
+    </section>
+
+    <section id="scale">
+      <div id="axis"></div>
+      <div id="lanes"></div>
+      <p id="legendline" class="small mute">Curves: outside waves, labelled where they peak. Dotted grey: shared waves (AI, crypto) behind every lane. Dots: your entries; in the shared lane, when you noticed the wave. Ticks: dated signals. Bars under each year: input (left) and place (right), 0–3. Click anywhere in a lane to open that year.</p>
+    </section>
+    <p id="note"></p>
+
+    <section id="fansec" class="card" style="margin-top:24px">
+      <h2 id="fantitle">The fan</h2>
+      <p id="fansub" class="mute"></p>
+      <svg id="fan" role="img" aria-label="Paths open from the selected year, and the path walked" style="width:100%;display:block"></svg>
+    </section>
+
+    <section class="card" style="margin-top:24px">
+      <h2>Temperament, read from the record</h2>
+      <p class="mute">Not a test you fill in: it comes from how you rated your years, which waves you noticed and which bets you took.</p>
+      <div id="tlist"></div>
+      <p id="tread" style="margin-top:10px"></p>
+    </section>
+
+    <section id="inter" class="card" style="margin-top:24px">
+      <h2 id="ititle">Where paths intersect</h2>
+      <p class="mute">Pairs of fields that both had a wave rising or at its top in the same year, the waves driving each side, and the researched bets that join them. A pair with no named bet may still be an opening nobody has named.</p>
+      <div class="bar" style="margin:0 0 8px"><button id="itoggle">Show all years</button></div>
+      <div id="ilist"></div>
+    </section>
+
+    <section id="omissions" class="card" style="margin-top:24px">
+      <h2>Not done</h2>
+      <p id="omsum" class="mute"></p>
+      <div id="omlist"></div>
+      <div class="bar"><button id="omtoggle" hidden>Show all</button></div>
+    </section>
+
+    <section id="branches" class="card" style="margin-top:24px">
+      <h2 id="btitle">What was open</h2>
+      <p id="bsub" class="mute"></p>
+      <div id="bfilter" class="seg" style="margin:12px 0"></div>
+      <div class="bar rs" hidden style="margin:0 0 8px"><button id="rs-bets">Research more bets for this year</button><button class="rs-stop" hidden>Stop</button></div>
+      <p class="small mute rs rs-status" hidden></p>
+      <div id="bets"></div>
+    </section>
+
+    <section id="lower" style="margin-top:24px">
+      <div class="card" id="editor"></div>
+      <div class="card" id="profile"></div>
+    </section>
+
+    <section class="card" style="margin-top:24px">
+      <h2>Setup and data</h2>
+      <div class="row">
+        <div>
+          <label for="birth">Birth year (draws a rough physical-prime curve in body domains)</label>
+          <input id="birth" type="number" inputmode="numeric" min="1940" max="2020" placeholder="e.g. 1998">
+        </div>
+        <div>
+          <label>Your data stays in this browser</label>
+          <div class="bar" style="margin-top:0">
+            <button id="clear">Clear and start my own</button>
+            <button id="loadEx">Load example</button>
+          </div>
+        </div>
+      </div>
+      <details>
+        <summary>Export or import</summary>
+        <label for="io">Lookback data (JSON)</label>
+        <textarea id="io" spellcheck="false"></textarea>
+        <div class="bar">
+          <button id="exp">Show current data</button>
+          <button id="copy">Copy</button>
+          <button id="imp">Import from box</button>
+          <label class="small" style="margin:0;align-self:center">or file <input id="file" type="file" accept=".json,application/json" style="width:auto;min-height:0;border:0;padding:0"></label>
+        </div>
+      </details>
+      <details>
+        <summary>Add a domain</summary>
+        <p class="small mute">Describe what the field demands. Waves are optional: one per line, like <code>Lo-fi boom: 2016=0.2, 2018=0.7, 2021=0.4</code>.</p>
+        <form id="newdom">
+          <div class="row">
+            <div><label for="nd-name">Name</label><input id="nd-name" required></div>
+            <div><label for="nd-input">The input you can't fake</label><input id="nd-input" required></div>
+          </div>
+          <div class="row">
+            <div><label for="nd-place">Place</label><input id="nd-place"></div>
+            <div><label for="nd-temp">Temperament (comma separated)</label><input id="nd-temp"></div>
+          </div>
+          <div class="row">
+            <div><label for="nd-become">Who you'd become</label><input id="nd-become"></div>
+            <div><label for="nd-feedback">Feedback loop</label><input id="nd-feedback"></div>
+          </div>
+          <label for="nd-waves">Waves</label>
+          <textarea id="nd-waves" spellcheck="false"></textarea>
+          <div class="bar"><button class="primary" type="submit">Add domain</button><button type="button" id="rs-domain" class="rs" hidden>Research it with Claude</button><button type="button" class="rs-stop" hidden>Stop</button></div>
+          <p class="small mute rs rs-status" hidden></p>
+        </form>
+      </details>
+    </section>
+    <p class="small mute" style="margin-top:16px">Wave curves are editorial estimates from the sources listed in each profile, not measured data.</p>
+  </div>
+</main>
+<script src="domains.js"></script>
+<script src="lookback.js"></script>
+</body>
+</html>

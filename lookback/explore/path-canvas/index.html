@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Path canvas</title>
+<meta name="claude:search" content="An infinite pannable and zoomable canvas of one example person's decade, 2016 to 2026. One bright ribbon drifts between four lanes (music, writing, markets, athletics), thick where effort was high, while dim branches fan out to low, typical and high outcomes and dashed ghost branches show chances noticed but never taken. Shared waves (AI, crypto, the degree path) swell beneath, and tapping any branch pins a draggable note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Syne:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1210; --bg2:#15241e; --ink:#e9efe3; --dim:rgba(233,239,227,.58); --faint:rgba(233,239,227,.12);
+  --path:#fff1bd; --panel:#111c17; --panelline:rgba(233,239,227,.16);
+  --music:#ff6f91; --writing:#ffa45c; --markets:#43d6b0; --athletics:#79b4ff;
+  --ai:#bfeaff; --crypto:#e0a43c; --conv:#93a283; --ghost:#f2f7ff;
+  --disp:'Syne','Trebuchet MS',system-ui,sans-serif; --body:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:#e2eae3; --bg2:#f1f5ee; --ink:#14201b; --dim:rgba(20,32,27,.62); --faint:rgba(20,32,27,.12);
+    --path:#16231d; --panel:#f6f9f3; --panelline:rgba(20,32,27,.2);
+    --music:#cf3563; --writing:#c1600f; --markets:#0b957a; --athletics:#2a68cc;
+    --ai:#3f8fb8; --crypto:#b0770c; --conv:#667659; --ghost:#2a3a55;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#e2eae3; --bg2:#f1f5ee; --ink:#14201b; --dim:rgba(20,32,27,.62); --faint:rgba(20,32,27,.12);
+  --path:#16231d; --panel:#f6f9f3; --panelline:rgba(20,32,27,.2);
+  --music:#cf3563; --writing:#c1600f; --markets:#0b957a; --athletics:#2a68cc;
+  --ai:#3f8fb8; --crypto:#b0770c; --conv:#667659; --ghost:#2a3a55;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 90% at 30% 35%,var(--bg2),var(--bg) 70%);}
+svg{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+#cv.grab{cursor:grabbing}
+#cv:focus-visible{outline:2px solid var(--path);outline-offset:-3px}
+.np{pointer-events:none}
+.t{font-family:var(--body);fill:var(--ink)}
+.disp{font-family:var(--disp)}
+.fork,.entry,.node,.wv,.flag,.braid{cursor:pointer;outline:none}
+.fork .stem,.fork .wedge,.fork .tip{transition:opacity .15s}
+.fork:hover .stem,.fork:focus-visible .stem{opacity:1;stroke-width:3}
+.fork:hover .wedge,.fork:focus-visible .wedge{opacity:.28}
+.fork:focus-visible .hit,.entry:focus-visible .hit,.node:focus-visible .hit,.flag:focus-visible .hit,.braid:focus-visible .hit,.wv:focus-visible .hit{stroke:var(--path);stroke-width:2;stroke-dasharray:3 3}
+.braid:hover .strand,.braid:focus-visible .strand{opacity:1;stroke-width:3}
+.entry:hover .glyph{transform:scale(1.25)}
+.entry .glyph{transform-box:fill-box;transform-origin:center}
+.lbl{font-size:calc(11px / var(--s,1));display:none}
+.z2 .lbl-fork{display:block}
+.z3 .lbl-entry{display:block}
+.z2 .lbl-lane{display:block}
+.lbl-tide{display:block;font-size:calc(12px / var(--s,1));font-family:var(--disp);font-weight:800;letter-spacing:.08em}
+.lbl-top{display:block;font-size:calc(10px / var(--s,1));fill:var(--dim)}
+.ghostline{fill:none;stroke:var(--ghost);stroke-dasharray:6 7;opacity:.7}
+@media (prefers-reduced-motion:no-preference){
+  .ghostline{animation:gdash 14s linear infinite}
+  .flow{animation:flow 7s linear infinite}
+  .pulse{animation:pulse 3.2s ease-in-out infinite}
+}
+@keyframes gdash{to{stroke-dashoffset:-260}}
+@keyframes flow{to{stroke-dashoffset:-84}}
+@keyframes pulse{50%{opacity:.35}}
+/* HUD */
+#ruler{position:absolute;left:0;top:0;width:100%;height:30px;pointer-events:none;background:linear-gradient(var(--bg),transparent)}
+#lanes{position:absolute;left:0;top:0;pointer-events:none}
+.ln{position:absolute;left:6px;min-height:44px;min-width:44px;display:flex;align-items:center;gap:7px;padding:0 10px 0 8px;border:1px solid var(--panelline);border-radius:22px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--ink);font:800 11px var(--disp);letter-spacing:.12em;text-transform:uppercase;cursor:pointer;pointer-events:auto}
+.ln i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 28%,transparent)}
+.ln:hover{border-color:var(--c)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--path);outline-offset:2px}
+#ctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+#ctl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--panelline);background:color-mix(in srgb,var(--panel) 88%,transparent);font:600 20px var(--body);cursor:pointer;display:grid;place-items:center;line-height:1}
+#ctl button:hover{border-color:var(--path)}
+#tag{position:absolute;left:10px;bottom:10px;font:600 11px var(--body);letter-spacing:.06em;color:var(--dim);display:flex;gap:8px;align-items:center;pointer-events:none}
+#tag b{border:1px solid var(--panelline);border-radius:10px;padding:2px 8px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--panel) 80%,transparent)}
+#leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#notes{position:absolute;inset:0;pointer-events:none;z-index:5}
+.note{position:absolute;pointer-events:auto;width:min(310px,calc(100vw - 16px));max-height:min(70vh,520px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--panelline);border-top:3px solid var(--c,var(--path));border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.38);font-size:13px;line-height:1.4}
+.note:focus-visible{outline-offset:1px}
+.nh{display:flex;gap:6px;align-items:flex-start;padding:8px 4px 6px 12px;cursor:grab;touch-action:none;user-select:none}
+.nh.drag{cursor:grabbing}
+.nh h3{margin:0;flex:1;font:800 13.5px/1.25 var(--disp);letter-spacing:.01em}
+.nh small{display:block;font:600 10.5px var(--body);color:var(--dim);letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px}
+.nx{flex:none;width:44px;height:44px;margin:-9px -2px -9px 0;border:0;background:none;font-size:22px;cursor:pointer;color:var(--dim)}
+.nx:hover{color:var(--ink)}
+.nb{overflow:auto;padding:0 12px 12px;overscroll-behavior:contain}
+.r{margin-top:8px}
+.r b{display:block;font:600 10px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:1px}
+.r.g{border-left:2px dashed var(--ghost);padding-left:8px}
+.o{display:grid;grid-template-columns:44px 1fr;gap:6px;margin-top:5px}
+.o em{font:600 10px var(--body);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding-top:2px}
+.o.lo em{color:var(--dim)}.o.ty em{color:var(--ink)}.o.hi em{color:var(--c)}
+.src a{display:inline-block;color:var(--ink);margin:2px 8px 2px 0;text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:2px;min-height:24px;line-height:24px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chips span,.chips button{border:1px solid var(--panelline);border-radius:12px;padding:2px 8px;font-size:12px;background:none;cursor:default}
+.chips button{cursor:pointer;min-height:32px;text-align:left}
+.chips button:hover{border-color:var(--ghost)}
+.conf{margin-top:8px;font-size:11px;color:var(--dim)}
+@media (max-width:500px){#tag span{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="cv" role="application" tabindex="0" aria-label="Path canvas. Drag to pan, scroll or pinch to zoom, arrow keys pan, plus and minus zoom. Tab to branches and press Enter to open a note."></svg>
+  <svg id="ruler" aria-hidden="true"></svg>
+  <div id="lanes"></div>
+  <svg id="leaders" aria-hidden="true"></svg>
+  <div id="notes"></div>
+  <div id="ctl">
+    <button id="zin" aria-label="Zoom in">+</button>
+    <button id="zout" aria-label="Zoom out">&minus;</button>
+    <button id="fit" aria-label="Fit whole canvas" style="font-size:13px">fit</button>
+  </div>
+  <div id="tag"><b>Example person</b><span>drag &middot; wheel to zoom &middot; tap a branch</span></div>
+</div>
+<script src="domains.js"></script>
+<script>
+{
+const D = window.LOOKBACK_DOMAINS, S = window.LOOKBACK_SHARED, C = window.LOOKBACK_CROSSINGS;
+const EXAMPLE = {
+  example: true, birthYear: 1998, custom: [],
+  notice: {
+    ai: { t: 2020.75, depth: 1, note: 'Read about GPT-3, found it interesting, didn’t dig further' },
+    crypto: { t: 2017.75, depth: 2, note: 'Bought a little near the 2017 top' }
+  },
+  entries: [
+    { id: 'e1', domain: 'music', year: 2017, kind: 'attempt', sure: 'rough', text: 'Made beats on a laptop, uploaded a few to SoundCloud' },
+    { id: 'e2', domain: 'music', year: 2019, kind: 'stop', sure: 'sure', text: 'Stopped making music' },
+    { id: 'e3', domain: 'music', year: 2023, kind: 'attempt', sure: 'sure', text: 'Posted two funk edits' },
+    { id: 'e4', domain: 'writing', year: 2018, kind: 'attempt', sure: 'rough', text: 'Started a blog, six posts' },
+    { id: 'e5', domain: 'writing', year: 2021, kind: 'attempt', sure: 'sure', text: 'Pitched three investigations, none landed' },
+    { id: 'e6', domain: 'markets', year: 2017, kind: 'attempt', sure: 'sure', text: 'Bought crypto in December' },
+    { id: 'e7', domain: 'markets', year: 2021, kind: 'attempt', sure: 'sure', text: 'Options during the meme run, lost most of it' },
+    { id: 'e8', domain: 'markets', year: 2024, kind: 'input', sure: 'sure', text: 'Started a trade journal' },
+    { id: 'e9', domain: 'athletics', year: 2019, kind: 'input', sure: 'rough', text: 'Sprint sessions at a local track, twice a week' },
+    { id: 'e10', domain: 'athletics', year: 2024, kind: 'win', sure: 'sure', text: 'First muscle-up' }
+  ],
+  ratings: {
+    music: { 2016: [2, 1], 2017: [3, 2], 2018: [2, 1], 2019: [0, 0], 2020: [0, 0], 2021: [1, 0], 2022: [1, 0], 2023: [2, 1], 2024: [1, 1], 2025: [1, 0] },
+    writing: { 2017: [1, 1], 2018: [2, 1], 2019: [1, 1], 2020: [1, 2], 2021: [2, 1], 2022: [1, 1], 2023: [1, 1], 2024: [2, 2], 2025: [2, 2] },
+    markets: { 2017: [1, 0], 2018: [0, 0], 2020: [1, 0], 2021: [2, 0], 2022: [0, 0], 2023: [1, 1], 2024: [3, 2], 2025: [3, 2] },
+    athletics: { 2018: [1, 1], 2019: [3, 2], 2020: [1, 0], 2021: [1, 1], 2022: [2, 1], 2023: [2, 2], 2024: [3, 3], 2025: [2, 2] }
+  }
+};
+
+/* ---------- constants & helpers ---------- */
+const NOW = 2026.95, YR = 250, XO = 2015.0, WORLD_END = 2029.6;
+const X = t => (t - XO) * YR;
+const ORDER = ['music', 'writing', 'markets', 'athletics'];
+const LY = { music: 250, writing: 460, markets: 670, athletics: 880 };
+const TB = 1720, TH = { ai: 300, crypto: 230, conventional: 170 };
+const GY0 = 1110, GSTEP = 22;
+const WORLD_H = 1780;
+const dom = Object.fromEntries(D.map(d => [d.id, d]));
+const wave = Object.fromEntries(S.map(s => [s.id, s]));
+const WCOL = { ai: 'var(--ai)', crypto: 'var(--crypto)', conventional: 'var(--conv)' };
+const DCOL = id => 'var(--' + id + ')';
+const NS = 'http://www.w3.org/2000/svg';
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const sstep = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+const r1 = v => Math.round(v * 10) / 10;
+const fmtT = t => (t % 1 < 0.04 || t % 1 > 0.96) ? String(Math.round(t)) : MON[Math.floor((t % 1) * 12)] + ' ' + Math.floor(t);
+const openRange = b => b.open[1] >= 2027 ? 'from ' + fmtT(b.open[0]) + ', still open' : fmtT(b.open[0]) + ' to ' + fmtT(b.open[1]);
+const short = (s, n) => s.length > n ? s.slice(0, n - 1).trim() + '…' : s;
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function h(tag, cls, text, parent) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const waveAt = (id, t) => {
+  const p = wave[id].points;
+  if (t <= p[0][0]) return p[0][1];
+  for (let i = 1; i < p.length; i++) if (t <= p[i][0]) return lerp(p[i - 1][1], p[i][1], (t - p[i - 1][0]) / (p[i][0] - p[i - 1][0] || 1));
+  return p[p.length - 1][1];
+};
+function crPath(pts) {
+  let d = 'M' + r1(pts[0][0]) + ',' + r1(pts[0][1]);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    d += 'C' + r1(p1[0] + (p2[0] - p0[0]) / 6) + ',' + r1(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + r1(p2[0] - (p3[0] - p1[0]) / 6) + ',' + r1(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + r1(p2[0]) + ',' + r1(p2[1]);
+  }
+  return d;
+}
+function ribbonD(s) {
+  const L = [], R = [];
+  for (let i = 0; i < s.length; i++) {
+    const p = s[i], a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    L.push(r1(p.x + nx * p.w / 2) + ',' + r1(p.y + ny * p.w / 2));
+    R.push(r1(p.x - nx * p.w / 2) + ',' + r1(p.y - ny * p.w / 2));
+  }
+  return 'M' + L.join('L') + 'L' + R.reverse().join('L') + 'Z';
+}
+const lineD = s => 'M' + s.map(p => r1(p.x) + ',' + r1(p.y)).join('L');
+
+/* ---------- the walked path ---------- */
+const rt = (d, Y) => (EXAMPLE.ratings[d] || {})[Y];
+const laneOfYear = {}; let prev = null;
+for (let Y = 2016; Y <= 2025; Y++) {
+  let best = -1, cands = [];
+  ORDER.forEach(d => { const r = rt(d, Y); if (!r) return; const sc = r[0] + r[1]; if (sc > best) { best = sc; cands = [d]; } else if (sc === best) cands.push(d); });
+  let pick = cands.includes(prev) ? prev : cands.slice().sort((a, b) => rt(b, Y)[0] - rt(a, Y)[0])[0];
+  laneOfYear[Y] = pick; prev = pick;
+}
+laneOfYear[2026] = laneOfYear[2025];
+const yrIdx = Y => clamp(Y, 2016, 2026);
+const inputOf = Y => { Y = yrIdx(Y); const r = rt(laneOfYear[Y], Y) || [1, 0]; return r[0]; };
+const pathW = Y => 5 + inputOf(Y) * 6;
+function pathAt(t) {
+  const k = Math.floor(t - 0.5), v = t - 0.5 - k;
+  const a = yrIdx(k), b = yrIdx(k + 1);
+  const bl = sstep(0.04, 0.96, v);
+  return { x: X(t), y: lerp(LY[laneOfYear[a]], LY[laneOfYear[b]], bl), w: lerp(pathW(a), pathW(b), sstep(0, 1, v)), lane: v < 0.5 ? laneOfYear[a] : laneOfYear[b] };
+}
+const nearestLane = y => ORDER.slice().sort((a, b) => Math.abs(LY[a] - y) - Math.abs(LY[b] - y))[0];
+
+/* ---------- build svg ---------- */
+const cv = document.getElementById('cv');
+const defs = el('defs', null, cv);
+const world = el('g', { id: 'world' }, cv);
+const gBg = el('g', { class: 'np' }, world), gTide = el('g', null, world), gGhost = el('g', null, world),
+  gThread = el('g', { class: 'np' }, world), gBraid = el('g', null, world), gFork = el('g', null, world),
+  gPath = el('g', null, world), gEntry = el('g', null, world), gFlag = el('g', null, world), gTop = el('g', { class: 'np' }, world);
+const items = {};   // key -> {title, kind, color, anchor:{x,y}, build(body, note)}
+
+/* background washes: shared waves behind everything */
+['ai', 'crypto', 'conventional'].forEach(id => {
+  const gid = 'wash-' + id;
+  const lg = el('linearGradient', { id: gid, x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
+  for (let t = 2016; t <= 2027; t += 0.25) {
+    const v = waveAt(id, Math.min(t, 2026.9));
+    el('stop', { offset: r1(clamp((X(t)) / X(WORLD_END), 0, 1) * 1000) / 1000, 'stop-color': WCOL[id], 'stop-opacity': (id === 'conventional' ? 0.05 : 0.02) + v * (id === 'conventional' ? 0.07 : 0.16) }, lg);
+  }
+  el('rect', { x: 0, y: 0, width: X(WORLD_END), height: WORLD_H, fill: 'url(#' + gid + ')' }, gBg);
+});
+/* year grid */
+for (let Y = 2016; Y <= 2028; Y++) el('line', { x1: X(Y), x2: X(Y), y1: 80, y2: 1700, stroke: 'var(--ink)', 'stroke-opacity': Y % 5 === 0 ? 0.1 : 0.045, 'stroke-width': 1 }, gBg);
+/* forward zone */
+const pat = el('pattern', { id: 'hatch', width: 14, height: 14, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(35)' }, defs);
+el('line', { x1: 0, y1: 0, x2: 0, y2: 14, stroke: 'var(--ink)', 'stroke-opacity': 0.09, 'stroke-width': 2 }, pat);
+el('rect', { x: X(NOW), y: 40, width: X(WORLD_END) - X(NOW), height: WORLD_H - 40, fill: 'url(#hatch)' }, gBg);
+el('line', { x1: X(NOW), x2: X(NOW), y1: 40, y2: WORLD_H, stroke: 'var(--path)', 'stroke-opacity': 0.55, 'stroke-width': 1.5, 'stroke-dasharray': '2 6' }, gBg);
+el('text', { x: X(NOW) + 12, y: 70, class: 't lbl-top', style: 'display:block' }, gTop, 'now · Dec 2026');
+el('text', { x: X(NOW) + 12, y: 90, class: 't lbl-top', style: 'display:block' }, gTop, 'forward zone: nothing drawn that has not happened');
+
+/* tides */
+['conventional', 'crypto', 'ai'].forEach(id => {
+  const w = wave[id], H = TH[id];
+  const top = w.points.map(p => [X(p[0]), TB - p[1] * H]);
+  top.unshift([X(2015.7), top[0][1]]);
+  const last = top[top.length - 1];
+  const topD = crPath(top);
+  const lg = el('linearGradient', { id: 'tg-' + id, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+  el('stop', { offset: 0, 'stop-color': WCOL[id], 'stop-opacity': 0.55 }, lg);
+  el('stop', { offset: 1, 'stop-color': WCOL[id], 'stop-opacity': 0.05 }, lg);
+  const g = el('g', { class: 'wv', tabindex: 0, 'data-k': 'wave:' + id, role: 'button', 'aria-label': w.name + ' wave' }, gTide);
+  el('path', { class: 'hit', d: topD + 'L' + r1(last[0]) + ',' + TB + 'L' + r1(top[0][0]) + ',' + TB + 'Z', fill: 'url(#tg-' + id + ')', stroke: 'none' }, g);
+  el('path', { d: topD, fill: 'none', stroke: WCOL[id], 'stroke-width': 2, 'stroke-opacity': 0.9, class: 'np' }, g);
+  /* label at peak */
+  let pk = w.points[0]; w.points.forEach(p => { if (p[1] > pk[1]) pk = p; });
+  const lx = id === 'conventional' ? X(2016.3) : X(clamp(pk[0], 2016.6, 2026));
+  el('text', { x: lx, y: TB - waveAt(id, lx / YR + XO) * H - 14, class: 't lbl-tide np', fill: WCOL[id], style: 'fill:' + WCOL[id] }, g, w.name.toUpperCase());
+  /* signal beads */
+  w.signals.forEach((sg, i) => {
+    const key = 'sig:' + id + ':' + i;
+    const sx = X(sg.t), sy = TB - waveAt(id, sg.t) * H;
+    const gg = el('g', { class: 'node', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': w.name + ' signal ' + fmtT(sg.t) }, gTide);
+    el('circle', { class: 'hit', cx: sx, cy: sy, r: 13, fill: 'transparent', stroke: 'none' }, gg);
+    el('circle', { cx: sx, cy: sy, r: 4.5, fill: 'var(--bg)', stroke: WCOL[id], 'stroke-width': 2, class: 'np' }, gg);
+    items[key] = { kind: 'signal', title: fmtT(sg.t), sub: w.name + ' signal', color: WCOL[id], anchor: { x: sx, y: sy }, build(b) { h('p', null, sg.text, b).style.margin = '4px 0 0'; } };
+  });
+  items['wave:' + id] = { kind: 'wave', title: w.name, sub: 'Shared wave', color: WCOL[id], anchor: { x: X(pk[0]), y: TB - pk[1] * H },
+    build(b) {
+      row(b, 'Now', Math.round(waveAt(id, 2026.9) * 100) + '% of its own peak. At 2020: ' + Math.round(waveAt(id, 2020.5) * 100) + '%.');
+      row(b, 'What it is', short(w.note, 360));
+      const r = row(b, 'Signals', ''); const c = h('div', 'chips', null, r);
+      w.signals.forEach((sg, i) => { const bt = h('button', null, fmtT(sg.t), c); bt.addEventListener('click', () => openKey('sig:' + id + ':' + i, items['sig:' + id + ':' + i].anchor)); });
+      srcRow(b, w.sources); conf(b, w.confidence);
+    } };
+});
+
+/* lane threads: where he put input, and the halo of place */
+ORDER.forEach(d => {
+  const ys = LY[d];
+  const wAt = (t, f) => {
+    const k = Math.floor(t - 0.5), v = t - 0.5 - k;
+    const g = Y => { const r = rt(d, yrIdx(Y)); return r ? f(r) : 0; };
+    return lerp(g(k), g(k + 1), sstep(0, 1, v));
+  };
+  const sIn = [], sPl = [];
+  for (let t = 2016; t <= 2026.001; t += 0.05) {
+    sIn.push({ x: X(t), y: ys, w: 1.4 + wAt(t, r => r[0]) * 2.6 });
+    sPl.push({ x: X(t), y: ys, w: 2 + wAt(t, r => r[1]) * 20 });
+  }
+  el('path', { d: ribbonD(sPl), fill: DCOL(d), 'fill-opacity': 0.1 }, gThread);
+  el('path', { d: ribbonD(sIn), fill: DCOL(d), 'fill-opacity': 0.55 }, gThread);
+  el('line', { x1: X(2016), x2: X(NOW), y1: ys, y2: ys, stroke: DCOL(d), 'stroke-opacity': 0.22, 'stroke-width': 1, 'stroke-dasharray': '1 5' }, gThread);
+});
+
+/* ---------- forks (open bets) ---------- */
+const forks = [];
+D.forEach(d => d.bets.forEach(b => forks.push({ id: b.id, b, lane: d.id, c1: DCOL(d.id), c2: null, t0: Math.max(b.open[0], 2016), src: d.name })));
+['crypto', 'conventional'].forEach(id => wave[id].bets.forEach(b => {
+  const t0 = Math.max(b.open[0], 2016); const p = pathAt(t0);
+  forks.push({ id: b.id, b, lane: nearestLane(p.y), c1: WCOL[id], c2: null, t0, onPath: true, src: wave[id].name });
+}));
+C.forEach(b => {
+  const t0 = Math.max(b.open[0], 2016);
+  forks.push({ id: b.id, b, lane: b.domains[0], c1: DCOL(b.domains[0]), c2: b.shared[0] ? WCOL[b.shared[0]] : (b.domains[1] ? DCOL(b.domains[1]) : null), t0, crossing: true, src: 'Crossing' });
+});
+const groups = {};
+forks.forEach(f => (groups[f.lane] = groups[f.lane] || []).push(f));
+Object.keys(groups).forEach(l => {
+  const g = groups[l].sort((a, b) => a.t0 - b.t0 || (a.id < b.id ? -1 : 1));
+  let cs = -9, ci = 0;
+  g.forEach(f => {
+    if (f.t0 - cs > 0.3) { cs = f.t0; ci = 0; } else ci++;
+    f.slot = ci;
+  });
+});
+forks.forEach(f => {
+  const i = f.slot, sign = i % 2 ? 1 : -1, mag = 36 + (30 * Math.floor(i / 2)) % 126;
+  f.dy = sign * mag;
+  const win = f.b.open[1] >= 2027 ? 9 : f.b.open[1] - f.t0;
+  f.len = clamp(win, 0.55, 0.85 + 0.3 * (i % 3));
+  const oy = f.onPath ? pathAt(f.t0).y : LY[f.lane];
+  f.ox = X(f.t0); f.oy = oy;
+  f.sx = f.ox + f.len * YR; f.sy = oy + f.dy;
+  f.resolved = f.b.open[1] < 2027;
+});
+forks.forEach(f => {
+  const b = f.b, key = 'bet:' + f.id;
+  const g = el('g', { class: 'fork', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': 'Fork: ' + b.title }, gFork);
+  el('title', null, g, b.title);
+  const stem = 'M' + r1(f.ox) + ',' + r1(f.oy) + 'C' + r1(f.ox + f.len * YR * 0.55) + ',' + r1(f.oy) + ' ' + r1(f.sx - f.len * YR * 0.4) + ',' + r1(f.sy) + ' ' + r1(f.sx) + ',' + r1(f.sy);
+  const FX = 62, FY = 26;
+  const tips = [{ k: 'low', x: f.sx + FX, y: f.sy + FY, r: 3 }, { k: 'typical', x: f.sx + FX + 8, y: f.sy, r: 4.6 }, { k: 'high', x: f.sx + FX, y: f.sy - FY, r: 6.4 }];
+  el('path', { class: 'wedge np', d: 'M' + r1(f.sx) + ',' + r1(f.sy) + 'L' + tips[0].x + ',' + tips[0].y + 'L' + tips[2].x + ',' + tips[2].y + 'Z', fill: f.c1, opacity: 0.12 }, g);
+  el('path', { class: 'stem np', d: stem, fill: 'none', stroke: f.c1, 'stroke-width': 2, opacity: f.onPath ? 0.5 : 0.62, 'stroke-linecap': 'round' }, g);
+  if (f.c2) el('path', { class: 'np', d: stem, fill: 'none', stroke: f.c2, 'stroke-width': 2, 'stroke-dasharray': '3 7', opacity: 0.85 }, g);
+  tips.forEach(tp => {
+    el('line', { x1: f.sx, y1: f.sy, x2: tp.x, y2: tp.y, stroke: f.c1, 'stroke-opacity': 0.5, 'stroke-width': 1, class: 'np' }, g);
+    el('circle', { class: 'tip np', cx: tp.x, cy: tp.y, r: tp.r, fill: f.resolved ? f.c1 : 'var(--bg)', 'fill-opacity': tp.k === 'low' ? 0.45 : 0.9, stroke: f.c1, 'stroke-width': 1.5, 'stroke-opacity': 0.9 }, g);
+  });
+  el('circle', { cx: f.ox, cy: f.oy, r: 3.2, fill: f.c1, class: 'np' }, g);
+  el('path', { class: 'hit', d: stem, fill: 'none', stroke: 'transparent', 'stroke-width': 18 }, g);
+  el('circle', { class: 'hit', cx: f.sx + FX, cy: f.sy, r: 24, fill: 'transparent', stroke: 'none' }, g);
+  el('text', { x: f.sx + FX + 18, y: f.sy + 4, class: 't lbl lbl-fork np', 'fill-opacity': 0.8 }, g, short(b.title, 34));
+  items[key] = { kind: 'bet', title: b.title, sub: f.src + ' · open ' + openRange(b), color: f.c1, anchor: { x: f.sx + FX, y: f.sy }, b, build(body) { betBody(body, b, f.c1); } };
+});
+
+/* ---------- ghost branches: AI, noticed late 2020, depth 1 ---------- */
+const NT = EXAMPLE.notice.ai.t;
+const ghostBets = wave.ai.bets.slice().sort((a, b) => Math.max(a.open[0], NT) - Math.max(b.open[0], NT) || (a.id < b.id ? -1 : 1));
+const gp = pathAt(NT);
+const TRUNK_T = 2021.5;
+const gy = k => GY0 + k * GSTEP;
+const trunkY = gy(2);
+{
+  const x0 = X(NT), y0 = gp.y, x1 = X(TRUNK_T), y1 = trunkY;
+  const trunkD = 'M' + r1(x0) + ',' + r1(y0) + 'C' + r1(x0 + 120) + ',' + r1(y0 + 40) + ' ' + r1(x1 - 140) + ',' + r1(y1 - 220) + ' ' + r1(x1) + ',' + r1(y1);
+  el('path', { d: trunkD, fill: 'none', stroke: 'var(--ghost)', 'stroke-opacity': 0.12, 'stroke-width': 20, 'stroke-linecap': 'round', class: 'np' }, gGhost);
+  el('path', { d: trunkD, class: 'ghostline np', 'stroke-width': 2.2 }, gGhost);
+}
+const aiGhosts = [];
+ghostBets.forEach((b, k) => {
+  const pre = b.open[0] <= NT + 0.01;
+  const t0 = pre ? TRUNK_T : b.open[0], tEnd = Math.min(b.open[1], NOW);
+  const yk = gy(k);
+  const yAtT = t => pre ? lerp(trunkY, yk, sstep(TRUNK_T, TRUNK_T + 1.0, t)) : lerp(trunkY + (gy(0) - trunkY) * sstep(TRUNK_T, TRUNK_T + 1, t), yk, sstep(t0, t0 + 0.8, t));
+  const samp = [], cen = [];
+  for (let t = t0; t <= tEnd + 0.0001; t += 0.04) {
+    const tt = Math.min(t, tEnd);
+    const w = 1.2 + waveAt('ai', tt) * 9;
+    samp.push({ x: X(tt), y: yAtT(tt), w }); cen.push({ x: X(tt), y: yAtT(tt) });
+  }
+  const key = 'bet:' + b.id;
+  const g = el('g', { class: 'fork', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': 'Ghost branch, not taken: ' + b.title }, gGhost);
+  el('title', null, g, 'Not taken: ' + b.title);
+  const grad = el('linearGradient', { id: 'gg' + k, x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
+  el('stop', { offset: 0, 'stop-color': 'var(--ghost)', 'stop-opacity': 0.06 }, grad);
+  el('stop', { offset: 1, 'stop-color': 'var(--ghost)', 'stop-opacity': 0.4 }, grad);
+  el('path', { class: 'np', d: ribbonD(samp), fill: 'url(#gg' + k + ')', stroke: 'var(--ghost)', 'stroke-opacity': 0.35, 'stroke-width': 0.8, 'stroke-dasharray': '3 3' }, g);
+  el('path', { class: 'ghostline np', d: lineD(cen), 'stroke-width': 1.3 }, g);
+  el('path', { class: 'hit', d: lineD(cen), fill: 'none', stroke: 'transparent', 'stroke-width': 16 }, g);
+  const ex = X(tEnd), ey = yAtT(tEnd), ended = b.open[1] < 2027;
+  if (ended) el('path', { d: 'M' + ex + ',' + (ey - 9) + 'L' + ex + ',' + (ey + 9), stroke: 'var(--ghost)', 'stroke-width': 3, class: 'np' }, g);
+  const FX = 46, FY = 15;
+  const tips = [{ x: ex + FX, y: ey + FY, r: 2.5 }, { x: ex + FX + 6, y: ey, r: 3.8 }, { x: ex + FX, y: ey - FY, r: 5 }];
+  tips.forEach(tp => {
+    el('line', { x1: ex, y1: ey, x2: tp.x, y2: tp.y, stroke: 'var(--ghost)', 'stroke-opacity': 0.4, 'stroke-dasharray': '2 3', class: 'np' }, g);
+    el('circle', { cx: tp.x, cy: tp.y, r: tp.r, fill: 'none', stroke: 'var(--ghost)', 'stroke-dasharray': '2 2', 'stroke-width': 1.3, class: 'np' }, g);
+  });
+  el('circle', { class: 'hit', cx: ex + FX, cy: ey, r: 16, fill: 'transparent', stroke: 'none' }, g);
+  el('text', { x: ex + FX + 14, y: ey + 4, class: 't lbl lbl-fork np', 'fill-opacity': 0.8, style: 'fill:var(--ghost)' }, g, short(b.title, 30));
+  aiGhosts.push({ b, key, anchor: { x: ex + FX, y: ey } });
+  const gone = ended ? ' The door closed ' + fmtT(b.open[1]) + '.' : '';
+  items[key] = { kind: 'ghost', title: b.title, sub: 'Not taken · open ' + openRange(b), color: 'var(--ghost)', anchor: { x: ex + FX, y: ey }, b,
+    build(body) {
+      const t1 = Math.max(b.open[0], NT);
+      const r = row(body, 'You saw it, then left it', 'Noticed AI ' + fmtT(NT) + ' at depth ' + EXAMPLE.notice.ai.depth + ' of 3: ' + EXAMPLE.notice.ai.note + '. This bet was ' + (pre ? 'already open' : 'opened ' + fmtT(b.open[0])) + ' and stayed open' + (ended ? ' until ' + fmtT(b.open[1]) : ' to now') + '.' + gone);
+      r.classList.add('g');
+      const r2 = row(body, 'Where the wave went', 'AI attention was ' + Math.round(waveAt('ai', t1) * 100) + '% of its peak when this was open to you; at the end of this branch it is ' + Math.round(waveAt('ai', tEnd) * 100) + '%.');
+      r2.classList.add('g');
+      betBody(body, b, 'var(--ghost)');
+    } };
+});
+
+/* notice flags on the path */
+function flag(id, label) {
+  const n = EXAMPLE.notice[id], p = pathAt(n.t), key = 'notice:' + id;
+  const g = el('g', { class: 'flag', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': label }, gFlag);
+  const col = WCOL[id];
+  el('line', { x1: p.x, y1: p.y, x2: p.x, y2: p.y - 64, stroke: col, 'stroke-width': 1.5, class: 'np' }, g);
+  el('path', { d: 'M' + p.x + ',' + (p.y - 64) + 'l30,8l-30,8z', fill: col, class: 'np' }, g);
+  for (let i = 0; i < 4; i++) el('circle', { cx: p.x + 4 + i * 7, cy: p.y - 80, r: 2.6, fill: i < n.depth ? col : 'none', stroke: col, 'stroke-width': 1, class: 'np' }, g);
+  el('circle', { class: 'hit', cx: p.x + 12, cy: p.y - 54, r: 24, fill: 'transparent', stroke: 'none' }, g);
+  el('text', { x: p.x + 38, y: p.y - 52, class: 't lbl lbl-fork np', 'fill-opacity': 0.9 }, g, label);
+  items[key] = { kind: 'notice', title: label, sub: fmtT(n.t) + ' · depth ' + n.depth + ' of 3', color: col, anchor: { x: p.x, y: p.y - 60 },
+    build(body) {
+      row(body, 'What you did', n.note);
+      row(body, 'Depth', ['heard of it', 'read about it', 'tried it', 'went deep'][n.depth] + '.');
+      if (id === 'ai') {
+        const r = row(body, 'Open when you noticed', ''); const c = h('div', 'chips', null, r);
+        aiGhosts.forEach(gh => { if (gh.b.open[0] <= NT + 0.01) { const bt = h('button', null, short(gh.b.title, 40), c); bt.addEventListener('click', () => openKey(gh.key, gh.anchor)); } });
+      }
+    } };
+}
+flag('ai', 'AI noticed, not followed');
+flag('crypto', 'Crypto noticed, tried');
+
+/* ---------- braids: where two lanes rise together ---------- */
+C.forEach(b => {
+  if (b.domains.length < 2) return;
+  const runs = []; let cur = null;
+  for (let Y = 2016; Y <= 2025; Y++) {
+    const ok = b.domains.every(d => (rt(d, Y) || [0])[0] >= 1) && b.open[0] < Y + 1 && b.open[1] > Y;
+    if (ok) { const a = Math.max(Y, b.open[0]), z = Math.min(Y + 1, b.open[1]); if (cur && cur.z === Y) cur.z = z; else { cur = { a, z }; runs.push(cur); } } else cur = null;
+  }
+  const ds = b.domains.slice().sort((p, q) => LY[p] - LY[q]);
+  const key = 'bet:' + b.id; const f = forks.find(x => x.id === b.id);
+  if (!runs.length) {
+    const gx = X(Math.max(b.open[0], 2016)), mid = (LY[ds[0]] + LY[ds[ds.length - 1]]) / 2;
+    const g = el('g', { class: 'braid', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': 'Crossing, never joined: ' + b.title }, gBraid);
+    el('path', { d: 'M' + gx + ',' + (mid - 9) + 'l8,9l-8,9l-8,-9z', fill: 'none', stroke: 'var(--ink)', 'stroke-opacity': 0.5, 'stroke-width': 1.3, 'stroke-dasharray': '2 2', class: 'np' }, g);
+    el('circle', { class: 'hit', cx: gx, cy: mid, r: 16, fill: 'transparent', stroke: 'none' }, g);
+    return;
+  }
+  const g = el('g', { class: 'braid', tabindex: 0, 'data-k': 'br:' + b.id, role: 'button', 'aria-label': 'Braid: ' + b.title }, gBraid);
+  el('title', null, g, 'Braid: ' + b.title);
+  runs.forEach(rn => {
+    const len = rn.z - rn.a, om = 2 * Math.PI / 0.85;
+    const pairs = [[ds[0], ds[ds.length - 1]]];
+    pairs.forEach(([A, B]) => {
+      [[A, B], [B, A]].forEach(([from, to], si) => {
+        const smp = [];
+        for (let u = 0; u <= len + 0.001; u += 0.03) {
+          const env = Math.sin(Math.PI * clamp(u / len, 0, 1)), sv = env * 0.5 * (1 + Math.sin(om * u));
+          smp.push({ x: X(rn.a + u), y: lerp(LY[from], LY[to], sv) });
+        }
+        el('path', { class: 'strand np', d: lineD(smp), fill: 'none', stroke: DCOL(from), 'stroke-width': 1.5, opacity: 0.38, 'stroke-linecap': 'round' }, g);
+        if (!si) el('path', { class: 'hit', d: lineD(smp), fill: 'none', stroke: 'transparent', 'stroke-width': 14 }, g);
+      });
+    });
+  });
+  const mid = (LY[ds[0]] + LY[ds[ds.length - 1]]) / 2, ax = X((runs[0].a + runs[0].z) / 2);
+  const yrs = runs.map(r => fmtT(r.a) + '–' + fmtT(r.z)).join(', ');
+  items['br:' + b.id] = { kind: 'braid', title: b.title, sub: 'Lanes braid · ' + ds.map(d => dom[d].name).join(' + '), color: DCOL(ds[0]), anchor: { x: ax, y: mid }, b,
+    build(body) {
+      const r = row(body, 'You were in both', ds.map(d => dom[d].name).join(' and ') + ' were both live for you in ' + yrs + '. Nothing in your log joins them.');
+      r.classList.add('g');
+      betBody(body, b, DCOL(ds[0]));
+    } };
+});
+
+/* ---------- the path itself ---------- */
+{
+  const sm = [], dash = [];
+  for (let t = 2016; t <= 2026.0001; t += 0.02) sm.push(pathAt(t));
+  for (let t = 2026; t <= NOW + 0.0001; t += 0.05) dash.push(pathAt(t));
+  const glow = (k, w, o) => el('path', { class: 'np', d: ribbonD(sm.map(p => ({ x: p.x, y: p.y, w: p.w + w }))), fill: 'var(--path)', 'fill-opacity': o }, gPath);
+  glow(0, 34, 0.05); glow(0, 16, 0.1);
+  el('path', { class: 'np', d: ribbonD(sm), fill: 'var(--path)' }, gPath);
+  el('path', { class: 'np', d: lineD(sm), fill: 'none', stroke: 'var(--bg)', 'stroke-opacity': 0.55, 'stroke-width': 1.2 }, gPath);
+  el('path', { class: 'np flow', d: lineD(sm), fill: 'none', stroke: 'var(--bg)', 'stroke-opacity': 0.8, 'stroke-width': 1.6, 'stroke-dasharray': '2 40', 'stroke-linecap': 'round' }, gPath);
+  el('path', { class: 'np', d: ribbonD(dash.map(p => ({ x: p.x, y: p.y, w: 4 }))), fill: 'var(--path)', 'fill-opacity': 0.5 }, gPath);
+  const e = dash[dash.length - 1];
+  el('circle', { class: 'np pulse', cx: e.x, cy: e.y, r: 15, fill: 'var(--path)', 'fill-opacity': 0.25 }, gPath);
+  el('circle', { class: 'np', cx: e.x, cy: e.y, r: 6.5, fill: 'var(--path)' }, gPath);
+  /* year nodes */
+  for (let Y = 2016; Y <= 2025; Y++) {
+    const p = pathAt(Y + 0.5), key = 'yr:' + Y;
+    const g = el('g', { class: 'node', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': 'Path in ' + Y }, gPath);
+    el('circle', { class: 'hit', cx: p.x, cy: p.y, r: Math.max(14, p.w / 2 + 4), fill: 'transparent', stroke: 'none' }, g);
+    el('circle', { cx: p.x, cy: p.y, r: 2.2, fill: 'var(--bg)', 'fill-opacity': 0.9, class: 'np' }, g);
+    items[key] = { kind: 'year', title: String(Y) + ' on the path', sub: 'In ' + dom[laneOfYear[Y]].name, color: DCOL(laneOfYear[Y]), anchor: { x: p.x, y: p.y },
+      build(body) {
+        const L = laneOfYear[Y], r = rt(L, Y);
+        row(body, 'Where the path ran', dom[L].name + ': input ' + r[0] + ', place ' + r[1] + ' (each out of 3). The path goes where input and place together were highest; a tie keeps the lane it was in.');
+        const rr = row(body, 'Other lanes', ''); const c = h('div', 'chips', null, rr);
+        ORDER.filter(d => d !== L).forEach(d => { const q = rt(d, Y); h('span', null, dom[d].name + (q ? ' ' + q[0] + '/' + q[1] : ' not rated'), c); });
+        const es = EXAMPLE.entries.filter(x => x.year === Y);
+        if (es.length) { const re = row(body, 'Logged that year', ''); const ce = h('div', 'chips', null, re); es.forEach(x => { const bt = h('button', null, short(x.text, 36), ce); bt.addEventListener('click', () => openKey('en:' + x.id, items['en:' + x.id].anchor)); }); }
+      } };
+  }
+}
+
+/* ---------- entries ---------- */
+EXAMPLE.entries.forEach(en => {
+  const ex = X(en.year + 0.5), ey = LY[en.domain] - 16, key = 'en:' + en.id, col = DCOL(en.domain);
+  const g = el('g', { class: 'entry', tabindex: 0, 'data-k': key, role: 'button', 'aria-label': dom[en.domain].name + ' ' + en.year + ': ' + en.text }, gEntry);
+  el('title', null, g, en.text);
+  el('circle', { class: 'hit', cx: ex, cy: ey, r: 15, fill: 'transparent', stroke: 'none' }, g);
+  const gl = el('g', { class: 'glyph np' }, g);
+  el('circle', { cx: ex, cy: ey, r: 10, fill: 'var(--bg)', 'fill-opacity': 0.85 }, gl);
+  if (en.kind === 'attempt') el('circle', { cx: ex, cy: ey, r: 6, fill: 'none', stroke: col, 'stroke-width': 2.2 }, gl);
+  else if (en.kind === 'input') el('circle', { cx: ex, cy: ey, r: 3.6, fill: col }, gl);
+  else if (en.kind === 'win') el('path', { d: 'M' + ex + ',' + (ey - 9) + 'L' + (ex + 7) + ',' + ey + 'L' + ex + ',' + (ey + 9) + 'L' + (ex - 7) + ',' + ey + 'Z', fill: col }, gl);
+  else { el('path', { d: 'M' + (ex - 6) + ',' + (ey - 6) + 'L' + (ex + 6) + ',' + (ey + 6) + 'M' + (ex + 6) + ',' + (ey - 6) + 'L' + (ex - 6) + ',' + (ey + 6), stroke: col, 'stroke-width': 2.6, 'stroke-linecap': 'round' }, gl); }
+  el('text', { x: ex + 14, y: ey - 8, class: 't lbl lbl-entry np' }, g, short(en.text, 40));
+  items[key] = { kind: 'entry', title: en.text, sub: dom[en.domain].name + ' · ' + en.year + ' · ' + ({ attempt: 'attempt', stop: 'stopped', input: 'input', win: 'win' })[en.kind], color: col, anchor: { x: ex, y: ey },
+    build(body) {
+      const r = rt(en.domain, en.year) || [0, 0];
+      row(body, 'That year', 'Input ' + r[0] + ', place ' + r[1] + ' in ' + dom[en.domain].name + '. Logged as ' + (en.sure === 'sure' ? 'certain' : 'a rough memory') + '.');
+      if (en.kind === 'stop') row(body, 'Cut', 'The thread thins to nothing here. It stays empty until 2021.').classList.add('g');
+    } };
+});
+
+/* lane captions in-world (visible when zoomed in) */
+ORDER.forEach(d => {
+  el('text', { x: X(2016.05), y: LY[d] + 34, class: 't lbl lbl-lane np disp', style: 'fill:' + DCOL(d) + ';font-weight:800;letter-spacing:.14em' }, gTop, dom[d].name.toUpperCase());
+});
+
+/* ---------- note body helpers ---------- */
+function row(parent, label, text) {
+  const r = h('div', 'r', null, parent);
+  h('b', null, label, r);
+  if (text) h('span', null, text, r);
+  return r;
+}
+function srcRow(parent, list) {
+  const r = row(parent, 'Sources', ''); r.classList.add('src');
+  (list || []).filter(u => typeof u === 'string' && u.indexOf('https://') === 0).slice(0, 5).forEach(u => {
+    let host = u; try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (e) {}
+    const a = h('a', null, host, r); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  });
+}
+function conf(parent, c) { if (c) h('div', 'conf', 'Confidence in this research: ' + c, parent); }
+function betBody(body, b, col) {
+  row(body, 'Who it suits', b.who);
+  row(body, 'Cost', b.cost);
+  row(body, 'What was knowable then', b.evidenceThen);
+  row(body, 'Base rate', b.baseRate);
+  const r = row(body, 'Outcomes', '');
+  [['lo', 'low', b.outcomes.low], ['ty', 'typical', b.outcomes.typical], ['hi', 'high', b.outcomes.high]].forEach(([c, n, t]) => {
+    const o = h('div', 'o ' + c, null, r); h('em', null, n, o); h('span', null, t, o);
+  });
+  srcRow(body, b.sources); conf(body, b.confidence);
+}
+ORDER.forEach(d => {
+  const dm = dom[d], key = 'lane:' + d;
+  items[key] = { kind: 'lane', title: dm.name, sub: 'Lane', color: DCOL(d), anchor: { x: X(2016.3), y: LY[d] },
+    build(body) {
+      row(body, 'What it is', dm.summary);
+      row(body, 'Input that feeds it', dm.input);
+      row(body, 'Place it needs', dm.place);
+      const r = row(body, 'Temperament', ''); const c = h('div', 'chips', null, r); (dm.temperament || []).forEach(t => h('span', null, t, c));
+      row(body, 'On track looks like', dm.onTrack);
+    } };
+});
+
+/* ---------- viewport, pan, zoom ---------- */
+let tx = 0, ty = 0, s = 0.4, W = innerWidth, H = innerHeight;
+const MINS = 0.2, MAXS = 3;
+const ruler = document.getElementById('ruler'), lanesEl = document.getElementById('lanes'), leaders = document.getElementById('leaders'), notesEl = document.getElementById('notes');
+const laneBtns = {};
+ORDER.forEach(d => {
+  const b = h('button', 'ln', null, lanesEl); b.style.setProperty('--c', DCOL(d)); h('i', null, null, b); h('span', null, dom[d].name, b);
+  b.addEventListener('click', () => openKey('lane:' + d, items['lane:' + d].anchor, true)); laneBtns[d] = b;
+});
+lanesEl.style.pointerEvents = 'none';
+function clampView() {
+  tx = clamp(tx, W * 0.3 - X(WORLD_END) * s, W * 0.7);
+  ty = clamp(ty, H * 0.3 - WORLD_H * s, H * 0.6);
+}
+function render() {
+  clampView();
+  world.setAttribute('transform', 'translate(' + r1(tx) + ',' + r1(ty) + ') scale(' + s + ')');
+  cv.style.setProperty('--s', s);
+  cv.classList.toggle('z2', s >= 0.75); cv.classList.toggle('z3', s >= 1.3);
+  /* ruler */
+  ruler.textContent = '';
+  const sp = YR * s, every = sp < 34 ? 2 : 1;
+  for (let Y = 2016; Y <= 2028; Y++) {
+    const x = tx + X(Y) * s; if (x < -20 || x > W + 20) continue;
+    el('line', { x1: x, x2: x, y1: 18, y2: 30, stroke: 'var(--ink)', 'stroke-opacity': 0.4 }, ruler);
+    if ((Y - 2016) % every === 0) el('text', { x: x + 4, y: 14, class: 't', style: 'font:600 11px var(--body);fill:' + (Y > 2026 ? 'var(--dim)' : 'var(--ink)') }, ruler, String(Y));
+  }
+  ORDER.forEach(d => { const b = laneBtns[d]; b.style.top = Math.round(ty + LY[d] * s - 22) + 'px'; b.style.display = (ty + LY[d] * s < 40 || ty + LY[d] * s > H - 20) ? 'none' : 'flex'; b.style.pointerEvents = 'auto'; });
+  placeNotes();
+}
+function zoomAt(cx, cy, f) {
+  const ns = clamp(s * f, MINS, MAXS); f = ns / s;
+  tx = cx - (cx - tx) * f; ty = cy - (cy - ty) * f; s = ns; render();
+}
+function fit() {
+  W = innerWidth; H = innerHeight;
+  s = clamp(Math.min(W / X(2028.4), H / 1720), MINS, MAXS);
+  tx = Math.max(8, (W - X(2028.4) * s) / 2); if (X(2028.4) * s > W) tx = 6;
+  ty = (H - 1720 * s) / 2 + 20; if (W < 600) { s = 0.3; tx = 6; ty = H / 2 - 700 * s; }
+  render();
+}
+const pts = new Map(); let pinch = null, down = null;
+const keyOf = t => { const n = t && t.closest ? t.closest('[data-k]') : null; return n ? n.getAttribute('data-k') : null; };
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pts.size === 1) down = { x: e.clientX, y: e.clientY, moved: false, key: keyOf(e.target) };
+  else if (pts.size === 2) { if (down) down.moved = true; const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; }
+  cv.classList.add('grab');
+});
+addEventListener('pointermove', e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  if (pts.size === 1) {
+    if (down && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.moved = true;
+    if (!down || down.moved) { tx += e.clientX - p.x; ty += e.clientY - p.y; render(); }
+  } else if (pts.size === 2 && pinch) {
+    const o = [...pts.entries()]; const other = o.find(([id]) => id !== e.pointerId)[1];
+    const nd = Math.hypot(e.clientX - other.x, e.clientY - other.y) || 1;
+    const cx = (e.clientX + other.x) / 2, cy = (e.clientY + other.y) / 2;
+    const ocx = (p.x + other.x) / 2, ocy = (p.y + other.y) / 2;
+    tx += cx - ocx; ty += cy - ocy;
+    const od = Math.hypot(p.x - other.x, p.y - other.y) || 1;
+    zoomAt(cx, cy, nd / od);
+  }
+  p.x = e.clientX; p.y = e.clientY;
+});
+function endPtr(e) {
+  if (!pts.has(e.pointerId)) return;
+  if (pts.size === 1 && down && !down.moved && down.key && e.type === 'pointerup') openKey(down.key, null, false, e.clientX, e.clientY);
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { cv.classList.remove('grab'); down = null; }
+}
+addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { tx -= (e.deltaX || e.deltaY); ty -= 0; render(); return; }
+  zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
+}, { passive: false });
+cv.addEventListener('keydown', e => {
+  if (e.target !== cv) { if ((e.key === 'Enter' || e.key === ' ') && keyOf(e.target)) { e.preventDefault(); openKey(keyOf(e.target)); } return; }
+  const st = 80;
+  if (e.key === 'ArrowLeft') tx += st; else if (e.key === 'ArrowRight') tx -= st; else if (e.key === 'ArrowUp') ty += st; else if (e.key === 'ArrowDown') ty -= st;
+  else if (e.key === '+' || e.key === '=') return zoomAt(W / 2, H / 2, 1.25); else if (e.key === '-') return zoomAt(W / 2, H / 2, 0.8); else return;
+  e.preventDefault(); render();
+});
+cv.addEventListener('keydown', e => { if (e.target !== cv && (e.key === 'Enter' || e.key === ' ')) { } });
+cv.addEventListener('focusin', e => {
+  const n = e.target; if (n === cv || !n.getBoundingClientRect) return;
+  const r = n.getBoundingClientRect(); let moved = false;
+  if (r.right < 60 || r.left > W - 20) { tx -= (r.left + r.width / 2) - W / 2; moved = true; }
+  if (r.bottom < 40 || r.top > H - 20) { ty -= (r.top + r.height / 2) - H / 2; moved = true; }
+  if (moved) render();
+});
+document.getElementById('zin').addEventListener('click', () => zoomAt(W / 2, H / 2, 1.35));
+document.getElementById('zout').addEventListener('click', () => zoomAt(W / 2, H / 2, 1 / 1.35));
+document.getElementById('fit').addEventListener('click', fit);
+addEventListener('resize', () => { W = innerWidth; H = innerHeight; render(); });
+
+/* ---------- notes ---------- */
+const notes = new Map(); let zTop = 10;
+function openKey(key, anchor, fromHud, cx, cy) {
+  const it = items[key]; if (!it) return;
+  const a = it.anchor;
+  if (notes.has(key)) { const n = notes.get(key); n.el.style.zIndex = ++zTop; n.el.focus(); return; }
+  if (notes.size >= 5) { const first = notes.keys().next().value; closeNote(first); }
+  const el0 = h('div', 'note', null, notesEl); el0.tabIndex = -1; el0.style.setProperty('--c', it.color); el0.style.zIndex = ++zTop;
+  el0.setAttribute('role', 'dialog'); el0.setAttribute('aria-label', it.title);
+  const hd = h('div', 'nh', null, el0), tt = h('div', null, null, hd), sm = h('small', null, it.sub, tt); h('h3', null, it.title, tt); tt.style.flex = '1';
+  const x = h('button', 'nx', '×', hd); x.setAttribute('aria-label', 'Close note');
+  const body = h('div', 'nb', null, el0); it.build(body, el0);
+  const sx = tx + a.x * s, sy = ty + a.y * s;
+  const nw = el0.offsetWidth, nh = el0.offsetHeight;
+  let px = sx + 30, py = sy - 40;
+  if (px + nw > W - 8) px = sx - nw - 30;
+  px = clamp(px, 8, Math.max(8, W - nw - 8)); py = clamp(py, 38, Math.max(38, H - nh - 8));
+  const n = { el: el0, wx: (px - tx) / s, wy: (py - ty) / s, a };
+  notes.set(key, n);
+  x.addEventListener('click', () => closeNote(key));
+  el0.addEventListener('pointerdown', () => { el0.style.zIndex = ++zTop; });
+  el0.addEventListener('keydown', e => { if (e.key === 'Escape') closeNote(key); });
+  let dr = null;
+  hd.addEventListener('pointerdown', e => { if (e.target === x) return; dr = { x: e.clientX, y: e.clientY, wx: n.wx, wy: n.wy }; hd.setPointerCapture(e.pointerId); hd.classList.add('drag'); });
+  hd.addEventListener('pointermove', e => { if (!dr) return; n.wx = dr.wx + (e.clientX - dr.x) / s; n.wy = dr.wy + (e.clientY - dr.y) / s; placeNotes(); });
+  const stop = () => { dr = null; hd.classList.remove('drag'); };
+  hd.addEventListener('pointerup', stop); hd.addEventListener('pointercancel', stop);
+  placeNotes(); el0.focus({ preventScroll: true });
+}
+function closeNote(key) { const n = notes.get(key); if (!n) return; n.el.remove(); notes.delete(key); placeNotes(); }
+function placeNotes() {
+  leaders.textContent = '';
+  notes.forEach(n => {
+    const px = tx + n.wx * s, py = ty + n.wy * s;
+    n.el.style.left = r1(px) + 'px'; n.el.style.top = r1(py) + 'px';
+    const w = n.el.offsetWidth, hh = n.el.offsetHeight;
+    const ax = tx + n.a.x * s, ay = ty + n.a.y * s;
+    const qx = clamp(ax, px, px + w), qy = clamp(ay, py, py + hh);
+    const col = n.el.style.getPropertyValue('--c');
+    el('line', { x1: ax, y1: ay, x2: qx, y2: qy, stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.9 }, leaders);
+    el('circle', { cx: ax, cy: ay, r: 4, fill: col }, leaders);
+  });
+}
+
+fit();
+}
+</script>
+</body>
+</html>
