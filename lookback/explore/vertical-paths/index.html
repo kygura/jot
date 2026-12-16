@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lookback · vertical paths</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbfbfa; --panel:#fbfbfa; --ink:#37352f; --dim:#787774; --faint:#e9e9e7; --rule:#dcdcd9;
+  --hover:rgba(55,53,47,.06); --accent:#2383e2; --shadow:0 8px 30px rgba(15,15,15,.12),0 0 0 1px rgba(15,15,15,.06);
+  --writing:#b8742f; --music:#b5547a; --markets:#3a8f7b; --athletics:#4b7fb8;
+  --ai:#6c8ab3; --crypto:#a68a2f; --conventional:#8a8a7e; --other:#999;
+  --x0:#8d6e63; --x1:#6f8f72; --x2:#7e6fa3; --x3:#a0707a; --x4:#5f8a99; --x5:#9a8a52;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#191919; --panel:#202020; --ink:#e3e2e0; --dim:#9b9a97; --faint:#2b2b2b; --rule:#363635;
+  --hover:rgba(255,255,255,.07); --accent:#529cca; --shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.07);
+  --writing:#d09a5c; --music:#d77ea0; --markets:#5fb7a0; --athletics:#7aa8d9;
+  --ai:#8ba7cc; --crypto:#cbb35a; --conventional:#a3a397; --other:#888;
+  --x0:#b89387; --x1:#8fb594; --x2:#a597c9; --x3:#c796a0; --x4:#86b1c0; --x5:#c0b077;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--faint)}
+.bar{display:flex;gap:6px;align-items:center;padding:10px 12px 4px;font-size:14px;min-height:44px}
+.bar b{font-weight:600;padding:0 4px}
+.seg{display:flex;gap:2px;margin-left:auto;background:var(--hover);border-radius:8px;padding:2px}
+.seg button{padding:4px 10px;border-radius:6px;font-size:13px;color:var(--dim)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+.sub{padding:0 16px 8px;font-size:12.5px;color:var(--dim)}
+.back{font-size:22px;line-height:1;padding:4px 10px 6px 4px;color:var(--dim)}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;padding:0 12px 8px;font-size:12.5px;color:var(--dim)}
+.crumb button{padding:2px 4px;border-radius:5px;max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb .sep{opacity:.5}
+/* overview */
+#tl{position:relative}
+svg.tl{position:absolute;left:0;top:0;overflow:visible}
+.yr{font-size:11px;font-weight:600;fill:var(--dim);letter-spacing:.04em}
+.grid{stroke:var(--faint);stroke-width:1}
+.ahead{fill:var(--hover)}
+.nowl{stroke:var(--accent);stroke-width:1;stroke-dasharray:3 3}
+.nowt{fill:var(--accent);font-size:11px;font-weight:600;letter-spacing:.04em}
+.br{fill:none;stroke-linecap:round}
+.hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer}
+.lead{stroke:var(--rule);stroke-width:1;fill:none}
+.lab{position:absolute;left:var(--lx);right:12px;font-size:13.5px;line-height:1.3;padding:2px 0}
+.lab .m{display:block;font-size:11.5px;color:var(--dim)}
+.lab.dim{color:var(--dim)}
+/* node page */
+.page{max-width:640px;margin:0 auto;padding:6px 20px 80px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;font-size:12.5px;color:var(--dim)}
+.chips span{display:inline-flex;align-items:center;gap:5px}
+.chips i,.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+h1{font-size:24px;line-height:1.25;font-weight:600;margin:4px 0 10px;letter-spacing:-.01em}
+h2{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:26px 0 8px}
+.page p{margin:0 0 10px}
+.strip{display:block;width:100%;height:46px;margin:2px 0 6px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.facts dt{color:var(--dim)}.facts dd{margin:0}
+.meter{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--faint);vertical-align:2px;margin:0 6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ink)}
+blockquote{margin:0 0 10px;padding-left:12px;border-left:2px solid var(--rule)}
+blockquote .m{display:block;font-size:12px;color:var(--dim)}
+.out{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.out b{font-weight:500;color:var(--dim)}
+.traits{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.traits span{font-size:13px;padding:2px 8px;border-radius:12px;background:var(--hover)}
+.kid{display:flex;gap:10px;align-items:flex-start;width:100%;padding:11px 0;border-top:1px solid var(--faint)}
+.kid .dot{margin-top:7px;flex:none}
+.kid .k{flex:1;min-width:0}.kid .t{font-weight:500}.kid .m{font-size:12.5px;color:var(--dim)}
+.kid .go{color:var(--dim);font-size:18px;line-height:1.2}
+.src{font-size:12.5px;color:var(--dim);word-break:break-all}
+.note{font-size:12.5px;color:var(--dim)}
+</style></head><body>
+<div id="app"></div>
+<script src="catalog.js"></script>
+<script src="profiles/polymath.js"></script>
+<script src="profiles/manchester.js"></script>
+<script>
+'use strict';
+// Prototype. Each profile file holds a reading made by the app's own prompts and validators (next/app.js, ?debug),
+// answered once ahead of time, so the page itself makes no model calls. Add a profile by adding a file to profiles/.
+const CAT = window.LOOKBACK_CATALOG, PROFILES = window.LOOKBACK_PROFILES || [];
+const NOW = 2026.95, Y0 = 2016, Y1 = 2028;
+const app = document.getElementById('app');
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const yr = t => Math.floor(t);
+const NS = 'http://www.w3.org/2000/svg', el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
+
+// ---- one profile at a time
+let PF, P, ALL, BY, KEYS, NAMES, COLV;
+function load(pf) {
+  PF = pf; P = pf.paths;
+  NAMES = Object.fromEntries(Object.entries(CAT.fields).map(([k, v]) => [k, v.name]));
+  COLV = {}; pf.extraFields.forEach((f, i) => { NAMES[f.id] = f.name; COLV[f.id] = 'x' + (i % 6); });
+  ALL = CAT.bets.concat(pf.extraPaths).filter(b => P[b.id]).map(b => Object.assign({}, b, { fs: b.fields.filter(f => NAMES[f]).length ? b.fields.filter(f => NAMES[f]) : [b.home] }));
+  BY = Object.fromEntries(ALL.map(b => [b.id, b]));
+  KEYS = new Set(Object.keys(P).filter(id => BY[id]).sort((a, b) => P[b].worth - P[a].worth).slice(0, 10));
+  ALL.forEach(b => { if (P[b.id].regret === 'real') KEYS.add(b.id); });
+}
+const COL = f => 'var(--' + (COLV[f] || (CAT.fields[f] ? f : 'other')) + ')';
+// fit: how well this profile suits the path's fields (the reading's per-domain fit) blended with its odds of sticking with it
+const suit = b => Math.max(...b.fs.map(f => PF.suits[f] == null ? 0.5 : PF.suits[f]));
+const fit = b => clamp(0.5 * suit(b) + 0.5 * P[b.id].odds, 0, 1);
+// what branches off a path: paths that share one of its fields and open while it is open, best fit first
+function kids(node, seen) {
+  return ALL.filter(p => !seen.has(p.id) && p.id !== node.id && p.fs.some(f => node.fs.includes(f)) && p.a >= node.a - 0.01 && p.a <= Math.min(node.z, NOW + 1))
+    .sort((p, q) => fit(q) - fit(p)).slice(0, 6);
+}
+const fieldsText = b => b.fs.map(f => NAMES[f]).join(' · ');
+const winText = b => yr(b.a) + '–' + yr(b.z);
+
+// ---- routes: #<profile>  or  #<profile>/<id>/<id>…  (the trail of nodes followed)
+function route() {
+  const parts = decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
+  const pf = PROFILES.find(x => x.id === parts[0]) || PROFILES[0];
+  if (PF !== pf) load(pf);
+  const trail = parts.slice(1).map(id => BY[id]).filter(Boolean);
+  if (trail.length) nodePage(trail); else overview();
+}
+const go = (trail, replace) => { const h = '#' + [PF.id].concat(trail.map(b => b.id)).join('/'); if (replace) history.replaceState(null, '', h); else location.hash = h; };
+addEventListener('hashchange', () => { route(); });
+
+// ---- overview: time runs down, the walked line is the spine, key paths branch off it
+const PY = 104, TOP = 24, ty = t => TOP + (clamp(t, Y0, Y1) - Y0) * PY, H = ty(Y1) + 40;
+const SX = 42, LX0 = 62, LW = 12;
+let overviewY = 0;
+function overview() {
+  const W = document.documentElement.clientWidth;
+  app.innerHTML = '<div class="top"><div class="bar"><b>Paths</b><div class="seg">' + PROFILES.map(p => '<button data-p="' + esc(p.id) + '" class="' + (p === PF ? 'on' : '') + '">' + esc(p.name) + '</button>').join('') + '</div></div>' +
+    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + '</div></div><div id="tl"></div>';
+  app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { overviewY = 0; location.hash = '#' + b.dataset.p; });
+  const tl = document.getElementById('tl'); tl.style.height = H + 'px';
+  const svg = el('svg', { class: 'tl', width: W, height: H }); tl.append(svg); const defs = el('defs', {}, svg);
+  el('rect', { class: 'ahead', x: 0, y: ty(NOW), width: W, height: H - ty(NOW) }, svg);
+  for (let t = Y0; t <= Y1; t++) { el('line', { class: 'grid', x1: SX + 10, x2: W, y1: ty(t), y2: ty(t) }, svg); el('text', { class: 'yr', x: 4, y: ty(t) + 4 }, svg).textContent = t; }
+  el('line', { class: 'nowl', x1: 0, x2: W, y1: ty(NOW), y2: ty(NOW) }, svg); el('text', { class: 'nowt', x: W - 42, y: ty(NOW) - 5 }, svg).textContent = 'NOW';
+  const did = PF.entries.filter(e => e.kind === 'did').sort((p, q) => p.year - q.year);
+  const fOf = e => (e.pathId && BY[e.pathId] ? BY[e.pathId].home : e.field);
+  const sg = el('linearGradient', { id: 'sp', x1: 0, y1: 0, x2: 0, y2: H, gradientUnits: 'userSpaceOnUse' }, defs);
+  did.forEach(e => { const f = fOf(e); if (NAMES[f]) el('stop', { offset: (ty(e.year) / H).toFixed(3), 'stop-color': COL(f) }, sg); });
+  el('line', { x1: SX, x2: SX, y1: ty(Y0), y2: ty(NOW), stroke: 'url(#sp)', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, svg);
+  el('line', { x1: SX, x2: SX, y1: ty(NOW), y2: ty(Y1), stroke: 'var(--rule)', 'stroke-width': 2, 'stroke-dasharray': '2 5' }, svg);
+  ALL.filter(b => !KEYS.has(b.id)).forEach(b => { const s = fit(b); el('path', { class: 'br', d: 'M' + SX + ',' + ty(b.a) + ' q9,0 15,7', stroke: COL(b.home), 'stroke-width': (1 + 1.4 * s).toFixed(2), opacity: (0.12 + 0.6 * s).toFixed(2) }, svg); });
+  const kb = ALL.filter(b => KEYS.has(b.id)).sort((p, q) => p.a - q.a), lanes = [];
+  kb.forEach(b => { let l = lanes.findIndex(e => e < b.a - 0.2); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = Math.min(b.z, Y1); b._x = LX0 + l * LW; });
+  const LXL = LX0 + lanes.length * LW + 12; document.documentElement.style.setProperty('--lx', LXL + 'px');
+  const labs = [];
+  kb.forEach((b, i) => {
+    const s = fit(b), op = 0.22 + 0.78 * s, sw = (1.2 + 3.2 * s).toFixed(2), x = b._x;
+    const ya = ty(Math.max(b.a, Y0)), yn = ty(Math.min(b.z, NOW)), yz = ty(b.z);
+    let stroke = COL(b.fs[0]);
+    if (b.fs.length > 1) { const g = el('linearGradient', { id: 'g' + i, x1: 0, y1: ya, x2: 0, y2: yz, gradientUnits: 'userSpaceOnUse' }, defs); b.fs.forEach((f, k) => el('stop', { offset: k / (b.fs.length - 1), 'stop-color': COL(f) }, g)); stroke = 'url(#g' + i + ')'; }
+    const g = el('g', {}, svg);
+    const d = 'M' + SX + ',' + ya + ' C' + (SX + 10) + ',' + ya + ' ' + x + ',' + (ya + 4) + ' ' + x + ',' + (ya + 18) + ' L' + x + ',' + Math.max(yn, ya + 18);
+    el('path', { class: 'br', d, stroke, 'stroke-width': sw, opacity: op.toFixed(2) }, g);
+    if (b.z > NOW) el('path', { class: 'br', d: 'M' + x + ',' + Math.max(yn, ya + 18) + ' L' + x + ',' + yz, stroke, 'stroke-width': sw, opacity: (op * 0.55).toFixed(2), 'stroke-dasharray': '3 4' }, g);
+    el('circle', { cx: SX, cy: ya, r: 3.2, fill: COL(b.home) }, g);
+    PF.entries.filter(e => e.pathId === b.id).forEach(e => mark(g, x, ty(e.year), e.kind, COL(b.home)));
+    const open = () => { overviewY = scrollY; go([b]); };
+    el('path', { class: 'hit', d: d + (b.z > NOW ? ' L' + x + ',' + yz : '') }, g).addEventListener('click', open);
+    const lab = document.createElement('button'); lab.className = 'lab' + (s < 0.4 ? ' dim' : '');
+    lab.innerHTML = esc(b.t) + '<span class="m">' + esc(fieldsText(b)) + ' · ' + winText(b) + '</span>'; lab.onclick = open;
+    tl.append(lab); labs.push({ b, lab, ya, x });
+  });
+  did.filter(e => !(e.pathId && KEYS.has(e.pathId))).forEach(e => { const f = fOf(e); el('circle', { cx: SX, cy: ty(e.year), r: 4.4, fill: NAMES[f] ? COL(f) : 'var(--dim)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, svg); });
+  let bottom = 0;
+  labs.forEach(l => { const top = Math.max(l.ya + 6, bottom + 8); l.lab.style.top = top + 'px'; bottom = top + l.lab.offsetHeight; el('path', { class: 'lead', d: 'M' + (l.x + 4) + ',' + (l.ya + 18) + ' H' + (LXL - 14) + ' V' + (top + 10) + ' H' + (LXL - 6) }, svg); });
+  tl.style.height = Math.max(H, bottom + 40) + 'px';
+  scrollTo(0, overviewY);
+}
+function mark(g, x, y, kind, c) {
+  if (kind === 'did') el('circle', { cx: x, cy: y, r: 3.8, fill: c, stroke: 'var(--bg)', 'stroke-width': 1.5 }, g);
+  else if (kind === 'dropped') el('path', { d: 'M' + (x - 5) + ',' + (y + 5) + ' L' + (x + 5) + ',' + (y - 5), stroke: 'var(--ink)', 'stroke-width': 1.8 }, g);
+  else el('circle', { cx: x, cy: y, r: 3.6, fill: 'var(--bg)', stroke: c, 'stroke-width': 1.5 }, g);
+}
+
+// ---- node page: a place you go to and read; what branches off it is a list of places to go next
+const WALKED = { yes: 'You walked it', partly: 'You walked part of it', no: 'Not walked' };
+const KIND = { did: 'Did', noticed: 'Noticed', dropped: 'Dropped', considered: 'Considered' };
+const range = (r, unit, money) => r ? (money ? '$' + r[0].toLocaleString() + '–' + r[1].toLocaleString() : r[0] + '–' + r[1] + ' ' + unit) : null;
+function nodePage(trail) {
+  const b = trail[trail.length - 1], r = P[b.id], s = fit(b), seen = new Set(trail.map(x => x.id)), ks = kids(b, seen);
+  const quotes = PF.entries.filter(e => e.pathId === b.id && e.quote).sort((p, q) => p.year - q.year);
+  const tk = b.takes || {};
+  const sec = (title, html) => html ? '<h2>' + title + '</h2>' + html : '';
+  const crumb = '<button data-i="0">All paths</button>' + trail.slice(0, -1).map((x, i) => '<span class="sep">›</span><button data-i="' + (i + 1) + '">' + esc(x.t) + '</button>').join('');
+  let regret = '';
+  if (r.walked === 'no' && r.regret === 'real' && r.regretWhy) regret = '<p><b>A real miss.</b> ' + esc(r.regretWhy) + '</p>';
+  else if (r.walked === 'no' && r.regret === 'felt' && r.regretWhy) regret = '<p><b>Looks like a miss, wasn’t.</b> ' + esc(r.regretWhy) + '</p>';
+  const who = b.fs.map(f => { const t = CAT.fields[f] && CAT.fields[f].temperament; let list = null; try { list = t && t[0] === '[' ? JSON.parse(t) : null; } catch (e) { list = null; } return list ? '<div class="note">' + esc(NAMES[f]) + ' tends to reward</div><div class="traits">' + list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : ''; }).join('');
+  app.innerHTML = '<div class="top"><div class="bar"><button class="back" aria-label="Back">‹</button><b style="font-weight:500;color:var(--dim)">' + esc(PF.name) + '</b></div><div class="crumb">' + crumb + '</div></div>' +
+    '<div class="page">' +
+    '<div class="chips">' + b.fs.map(f => '<span><i style="background:' + COL(f) + '"></i>' + esc(NAMES[f]) + '</span>').join('') + '<span>· open ' + winText(b) + '</span></div>' +
+    '<h1>' + esc(b.t) + '</h1>' +
+    '<svg class="strip" id="strip"></svg>' +
+    '<div class="facts"><dt>Fit for you</dt><dd><span class="meter" style="margin-left:0"><i style="width:' + Math.round(s * 100) + '%"></i></span>' + Math.round(s * 100) + '</dd><dt>Status</dt><dd>' + WALKED[r.walked] + '</dd></div>' +
+    sec('For you', '<p>' + esc(r.why) + '</p>' + regret) +
+    sec('In your words', quotes.map(e => '<blockquote>“' + esc(e.quote) + '”<span class="m">' + KIND[e.kind] + ' · ' + yr(e.year) + '</span></blockquote>').join('')) +
+    sec('First month', r.firstMonth ? '<p>' + esc(r.firstMonth) + '</p>' : '') +
+    sec('What it takes', (tk.hoursWeek || tk.years || tk.money ? '<dl class="facts">' + [['Hours a week', range(tk.hoursWeek, 'h')], ['Years', range(tk.years, 'years')], ['Money', range(tk.money, '', true)]].filter(x => x[1]).map(x => '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' : '') + (b.cost ? '<p style="margin-top:8px">' + esc(b.cost) + '</p>' : '')) +
+    sec('How it usually goes', b.outcomes ? '<div class="out"><b>Low</b><span>' + esc(b.outcomes.low) + '</span><b>Typical</b><span>' + esc(b.outcomes.typical) + '</span><b>High</b><span>' + esc(b.outcomes.high) + '</span></div>' + (b.baseRate ? '<p class="note" style="margin-top:8px">' + esc(b.baseRate) + '</p>' : '') : '') +
+    sec('Who it rewards', who + (b.who ? '<p>' + esc(b.who) + '</p>' : '')) +
+    sec('Where', b.placeNote ? '<p>' + esc(b.placeNote) + '</p>' : '') +
+    sec('Branches from here', ks.length ? ks.map((k, i) => { const n = kids(k, new Set([...seen, k.id])).length; return '<button class="kid" data-k="' + i + '"><span class="dot" style="background:' + COL(k.home) + ';opacity:' + (0.35 + 0.65 * fit(k)).toFixed(2) + '"></span><span class="k"><span class="t">' + esc(k.t) + '</span><br><span class="m">' + esc(fieldsText(k)) + ' · ' + winText(k) + ' · fit ' + Math.round(fit(k) * 100) + (n ? ' · ' + n + ' further' : '') + '</span></span><span class="go">›</span></button>'; }).join('') : '<p class="note">Nothing branches off this one while it’s open.</p>') +
+    sec('Sources', (b.sources || []).length ? b.sources.map(u => '<div class="src"><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>').join('') : '') +
+    '</div>';
+  app.querySelector('.back').onclick = () => go(trail.slice(0, -1));
+  app.querySelectorAll('.crumb button').forEach(x => x.onclick = () => go(trail.slice(0, +x.dataset.i)));
+  app.querySelectorAll('.kid').forEach(x => x.onclick = () => go(trail.concat([ks[+x.dataset.k]])));
+  drawStrip(b);
+  scrollTo(0, 0);
+}
+// thin time strip: the path's window on 2016–2028, your marks on it, and now
+function drawStrip(b) {
+  const sv = document.getElementById('strip'), W = sv.clientWidth || 340, X = t => 6 + (clamp(t, Y0, Y1) - Y0) / (Y1 - Y0) * (W - 12);
+  sv.setAttribute('viewBox', '0 0 ' + W + ' 46');
+  el('line', { x1: X(Y0), x2: X(Y1), y1: 18, y2: 18, stroke: 'var(--faint)', 'stroke-width': 2 }, sv);
+  el('line', { x1: X(b.a), x2: X(Math.min(b.z, NOW)), y1: 18, y2: 18, stroke: COL(b.home), 'stroke-width': 4, 'stroke-linecap': 'round' }, sv);
+  if (b.z > NOW) el('line', { x1: X(NOW), x2: X(b.z), y1: 18, y2: 18, stroke: COL(b.home), 'stroke-width': 4, 'stroke-dasharray': '3 4', opacity: 0.6 }, sv);
+  el('line', { x1: X(NOW), x2: X(NOW), y1: 8, y2: 28, stroke: 'var(--accent)', 'stroke-width': 1 }, sv);
+  PF.entries.filter(e => e.pathId === b.id).forEach(e => mark(sv, X(e.year), 18, e.kind, COL(b.home)));
+  [2016, 2020, 2024, 2028].forEach(t => { const tx = el('text', { x: X(t), y: 42, 'font-size': 11, fill: 'var(--dim)', 'text-anchor': t === 2016 ? 'start' : t === 2028 ? 'end' : 'middle' }, sv); tx.textContent = t; });
+}
+route();
+let rw = document.documentElement.clientWidth;
+addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w !== rw) { rw = w; route(); } });
+</script></body></html>
