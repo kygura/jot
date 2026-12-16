@@ -1,2 +1,4 @@
 jot
 *.test
+node_modules
+dist
