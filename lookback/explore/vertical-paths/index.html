@@ -72,15 +72,51 @@ blockquote .m{display:block;font-size:12px;color:var(--dim)}
 .kid .go{color:var(--dim);font-size:18px;line-height:1.2}
 .src{font-size:12.5px;color:var(--dim);word-break:break-all}
 .note{font-size:12.5px;color:var(--dim)}
+/* character creation scene */
+.beats{display:flex;gap:4px;padding:0 12px 8px;overflow-x:auto;font-size:12.5px;color:var(--dim)}
+.beats button{white-space:nowrap;padding:3px 8px;border-radius:12px}
+.beats button.on{color:var(--ink);background:var(--hover);font-weight:500}
+.beats button.done{color:var(--ink)}
+.beats button:disabled{opacity:.45;cursor:default}
+.ask{color:var(--dim);margin:0 0 10px}
+.ans{white-space:pre-wrap;margin:0 0 12px;padding-left:12px;border-left:2px solid var(--rule)}
+textarea{display:block;width:100%;min-height:140px;border:1px solid var(--rule);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink);font:inherit;line-height:1.55;resize:none}
+textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:flex;gap:10px;align-items:center;margin:10px 0 0}
+.btn{padding:8px 14px;border-radius:8px;box-shadow:0 0 0 1px var(--rule);font-weight:500;min-height:40px}
+.btn.pri{background:var(--ink);color:var(--bg);box-shadow:none}
+.btn:disabled{opacity:.4;cursor:default}
+.changed{margin:16px 0 0;padding:8px 12px;border-radius:8px;background:var(--hover);font-size:14px}
+.sheet{margin-top:22px;padding-top:4px;border-top:1px solid var(--faint)}
+.klass{font-size:22px;font-weight:600;margin:10px 0 2px;letter-spacing:-.01em}
+.tmp{color:var(--dim);margin-bottom:6px}
+.mc details,.st details{border-top:1px solid var(--faint)}
+.mc summary,.st summary{display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:10px;align-items:center;padding:7px 0;list-style:none;cursor:pointer;font-size:14px}
+.mc summary::-webkit-details-marker,.st summary::-webkit-details-marker{display:none}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--faint)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.dl{font-size:12px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.dl.up{color:var(--markets)}.dl.dn{color:var(--writing)}
+.mc .w,.st .w{font-size:13px;color:var(--dim);padding:0 0 8px}
+.st summary{grid-template-columns:1fr}
+.st .nm{font-size:13.5px}
+.pole{display:grid;grid-template-columns:6.2em 1fr 7.4em;gap:8px;align-items:center;font-size:11.5px;color:var(--dim)}
+.pole span:last-child{text-align:right}
+.scale{position:relative;height:6px;border-radius:3px;background:var(--faint)}
+.scale b{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--rule)}
+.scale i{position:absolute;top:-4px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 </style></head><body>
 <div id="app"></div>
 <script src="catalog.js"></script>
+<script src="scene.js"></script>
 <script src="profiles/polymath.js"></script>
 <script src="profiles/manchester.js"></script>
 <script>
 'use strict';
 // Prototype. Each profile file holds a reading made by the app's own prompts and validators (next/app.js, ?debug),
-// answered once ahead of time, so the page itself makes no model calls. Add a profile by adding a file to profiles/.
+// answered once ahead of time. Add a profile by adding a file to profiles/.
+// #create plays the character creation scene live, which needs the model inside claude.ai (window.claude);
+// #<profile>/scene replays how a stored profile was built.
 const CAT = window.LOOKBACK_CATALOG, PROFILES = window.LOOKBACK_PROFILES || [];
 const NOW = 2026.95, Y0 = 2016, Y1 = 2028;
 const app = document.getElementById('app');
@@ -97,10 +133,10 @@ function load(pf) {
   COLV = {}; pf.extraFields.forEach((f, i) => { NAMES[f.id] = f.name; COLV[f.id] = 'x' + (i % 6); });
   ALL = CAT.bets.concat(pf.extraPaths).filter(b => P[b.id]).map(b => Object.assign({}, b, { fs: b.fields.filter(f => NAMES[f]).length ? b.fields.filter(f => NAMES[f]) : [b.home] }));
   BY = Object.fromEntries(ALL.map(b => [b.id, b]));
-  KEYS = new Set(Object.keys(P).filter(id => BY[id]).sort((a, b) => P[b].worth - P[a].worth).slice(0, 10));
+  KEYS = new Set(Object.keys(P).filter(id => BY[id]).sort((a, b) => P[b].worth - P[a].worth || fit(BY[b]) - fit(BY[a])).slice(0, 10));
   ALL.forEach(b => { if (P[b.id].regret === 'real') KEYS.add(b.id); });
 }
-const COL = f => 'var(--' + (COLV[f] || (CAT.fields[f] ? f : 'other')) + ')';
+const COL = f => 'var(--' + ((COLV && COLV[f]) || (CAT.fields[f] ? f : 'other')) + ')';
 // fit: how well this profile suits the path's fields (the reading's per-domain fit) blended with its odds of sticking with it
 const suit = b => Math.max(...b.fs.map(f => PF.suits[f] == null ? 0.5 : PF.suits[f]));
 const fit = b => clamp(0.5 * suit(b) + 0.5 * P[b.id].odds, 0, 1);
@@ -115,8 +151,10 @@ const winText = b => yr(b.a) + '–' + yr(b.z);
 // ---- routes: #<profile>  or  #<profile>/<id>/<id>…  (the trail of nodes followed)
 function route() {
   const parts = decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
+  if (parts[0] === 'create') return scenePage(null, +parts[1] || 0);
   const pf = PROFILES.find(x => x.id === parts[0]) || PROFILES[0];
   if (PF !== pf) load(pf);
+  if (parts[1] === 'scene' && PF.scene) return scenePage(PF, +parts[2] || 0);
   const trail = parts.slice(1).map(id => BY[id]).filter(Boolean);
   if (trail.length) nodePage(trail); else overview();
 }
@@ -130,7 +168,7 @@ let overviewY = 0;
 function overview() {
   const W = document.documentElement.clientWidth;
   app.innerHTML = '<div class="top"><div class="bar"><b>Paths</b><div class="seg">' + PROFILES.map(p => '<button data-p="' + esc(p.id) + '" class="' + (p === PF ? 'on' : '') + '">' + esc(p.name) + '</button>').join('') + '</div></div>' +
-    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + '</div></div><div id="tl"></div>';
+    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + (PF.scene ? ' · <a href="#' + esc(PF.id) + '/scene">How this character was made</a>' : '') + ' · <a href="#create">Create yours</a></div></div><div id="tl"></div>';
   app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { overviewY = 0; location.hash = '#' + b.dataset.p; });
   const tl = document.getElementById('tl'); tl.style.height = H + 'px';
   const svg = el('svg', { class: 'tl', width: W, height: H }); tl.append(svg); const defs = el('defs', {}, svg);
@@ -197,7 +235,7 @@ function nodePage(trail) {
     '<h1>' + esc(b.t) + '</h1>' +
     '<svg class="strip" id="strip"></svg>' +
     '<div class="facts"><dt>Fit for you</dt><dd><span class="meter" style="margin-left:0"><i style="width:' + Math.round(s * 100) + '%"></i></span>' + Math.round(s * 100) + '</dd><dt>Status</dt><dd>' + WALKED[r.walked] + '</dd></div>' +
-    sec('For you', '<p>' + esc(r.why) + '</p>' + regret) +
+    sec('For you', (r.why ? '<p>' + esc(r.why) + '</p>' : '') + regret + (PF.live ? '<p class="note">Only your character sheet was read. This path wasn’t judged for you one by one.</p>' : '')) +
     sec('In your words', quotes.map(e => '<blockquote>“' + esc(e.quote) + '”<span class="m">' + KIND[e.kind] + ' · ' + yr(e.year) + '</span></blockquote>').join('')) +
     sec('First month', r.firstMonth ? '<p>' + esc(r.firstMonth) + '</p>' : '') +
     sec('What it takes', (tk.hoursWeek || tk.years || tk.money ? '<dl class="facts">' + [['Hours a week', range(tk.hoursWeek, 'h')], ['Years', range(tk.years, 'years')], ['Money', range(tk.money, '', true)]].filter(x => x[1]).map(x => '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' : '') + (b.cost ? '<p style="margin-top:8px">' + esc(b.cost) + '</p>' : '')) +
@@ -224,6 +262,83 @@ function drawStrip(b) {
   PF.entries.filter(e => e.pathId === b.id).forEach(e => mark(sv, X(e.year), 18, e.kind, COL(b.home)));
   [2016, 2020, 2024, 2028].forEach(t => { const tx = el('text', { x: X(t), y: 42, 'font-size': 11, fill: 'var(--dim)', 'text-anchor': t === 2016 ? 'start' : t === 2028 ? 'end' : 'middle' }, sv); tx.textContent = t; });
 }
+// ---- character creation: five beats in your own words; the sheet fills in after each one, read-only
+const SC = window.LOOKBACK_SCENE, SKEY = 'lookback.scene.v1';
+let live = null; // { answers: [], sheets: [] } for #create
+function liveState() { if (!live) { try { live = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { live = null; } live = live || { answers: [], sheets: [] }; } return live; }
+const saveLive = () => { try { localStorage.setItem(SKEY, JSON.stringify(live)); } catch (e) { /* private mode */ } };
+let model = null, modelChecked = false;
+async function getModel() {
+  if (modelChecked) return model; modelChecked = true;
+  try { if (window.claude && typeof window.claude.use === 'function') model = (await window.claude.use('sample')) || null; } catch (e) { model = null; }
+  return model;
+}
+function rewards() { const r = {}; SC.DOMAINS.forEach(id => { const f = CAT.fields[id]; let t = f && f.temperament; try { t = t && t[0] === '[' ? JSON.parse(t) : t; } catch (e) { /* keep */ } r[id] = t || null; }); return r; }
+const dname = d => (CAT.fields[d] ? CAT.fields[d].name : d);
+function sheetHTML(sh, prev) {
+  if (!sh) return '<div class="sheet"><p class="note" style="margin-top:12px">Your sheet fills in as you write.</p></div>';
+  const pf = prev ? Object.fromEntries(prev.multiclass.map(m => [m.domain, m.fit])) : {};
+  const delta = m => { if (!prev) return '<span class="dl"></span>'; const d = Math.round((m.fit - (pf[m.domain] == null ? 0.5 : pf[m.domain])) * 100); return '<span class="dl ' + (d > 2 ? 'up' : d < -2 ? 'dn' : '') + '">' + (Math.abs(d) > 2 ? (d > 0 ? '+' : '') + d : Math.round(m.fit * 100)) + '</span>'; };
+  return '<div class="sheet">' +
+    '<div class="klass">' + esc(sh.klass) + '</div>' + (sh.temperament ? '<div class="tmp">' + esc(sh.temperament) + '</div>' : '') +
+    '<h2>Multiclass</h2><div class="mc">' + sh.multiclass.map(m => '<details><summary><span>' + esc(dname(m.domain)) + '</span><span class="bar"><i style="width:' + Math.round(m.fit * 100) + '%;background:' + COL(m.domain) + ';opacity:' + (0.35 + 0.65 * m.fit).toFixed(2) + '"></i></span>' + delta(m) + '</summary>' + (m.why ? '<div class="w">' + esc(m.why) + '</div>' : '') + '</details>').join('') + '</div>' +
+    '<h2>Stats</h2><div class="st">' + sh.traits.map(t => { const half = { low: 0.22, medium: 0.12, high: 0.05 }[t.confidence]; const a = clamp(t.level - half, 0, 1), b = clamp(t.level + half, 0, 1); return '<details><summary><span class="nm">' + esc(t.name[0].toUpperCase() + t.name.slice(1)) + (t.confidence === 'low' ? ' <span class="note">· not shown yet</span>' : '') + '</span><span class="pole"><span>' + esc(t.lo) + '</span><span class="scale"><b style="left:' + (a * 100).toFixed(1) + '%;width:' + ((b - a) * 100).toFixed(1) + '%"></b><i style="left:' + (t.level * 100).toFixed(1) + '%;opacity:' + (t.confidence === 'low' ? 0.35 : 1) + '"></i></span><span>' + esc(t.hi) + '</span></span></summary>' + (t.quote ? '<div class="w">“' + esc(t.quote) + '”</div>' : '<div class="w">Nothing in your writing yet.</div>') + '</details>'; }).join('') + '</div>' +
+    (sh.unknown ? '<h2>Not shown yet</h2><p class="note">' + esc(sh.unknown) + '</p>' : '') + '</div>';
+}
+function scenePage(pf, i) {
+  const replay = !!pf, st = replay ? null : liveState();
+  const beats = SC.BEATS, n = replay ? pf.scene.length : st.sheets.length;
+  i = clamp(i, 0, replay ? n - 1 : Math.min(n, beats.length - 1));
+  const sheet = replay ? pf.scene[i].sheet : st.sheets[i] || st.sheets[i - 1] || null;
+  const prev = replay ? (i ? pf.scene[i - 1].sheet : null) : (st.sheets[i] ? st.sheets[i - 1] : st.sheets[i - 2]) || null;
+  const base = replay ? '#' + pf.id + '/scene/' : '#create/';
+  const answered = k => (replay ? k < n : k < st.sheets.length);
+  const nav = beats.map((b, k) => '<button data-k="' + k + '" class="' + (k === i ? 'on' : answered(k) ? 'done' : '') + '"' + (k > (replay ? n - 1 : st.sheets.length) ? ' disabled' : '') + '>' + (k + 1) + ' ' + esc(b.title) + '</button>').join('');
+  const b = beats[i], text = replay ? pf.scene[i].text : st.answers[i] || '';
+  const last = i === beats.length - 1, readHere = replay || st.sheets[i];
+  const changed = replay ? pf.scene[i].sheet.changed : st.sheets[i] && st.sheets[i].changed;
+  app.innerHTML = '<div class="top"><div class="bar"><button class="back" aria-label="Back">‹</button><b>' + (replay ? esc(pf.name) + ' · character' : 'Create your character') + '</b></div><div class="beats">' + nav + '</div></div>' +
+    '<div class="page"><h2 style="margin-top:14px">Beat ' + (i + 1) + ' · ' + esc(b.title) + '</h2><p class="ask">' + esc(b.ask) + '</p>' +
+    (replay ? '<div class="ans">' + esc(text) + '</div>' : '<textarea id="ta" placeholder="Write it the way you’d tell it.">' + esc(text) + '</textarea><div class="row"><button class="btn pri" id="read">' + (st.sheets[i] ? 'Read again' : 'Read this') + '</button><span class="note" id="msg"></span></div>') +
+    (changed && readHere ? '<div class="changed">' + esc(changed) + '</div>' : '') +
+    '<div class="row">' + (i ? '<button class="btn" id="prev">‹ Back</button>' : '') + (readHere && !last ? '<button class="btn" id="next">Next beat ›</button>' : '') + (readHere && last ? '<button class="btn pri" id="paths">See ' + (replay ? 'their' : 'your') + ' paths ›</button>' : '') + '</div>' +
+    sheetHTML(sheet, prev) +
+    (!replay && st.answers.length ? '<p class="note" style="margin-top:28px"><button class="tog" id="reset" style="text-decoration:underline">Start over</button></p>' : '') + '</div>';
+  app.querySelector('.back').onclick = () => { location.hash = replay ? '#' + pf.id : '#' + (PF ? PF.id : PROFILES[0].id); };
+  app.querySelectorAll('.beats button').forEach(x => x.onclick = () => { if (!x.disabled) location.hash = base + x.dataset.k; });
+  const q = id => app.querySelector('#' + id);
+  if (q('prev')) q('prev').onclick = () => { location.hash = base + (i - 1); };
+  if (q('next')) q('next').onclick = () => { location.hash = base + (i + 1); };
+  if (q('paths')) q('paths').onclick = () => { if (replay) location.hash = '#' + pf.id; else { mountLive(); location.hash = '#you'; } };
+  if (q('reset')) q('reset').onclick = () => { live = { answers: [], sheets: [] }; saveLive(); location.hash = '#create/0'; route(); };
+  if (!replay) {
+    const ta = q('ta'), btn = q('read'), msg = q('msg');
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(140, ta.scrollHeight + 2) + 'px'; };
+    grow(); ta.addEventListener('input', () => { st.answers[i] = ta.value; saveLive(); grow(); btn.disabled = !ta.value.trim(); });
+    btn.disabled = !ta.value.trim();
+    btn.onclick = async () => {
+      const m = await getModel();
+      if (!m) { msg.textContent = 'Reading needs the model, which is only there when this page runs inside claude.ai.'; return; }
+      btn.disabled = true; msg.textContent = 'Reading…';
+      const answers = st.answers.slice(0, i + 1).map(a => (a || '').trim());
+      try {
+        const sh = SC.norm(await m.json(SC.prompt(answers, rewards()), { modelTier: 'default' }), answers);
+        if (!sh) throw new Error('unreadable');
+        st.sheets = st.sheets.slice(0, i); st.sheets[i] = sh; saveLive(); scenePage(null, i);
+      } catch (e) { btn.disabled = false; msg.textContent = 'That read didn’t come through. Try again.'; }
+    };
+  }
+  scrollTo(0, 0);
+}
+// the live character becomes a profile for this visit: its fit comes from the sheet; paths aren't judged one by one
+function mountLive() {
+  const st = liveState(), sh = st.sheets[st.sheets.length - 1]; if (!sh) return;
+  const paths = {}; CAT.bets.forEach(b => { paths[b.id] = { open: 0.5, cost: 0.5, odds: 0.5, worth: 0.5, walked: 'no', regret: 'none', why: '' }; });
+  const pf = { id: 'you', name: 'You', live: true, archetype: sh.klass, temperament: sh.temperament, suits: Object.fromEntries(sh.multiclass.map(m => [m.domain, m.fit])), traits: sh.traits, extraFields: [], extraPaths: [], places: [], entries: [], paths, scene: null };
+  const at = PROFILES.findIndex(x => x.id === 'you'); if (at >= 0) PROFILES.splice(at, 1, pf); else PROFILES.push(pf);
+  PF = null;
+}
+if (liveState().sheets.length === SC.BEATS.length) mountLive();
 route();
 let rw = document.documentElement.clientWidth;
 addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w !== rw) { rw = w; route(); } });
