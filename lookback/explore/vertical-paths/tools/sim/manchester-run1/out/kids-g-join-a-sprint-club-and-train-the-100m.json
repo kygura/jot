@@ -1,0 +1,114 @@
+{
+ "nodes": [
+  {
+   "title": "County sprint squad trials",
+   "fields": [
+    "athletics"
+   ],
+   "opens": 2016.5,
+   "closes": 2019.5,
+   "walked": "no",
+   "why": "A deeper version of the club season: racing at county level with a coach timing every start. You liked the laptop more, so the drive this needs is not in your writing.",
+   "quote": "",
+   "firstStep": "Race two open meetings and send your times to the county coach.",
+   "hoursWeek": [
+    8,
+    12
+   ],
+   "years": [
+    2,
+    4
+   ],
+   "cost": "travel to meets",
+   "odds": 0.1,
+   "worth": 0.1,
+   "leans": [
+    "competitiveness",
+    "physical durability"
+   ]
+  },
+  {
+   "title": "Write about sport from the track side",
+   "fields": [
+    "writing",
+    "athletics"
+   ],
+   "opens": 2018,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "You left the track but kept writing about sport as freelance work, which uses what you know without needing your legs. It sits close to the writing you already do every week.",
+   "quote": "Freelance sports and music pieces fill the gaps.",
+   "firstStep": "Pitch one piece on grassroots athletics in Manchester to a local outlet.",
+   "hoursWeek": [
+    2,
+    6
+   ],
+   "years": [
+    1,
+    5
+   ],
+   "cost": "nothing but time",
+   "odds": 0.6,
+   "worth": 0.45,
+   "leans": [
+    "openness",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Coach sprint starts at a junior club",
+   "fields": [
+    "athletics",
+    "conventional"
+   ],
+   "opens": 2019,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Coaching would turn your old speed into a paid weekend role. It means being seen and shouting across a track, which your writing says you avoid.",
+   "quote": "",
+   "firstStep": "Help at one junior session a week and learn the club's start drills.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "a coaching course fee",
+   "odds": 0.15,
+   "worth": 0.15,
+   "leans": [
+    "extraversion",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Run for fitness, not times",
+   "fields": [
+    "athletics"
+   ],
+   "opens": 2021,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "A quiet version of running, alone and untimed, for the body you work in all week. After the hamstring you felt relief, so even this may not pull at you.",
+   "quote": "",
+   "firstStep": "Three easy runs a week, no watch, no route plan.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    10
+   ],
+   "cost": "shoes",
+   "odds": 0.25,
+   "worth": 0.3,
+   "leans": [
+    "physical durability",
+    "patience with slow feedback"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "class": "Journal-keeping craftsman with side bets",
+ "temperament": "patient, quiet, methodical",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.8,
+   "why": "Unchanged by this answer: still your longest-running practice."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.76,
+   "why": "You also wrote a weekly market note, which kept writing in the habit."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.78,
+   "why": "You cut losers fast, kept a journal for every trade and lost on most trades while still making money."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.12,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.45,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.22,
+   "why": "A win on a meme trade led you to a journal, not to chasing the next one."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.4,
+   "why": "Passing a prop firm evaluation shows you can work to someone else's rules."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.85,
+   "confidence": "high",
+   "quote": "I made around 600 beats before anyone outside my friends heard one."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.88,
+   "confidence": "high",
+   "quote": "For two years I paper traded and traded tiny"
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.78,
+   "confidence": "high",
+   "quote": "The boring weeks didn't bother me."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.55,
+   "confidence": "medium",
+   "quote": "I sized up only when my notes said the setup was there."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.9,
+   "confidence": "high",
+   "quote": "every trade, the reason, the size, how I felt."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.35,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.4,
+   "confidence": "medium",
+   "quote": "passed a prop firm evaluation on the second try"
+  },
+  {
+   "name": "openness",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "then I stopped and asked myself why it worked."
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "i don't like being on camera."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "Tore my hamstring in 2019 and stopped running for good"
+  }
+ ],
+ "changed": "Your fourth answer shows the same habit as the music, a written record and small steps, applied to money, which lifts markets close to the top.",
+ "unknown": "Which of the three you would keep if you could only keep one.",
+ "next": "If one of the three had to stop for a year, which would you miss first?"
+}

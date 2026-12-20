@@ -17,10 +17,13 @@ A phone-first take on the paths view. Open `index.html`.
 
 Each file in `profiles/` is one person, and `index.html` loads each one with a `<script>` tag. `catalog.js` holds the paths every profile shares.
 
-- `polymath.js`: the made-up example person from `next/` (Bahía Blanca, then Buenos Aires).
-- `manchester.js`: a made-up person in south Manchester, 2016 to 2026: years of solo beat-making, a weekly blog that became a paid music-and-money newsletter, a trading journal that led to a funded account. Written so music, writing and markets fit high. Notebook in `tools/notebooks/manchester.txt`; it also carries a `scene` (the five beats and the sheet after each).
+- `manchester-run1.js`: the first run of the live flow, the same steps a new "You" goes through: the sheet after each of seven answers (five beats, then two questions the model asked), the timeline roots, four branches under each root and a second level under three of them. The person is made up (south Manchester, 2016 to 2026: beats, a music-and-money newsletter, a funded trading account). With no API credits, the model's side was written by hand in a Claude Code session against the exact prompts `/api/node` builds. Every answer then went through the endpoint's own schema and validators (`api/_lib/gen.js`), which keep only quotes that appear word for word in the person's writing. Inputs and raw outputs are in `tools/sim/manchester-run1/`; rebuild with `node tools/sim-tool.mjs build tools/sim/manchester-run1 profiles/manchester-run1.js`. Its stored branches seed the page's store once per `genVersion`, so opening a node shows them without a model call.
 
-A stored profile is a reading produced ahead of time by the app's own prompts and checked by its own validators (`next/index.html?debug`). For `manchester.js`, the answers to prompt A (the read) and prompt B (each path) came from a stand-in model in a Claude Code session, as did the five scene sheets (`node tools/scene-tool.cjs prompts|finish`, checked by `scene.js`'s own `norm`). No web search was used, and the place and research steps (L, R, C, D) weren't run.
+The hand-built examples (`polymath.js`, the first `manchester.js`) are gone. Production carries only this run.
+
+To play a new run: write `tools/sim/<name>/input.json` (`id`, `name`, `blurb`, `places`, `notebook`, `answers`), then repeat `node tools/sim-tool.mjs prompt tools/sim/<name>` and save the answer to the printed step as `out/<step>.json` until the run is complete. Add `out/kids-<node id>.json` for any node you want a deeper level under, then build.
+
+The older tools below (`run.cjs`, `scene-tool.cjs`) read a notebook through the calendar app's prompts instead.
 
 To add one:
 

@@ -1,0 +1,116 @@
+{
+ "nodes": [
+  {
+   "title": "Interview series with Manchester artists",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2019,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "Local rappers were already sending you music by 2019, and an interview series turns that into pieces. It needs you to talk to people, which you can do in writing more easily than on mic.",
+   "quote": "a few local rappers were reading it and sending me their music",
+   "firstStep": "Email one artist a week a short list of written questions and publish the answers.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing but time",
+   "odds": 0.6,
+   "worth": 0.55,
+   "leans": [
+    "openness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Pitch reviews to national music outlets",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2019.5,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "Your reviews have a track record, and freelance pieces already fill your gaps. National bylines bring editors and edits, which you handled at the student paper.",
+   "quote": "",
+   "firstStep": "Send three pitches a month to national music sites with links to your best reviews.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    5
+   ],
+   "cost": "nothing",
+   "odds": 0.55,
+   "worth": 0.45,
+   "leans": [
+    "conscientiousness",
+    "openness"
+   ]
+  },
+  {
+   "title": "Turn the blog archive into a book",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2022,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Years of Sunday posts on grime nights and tapes are a record of a scene. A book is a long quiet job, which suits you, but nothing shows you have wanted one.",
+   "quote": "reviews of tapes and grime nights",
+   "firstStep": "Reread the archive and list the twenty posts that tell a story together.",
+   "hoursWeek": [
+    3,
+    8
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "time, maybe an editor",
+   "odds": 0.35,
+   "worth": 0.5,
+   "leans": [
+    "patience with slow feedback",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "Host a local music podcast",
+   "fields": [
+    "music",
+    "writing"
+   ],
+   "opens": 2020,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Talking about the same scene on mic would grow the audience faster. You sent a write-up instead of going on someone else's podcast, so this one fights you.",
+   "quote": "then sent a two-page write-up instead",
+   "firstStep": "Record one 20-minute episode alone about one tape and decide whether to publish it.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "a microphone",
+   "odds": 0.12,
+   "worth": 0.2,
+   "leans": [
+    "extraversion",
+    "need for novelty"
+   ]
+  }
+ ]
+}

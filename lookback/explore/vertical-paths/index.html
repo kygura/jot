@@ -139,8 +139,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 <script src="../../sync.js" data-app="paths"></script>
 <script src="catalog.js"></script>
 <script src="scene.js"></script>
-<script src="profiles/polymath.js"></script>
-<script src="profiles/manchester.js"></script>
+<script src="profiles/manchester-run1.js"></script>
 <script>
 'use strict';
 // Prototype. A profile is a character: a sheet, answers to open questions and a notebook. The timeline's
@@ -179,7 +178,12 @@ const MAXBEATS = 12;
 
 // ---- generated nodes, per profile: roots (for "You") and the branches grown under each opened node
 let GEN = store.get(GKEY, {});
-const genOf = id => (GEN[id] = GEN[id] || { roots: null, kids: {} });
+// a profile can carry branches grown ahead of time: they seed its store once per version, keeping any grown since
+const genOf = id => {
+  const g = GEN[id] = GEN[id] || { roots: null, kids: {} }, pf = PROFILES.find(p => p.id === id && p.gen);
+  if (pf && g.seed !== pf.genVersion) { g.roots = pf.gen.roots; g.kids = Object.assign({}, g.kids, pf.gen.kids); g.seed = pf.genVersion; }
+  return g;
+};
 const saveGen = () => store.set(GKEY, GEN);
 
 // ---- one profile at a time
@@ -229,7 +233,7 @@ function character() {
       qa: st.answers.map((a, i) => ({ q: askOf(st, i), a: a || '' })).filter((x, i) => x.a.trim() && st.sheets[i]), notebook: store.get(NKEY, '') };
   }
   return { sheet: { klass: PF.archetype, temperament: PF.temperament, profile: PF.profile, suits: PF.suits, traits: PF.traits },
-    qa: (PF.scene || []).map((b, i) => ({ q: askOf({ asks: [] }, i), a: b.text })), notebook: PF.notebook || '' };
+    qa: (PF.scene || []).map((b, i) => ({ q: b.ask || askOf({ asks: [] }, i), a: b.text })), notebook: PF.notebook || '' };
 }
 
 // ---- routes: #<profile>[/<id>/<id>…] opens those nodes on the timeline; #create; #<profile>/scene; #<profile>/notebook
@@ -454,7 +458,7 @@ function scenePage(pf, i) {
   const base = replay ? '#' + pf.id + '/scene/' : '#create/';
   const answered = k => (replay ? k < n : k < st.sheets.length);
   const nav = Array.from({ length: count }, (_, k) => '<button data-k="' + k + '" class="' + (k === i ? 'on' : answered(k) ? 'done' : '') + '"' + (k > (replay ? n - 1 : st.sheets.length) ? ' disabled' : '') + '>' + (k + 1) + ' ' + esc(beatTitle(k)) + '</button>').join('');
-  const question = replay ? SC.BEATS[i].ask : askOf(st, i), text = replay ? pf.scene[i].text : st.answers[i] || '';
+  const question = replay ? pf.scene[i].ask || SC.BEATS[i].ask : askOf(st, i), text = replay ? pf.scene[i].text : st.answers[i] || '';
   const readHere = replay || st.sheets[i], hasNext = i + 1 < count && (replay || i + 1 <= st.sheets.length);
   const canPaths = !replay && st.sheets.length >= SC.BEATS.length && readHere;
   const changed = replay ? pf.scene[i].sheet.changed : st.sheets[i] && st.sheets[i].changed;
@@ -462,6 +466,7 @@ function scenePage(pf, i) {
     '<div class="page"><h2 style="margin-top:14px">' + (i < SC.BEATS.length ? 'Beat ' + (i + 1) + ' · ' + esc(beatTitle(i)) : 'One more question') + '</h2><p class="ask">' + esc(question) + '</p>' +
     (replay ? '<div class="ans">' + esc(text) + '</div>' : '<textarea id="ta" placeholder="Write it the way you’d tell it.">' + esc(text) + '</textarea><div class="row"><button class="btn pri" id="read">' + (st.sheets[i] ? 'Read again' : 'Read this') + '</button><span class="note" id="msg"></span></div>') +
     (changed && readHere ? '<div class="changed">' + esc(changed) + '</div>' : '') +
+    (replay && i === n - 1 && pf.next ? '<p class="note">Next question the model asked: ' + esc(pf.next) + '</p>' : '') +
     '<div class="row">' + (i ? '<button class="btn" id="prev">‹ Back</button>' : '') + (readHere && hasNext ? '<button class="btn" id="next">' + (i + 1 < SC.BEATS.length ? 'Next beat ›' : 'Next question ›') + '</button>' : '') + (canPaths || (replay && i === n - 1) ? '<button class="btn pri" id="paths">See ' + (replay ? 'their' : 'your') + ' paths ›</button>' : '') + '</div>' +
     sheetHTML(sheet, prev) +
     (!replay && st.answers.length ? '<p class="note" style="margin-top:28px"><a href="#notebook">Your notebook</a> · <button class="tog" id="reset" style="text-decoration:underline">Start over</button></p>' : '') + '</div>';

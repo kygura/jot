@@ -1,0 +1,280 @@
+{
+ "did": [
+  {
+   "year": 2016,
+   "field": "music",
+   "quote": "He had a cracked copy of FL Studio and an old laptop"
+  },
+  {
+   "year": 2017,
+   "field": "writing",
+   "quote": "one post every Sunday without missing"
+  },
+  {
+   "year": 2018,
+   "field": "music",
+   "quote": "put 30 beats up, sold one lease for £20"
+  },
+  {
+   "year": 2019,
+   "field": "athletics",
+   "quote": "Tore my hamstring in 2019 and stopped running for good"
+  },
+  {
+   "year": 2020,
+   "field": "music",
+   "quote": "I spent the whole summer of 2020 on nothing but drums"
+  },
+  {
+   "year": 2021,
+   "field": "markets",
+   "quote": "I opened a trading journal that day"
+  },
+  {
+   "year": 2021,
+   "field": "crypto",
+   "quote": "2021 bought a bit of eth after gamestop"
+  },
+  {
+   "year": 2021,
+   "field": "writing",
+   "quote": "The student paper made me music editor in 2021."
+  },
+  {
+   "year": 2023,
+   "field": "markets",
+   "quote": "In 2023 I passed a prop firm evaluation on the second try"
+  },
+  {
+   "year": 2025,
+   "field": "music",
+   "quote": "one I produced for a Manchester rapper passed two million streams in 2025"
+  }
+ ],
+ "nodes": [
+  {
+   "title": "Join a sprint club and train the 100m",
+   "fields": [
+    "athletics"
+   ],
+   "opens": 2016,
+   "closes": 2019.5,
+   "walked": "partly",
+   "why": "You were fast enough for a teacher to push you toward a club, and you gave it a season. You liked it less than the laptop, and later felt relief when the injury ended it.",
+   "quote": "I went for a season. I liked it less than the laptop.",
+   "firstStep": "Three evenings a week at a club track, timed starts and drills, with a coach watching.",
+   "hoursWeek": [
+    6,
+    10
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "club fees and spikes, small",
+   "odds": 0.15,
+   "worth": 0.12,
+   "leans": [
+    "physical durability",
+    "competitiveness"
+   ]
+  },
+  {
+   "title": "Sell beat leases online",
+   "fields": [
+    "music",
+    "markets"
+   ],
+   "opens": 2017.5,
+   "closes": 2021,
+   "walked": "partly",
+   "why": "You put beats up and sold a lease, then took them down because pricing your own work felt wrong. The selling side asks for exactly the self-promotion your writing says you avoid.",
+   "quote": "sold one lease for £20, felt weird about pricing my stuff",
+   "firstStep": "Upload twenty beats with tags and a fixed price, and post one a week where rappers look.",
+   "hoursWeek": [
+    3,
+    8
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "a store subscription and your time",
+   "odds": 0.45,
+   "worth": 0.42,
+   "leans": [
+    "tolerance for obscurity",
+    "risk appetite"
+   ]
+  },
+  {
+   "title": "A weekly music blog, every Sunday",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2017,
+   "closes": 2022,
+   "walked": "yes",
+   "why": "You kept it going for a year with nobody reading, and by 2019 local rappers were sending you music. It suits how you work: alone, on a schedule, with slow feedback.",
+   "quote": "one post every Sunday without missing",
+   "firstStep": "One review of a tape or a night, posted every Sunday, whether or not anyone reads it.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "almost nothing",
+   "odds": 0.9,
+   "worth": 0.75,
+   "leans": [
+    "conscientiousness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Journalism degree and the student paper",
+   "fields": [
+    "writing",
+    "conventional"
+   ],
+   "opens": 2019,
+   "closes": 2021.6,
+   "walked": "yes",
+   "why": "You studied while living at home and ended up running the music section. It gave your writing editors and deadlines, though nothing shows the degree itself mattered to you as much as the paper.",
+   "quote": "The student paper made me music editor in 2021.",
+   "firstStep": "Pitch one piece a week to the student paper on top of course reading.",
+   "hoursWeek": [
+    15,
+    30
+   ],
+   "years": [
+    3,
+    3
+   ],
+   "cost": "tuition fees and loans",
+   "odds": 0.7,
+   "worth": 0.5,
+   "leans": [
+    "conscientiousness",
+    "openness"
+   ]
+  },
+  {
+   "title": "Trading journal and tiny index futures",
+   "fields": [
+    "markets"
+   ],
+   "opens": 2021,
+   "closes": 2023.5,
+   "walked": "yes",
+   "why": "You turned a lucky meme trade into a written method: every trade logged, losers cut fast. Losing on most trades and still making money is the temperament markets reward.",
+   "quote": "every trade, the reason, the size, how I felt.",
+   "firstStep": "Paper trade one index future, logging the reason, size and feeling for every trade.",
+   "hoursWeek": [
+    5,
+    10
+   ],
+   "years": [
+    2,
+    4
+   ],
+   "cost": "small stakes you can lose",
+   "odds": 0.85,
+   "worth": 0.7,
+   "leans": [
+    "steadiness under pressure",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "A paid newsletter on music and money",
+   "fields": [
+    "writing",
+    "music",
+    "markets"
+   ],
+   "opens": 2022,
+   "closes": 2032,
+   "walked": "yes",
+   "why": "It joins all three things you do, keeps your name on the work without your face, and has readers who notice when you miss a week. It is the track you would not let slip.",
+   "quote": "1,400 subscribers, every Sunday since 2022",
+   "firstStep": "One paid letter every Sunday, and reply to every email yourself.",
+   "hoursWeek": [
+    6,
+    12
+   ],
+   "years": [
+    3,
+    10
+   ],
+   "cost": "a newsletter platform fee",
+   "odds": 0.9,
+   "worth": 0.86,
+   "leans": [
+    "conscientiousness",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "Own publishing and build a catalogue",
+   "fields": [
+    "music",
+    "markets"
+   ],
+   "opens": 2023.5,
+   "closes": 2032,
+   "walked": "partly",
+   "why": "One track already pays a little every quarter, and a catalogue grows the way your folders of beats did: slowly, with nothing deleted. It needs no stage time, though placements still depend on being met.",
+   "quote": "the publishing pays a bit every quarter",
+   "firstStep": "Register every past placement with a publishing admin and list what each one earns.",
+   "hoursWeek": [
+    2,
+    6
+   ],
+   "years": [
+    5,
+    15
+   ],
+   "cost": "admin fees, a cut of royalties",
+   "odds": 0.7,
+   "worth": 0.72,
+   "leans": [
+    "patience with slow feedback",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "Build AI tools for producers and writers",
+   "fields": [
+    "ai",
+    "music",
+    "writing"
+   ],
+   "opens": 2024,
+   "closes": 2032,
+   "walked": "partly",
+   "why": "You already use AI to separate stems and check numbers in drafts, and you call it useful, not magic. Nothing shows you wanting to build software, so this may stay a tool you use, not a path you take.",
+   "quote": "useful, not magic",
+   "firstStep": "Write down three jobs in your week that a tool could do, and try one small script for the smallest.",
+   "hoursWeek": [
+    3,
+    10
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "subscriptions, some learning time",
+   "odds": 0.4,
+   "worth": 0.45,
+   "leans": [
+    "openness",
+    "conscientiousness"
+   ]
+  }
+ ]
+}
