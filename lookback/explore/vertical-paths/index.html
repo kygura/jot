@@ -105,6 +105,23 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .scale{position:relative;height:6px;border-radius:3px;background:var(--faint)}
 .scale b{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--rule)}
 .scale i{position:absolute;top:-4px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
+/* node card, unfolded in place on the timeline */
+.lab.on{font-weight:600}
+.card{position:absolute;right:10px;z-index:2;background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--c);border-radius:8px;padding:10px 12px 12px;font-size:14px;box-shadow:var(--shadow)}
+.card.sub{position:relative;left:auto!important;right:auto;top:auto!important;margin:2px 0 10px 14px;box-shadow:none;background:var(--bg)}
+.card .ch{display:flex;gap:8px;align-items:flex-start}
+.card h3{flex:1;margin:0;font-size:17px;line-height:1.3;font-weight:600}
+.card h4{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
+.card p{margin:6px 0}
+.card .x{font-size:20px;line-height:1;color:var(--dim);padding:0 2px 4px 8px}
+.card .facts{margin:6px 0}
+.twig{border-left:2px solid var(--c);padding-left:8px;margin-left:2px}
+.twig .kid{border-top:0;padding:8px 0}
+.kid.on .t{font-weight:600}
+.more{margin-top:10px;font-size:13.5px}.more summary{color:var(--dim);cursor:pointer}
+.tog{color:var(--dim);text-decoration:underline}
+.grow{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
 </style></head><body>
 <div id="app"></div>
 <script src="catalog.js"></script>
@@ -113,64 +130,124 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 <script src="profiles/manchester.js"></script>
 <script>
 'use strict';
-// Prototype. Each profile file holds a reading made by the app's own prompts and validators (next/app.js, ?debug),
-// answered once ahead of time. Add a profile by adding a file to profiles/.
-// #create plays the character creation scene live, which needs the model inside claude.ai (window.claude);
-// #<profile>/scene replays how a stored profile was built.
-const CAT = window.LOOKBACK_CATALOG, PROFILES = window.LOOKBACK_PROFILES || [];
+// Prototype. A profile is a character: a sheet, answers to open questions and a notebook. The timeline's
+// root paths come from the profile (stored profiles were read ahead of time by next/'s prompts; "You" is
+// read live). Opening a node grows its branches there and then: /api/node asks the model, from the sheet,
+// the answers and the notebook, which paths branch from it. Generated nodes are kept in this browser.
+const CAT = window.LOOKBACK_CATALOG, PROFILES = window.LOOKBACK_PROFILES || [], SC = window.LOOKBACK_SCENE;
 const NOW = 2026.95, Y0 = 2016, Y1 = 2028;
 const app = document.getElementById('app');
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const yr = t => Math.floor(t);
 const NS = 'http://www.w3.org/2000/svg', el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) if (a[k] != null) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
+const SKEY = 'lookback.scene.v2', GKEY = 'lookback.gen.v1', NKEY = 'lookback.notebook.v1';
+
+// ---- the model, through this deployment's /api/node
+const API = '/api/node';
+function rewards() { const r = {}; SC.DOMAINS.forEach(id => { const f = CAT.fields[id]; let t = f && f.temperament; try { t = t && t[0] === '[' ? JSON.parse(t) : t; } catch (e) { /* keep */ } r[id] = t || null; }); return r; }
+async function ask(kind, body) {
+  let res;
+  try { res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ kind }, body)) }); }
+  catch (e) { throw new Error(location.protocol === 'file:' ? 'The model only answers when the page is served from its site.' : 'No connection to the model.'); }
+  let j = null; try { j = await res.json(); } catch (e) { j = null; }
+  if (!res.ok || !j) throw new Error((j && j.error) || 'The model didn’t answer (' + res.status + ').');
+  return j;
+}
+
+// ---- the live character ("You"): answers to open questions, a sheet after each, and a notebook
+let live = null;
+function liveState() { if (!live) live = store.get(SKEY, null) || { answers: [], sheets: [], asks: [] }; return live; }
+const saveLive = () => store.set(SKEY, live);
+const askOf = (st, i) => (i < SC.BEATS.length ? SC.BEATS[i].ask : st.asks[i] || '');
+const beatTitle = i => (i < SC.BEATS.length ? SC.BEATS[i].title : 'More ' + (i - SC.BEATS.length + 1));
+const MAXBEATS = 12;
+
+// ---- generated nodes, per profile: roots (for "You") and the branches grown under each opened node
+let GEN = store.get(GKEY, {});
+const genOf = id => (GEN[id] = GEN[id] || { roots: null, kids: {} });
+const saveGen = () => store.set(GKEY, GEN);
 
 // ---- one profile at a time
 let PF, P, ALL, BY, KEYS, NAMES, COLV;
 function load(pf) {
-  PF = pf; P = pf.paths;
+  PF = pf; P = Object.assign({}, pf.paths); PF.entries = (pf.baseEntries = pf.baseEntries || pf.entries.slice()).slice();
   NAMES = Object.fromEntries(Object.entries(CAT.fields).map(([k, v]) => [k, v.name]));
   COLV = {}; pf.extraFields.forEach((f, i) => { NAMES[f.id] = f.name; COLV[f.id] = 'x' + (i % 6); });
   ALL = CAT.bets.concat(pf.extraPaths).filter(b => P[b.id]).map(b => Object.assign({}, b, { fs: b.fields.filter(f => NAMES[f]).length ? b.fields.filter(f => NAMES[f]) : [b.home] }));
   BY = Object.fromEntries(ALL.map(b => [b.id, b]));
   KEYS = new Set(Object.keys(P).filter(id => BY[id]).sort((a, b) => P[b].worth - P[a].worth || fit(BY[b]) - fit(BY[a])).slice(0, 10));
   ALL.forEach(b => { if (P[b.id].regret === 'real') KEYS.add(b.id); });
+  const g = genOf(pf.id);
+  if (g.roots) mountRoots(g.roots);
+  Object.entries(g.kids).forEach(([pid, ns]) => ns.forEach(n => register(n, pid)));
+}
+// a generated node becomes a path like any other
+function register(n, parent) {
+  if (BY[n.id]) return BY[n.id];
+  const b = { id: n.id, t: n.t, a: n.a, z: n.z, fs: n.fields, home: n.fields[0], kind: 'gen', parent, cost: n.cost, takes: { hoursWeek: n.hoursWeek, years: n.years } };
+  ALL.push(b); BY[b.id] = b;
+  P[b.id] = { open: 0.5, cost: 0.5, odds: n.odds, worth: n.worth, walked: n.walked, regret: 'none', why: n.why, firstMonth: n.firstStep, leans: n.leans };
+  if (n.quote) PF.entries.push({ year: n.a, field: n.fields[0], kind: n.walked === 'yes' ? 'did' : 'noticed', pathId: b.id, quote: n.quote });
+  return b;
+}
+function mountRoots(r) {
+  r.did.forEach(d => PF.entries.push({ year: d.year, field: d.field, kind: 'did', pathId: null, quote: d.quote }));
+  r.nodes.forEach(n => { register(n, null); KEYS.add(n.id); });
 }
 const COL = f => 'var(--' + ((COLV && COLV[f]) || (CAT.fields[f] ? f : 'other')) + ')';
-// fit: how well this profile suits the path's fields (the reading's per-domain fit) blended with its odds of sticking with it
+// fit: how well this character suits the path's fields (sheet) blended with its odds of sticking with it
 const suit = b => Math.max(...b.fs.map(f => PF.suits[f] == null ? 0.5 : PF.suits[f]));
 const fit = b => clamp(0.5 * suit(b) + 0.5 * P[b.id].odds, 0, 1);
-// what branches off a path: paths that share one of its fields and open while it is open, best fit first
-function kids(node, seen) {
-  return ALL.filter(p => !seen.has(p.id) && p.id !== node.id && p.fs.some(f => node.fs.includes(f)) && p.a >= node.a - 0.01 && p.a <= Math.min(node.z, NOW + 1))
-    .sort((p, q) => fit(q) - fit(p)).slice(0, 6);
+// catalog fallback when nothing can be generated: paths that share a field and open while it is open
+function catalogKids(node, seen) {
+  return ALL.filter(p => p.kind !== 'gen' && !seen.has(p.id) && p.id !== node.id && p.fs.some(f => node.fs.includes(f)) && p.a >= node.a - 0.01 && p.a <= Math.min(node.z, NOW + 1))
+    .sort((p, q) => fit(q) - fit(p)).slice(0, 5);
 }
 const fieldsText = b => b.fs.map(f => NAMES[f]).join(' · ');
 const winText = b => yr(b.a) + '–' + yr(b.z);
 
-// ---- routes: #<profile>  or  #<profile>/<id>/<id>…  (the trail of nodes followed)
+// what the model reads for the current profile
+function character() {
+  if (PF.live) {
+    const st = liveState();
+    return { sheet: { klass: PF.archetype, temperament: PF.temperament, suits: PF.suits, traits: PF.traits.map(t => ({ name: t.name, level: t.level })) },
+      qa: st.answers.map((a, i) => ({ q: askOf(st, i), a: a || '' })).filter((x, i) => x.a.trim() && st.sheets[i]), notebook: store.get(NKEY, '') };
+  }
+  return { sheet: { klass: PF.archetype, temperament: PF.temperament, profile: PF.profile, suits: PF.suits, traits: PF.traits },
+    qa: (PF.scene || []).map((b, i) => ({ q: askOf({ asks: [] }, i), a: b.text })), notebook: PF.notebook || '' };
+}
+
+// ---- routes: #<profile>[/<id>/<id>…] opens those nodes on the timeline; #create; #<profile>/scene; #<profile>/notebook
 function route() {
   const parts = decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
   if (parts[0] === 'create') return scenePage(null, +parts[1] || 0);
+  if (parts[0] === 'notebook') return notebookPage(null);
   const pf = PROFILES.find(x => x.id === parts[0]) || PROFILES[0];
   if (PF !== pf) load(pf);
   if (parts[1] === 'scene' && PF.scene) return scenePage(PF, +parts[2] || 0);
-  const trail = parts.slice(1).map(id => BY[id]).filter(Boolean);
-  if (trail.length) nodePage(trail); else overview();
+  if (parts[1] === 'notebook' && PF.notebook) return notebookPage(PF);
+  const trail = []; for (const id of parts.slice(1)) { const b = BY[id]; if (!b) break; trail.push(b); }
+  overview(trail);
 }
-const go = (trail, replace) => { const h = '#' + [PF.id].concat(trail.map(b => b.id)).join('/'); if (replace) history.replaceState(null, '', h); else location.hash = h; };
+const go = trail => { overviewY = scrollY; location.hash = '#' + [PF.id].concat(trail.map(b => b.id)).join('/'); };
 addEventListener('hashchange', () => { route(); });
 
-// ---- overview: time runs down, the walked line is the spine, key paths branch off it
+// ---- overview: time runs down, the walked line is the spine, key paths branch off it; an opened node unfolds in place
 const PY = 104, TOP = 24, ty = t => TOP + (clamp(t, Y0, Y1) - Y0) * PY, H = ty(Y1) + 40;
 const SX = 42, LX0 = 62, LW = 12;
 let overviewY = 0;
-function overview() {
+function overview(trail) {
+  trail = trail || [];
+  if (trail[0] && !KEYS.has(trail[0].id)) KEYS.add(trail[0].id);
   const W = document.documentElement.clientWidth;
   app.innerHTML = '<div class="top"><div class="bar"><b>Paths</b><div class="seg">' + PROFILES.map(p => '<button data-p="' + esc(p.id) + '" class="' + (p === PF ? 'on' : '') + '">' + esc(p.name) + '</button>').join('') + '</div></div>' +
-    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + (PF.scene ? ' · <a href="#' + esc(PF.id) + '/scene">How this character was made</a>' : '') + ' · <a href="#create">Create yours</a></div></div><div id="tl"></div>';
+    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + ' · ' + (PF.live ? '<a href="#create">Your character</a>' : PF.scene ? '<a href="#' + esc(PF.id) + '/scene">Character</a>' : '') + (PF.live ? ' · <a href="#notebook">Notebook</a>' : PF.notebook ? ' · <a href="#' + esc(PF.id) + '/notebook">Notebook</a>' : '') + (PF.live ? '' : ' · <a href="#create">Create yours</a>') + '</div></div><div id="tl"></div>';
   app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { overviewY = 0; location.hash = '#' + b.dataset.p; });
-  const tl = document.getElementById('tl'); tl.style.height = H + 'px';
+  const tl = document.getElementById('tl');
+  if (PF.live && !genOf(PF.id).roots) { growRoots(tl); return; }
+  tl.style.height = H + 'px';
   const svg = el('svg', { class: 'tl', width: W, height: H }); tl.append(svg); const defs = el('defs', {}, svg);
   el('rect', { class: 'ahead', x: 0, y: ty(NOW), width: W, height: H - ty(NOW) }, svg);
   for (let t = Y0; t <= Y1; t++) { el('line', { class: 'grid', x1: SX + 10, x2: W, y1: ty(t), y2: ty(t) }, svg); el('text', { class: 'yr', x: 4, y: ty(t) + 4 }, svg).textContent = t; }
@@ -179,35 +256,48 @@ function overview() {
   const fOf = e => (e.pathId && BY[e.pathId] ? BY[e.pathId].home : e.field);
   const sg = el('linearGradient', { id: 'sp', x1: 0, y1: 0, x2: 0, y2: H, gradientUnits: 'userSpaceOnUse' }, defs);
   did.forEach(e => { const f = fOf(e); if (NAMES[f]) el('stop', { offset: (ty(e.year) / H).toFixed(3), 'stop-color': COL(f) }, sg); });
-  el('line', { x1: SX, x2: SX, y1: ty(Y0), y2: ty(NOW), stroke: 'url(#sp)', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, svg);
+  el('line', { x1: SX, x2: SX, y1: ty(Y0), y2: ty(NOW), stroke: did.length ? 'url(#sp)' : 'var(--dim)', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, svg);
   el('line', { x1: SX, x2: SX, y1: ty(NOW), y2: ty(Y1), stroke: 'var(--rule)', 'stroke-width': 2, 'stroke-dasharray': '2 5' }, svg);
-  ALL.filter(b => !KEYS.has(b.id)).forEach(b => { const s = fit(b); el('path', { class: 'br', d: 'M' + SX + ',' + ty(b.a) + ' q9,0 15,7', stroke: COL(b.home), 'stroke-width': (1 + 1.4 * s).toFixed(2), opacity: (0.12 + 0.6 * s).toFixed(2) }, svg); });
+  ALL.filter(b => !KEYS.has(b.id) && b.kind !== 'gen').forEach(b => { const s = fit(b); el('path', { class: 'br', d: 'M' + SX + ',' + ty(b.a) + ' q9,0 15,7', stroke: COL(b.home), 'stroke-width': (1 + 1.4 * s).toFixed(2), opacity: (0.12 + 0.6 * s).toFixed(2) }, svg); });
   const kb = ALL.filter(b => KEYS.has(b.id)).sort((p, q) => p.a - q.a), lanes = [];
   kb.forEach(b => { let l = lanes.findIndex(e => e < b.a - 0.2); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = Math.min(b.z, Y1); b._x = LX0 + l * LW; });
   const LXL = LX0 + lanes.length * LW + 12; document.documentElement.style.setProperty('--lx', LXL + 'px');
   const labs = [];
   kb.forEach((b, i) => {
-    const s = fit(b), op = 0.22 + 0.78 * s, sw = (1.2 + 3.2 * s).toFixed(2), x = b._x;
+    const s = fit(b), op = 0.22 + 0.78 * s, sw = (1.2 + 3.2 * s).toFixed(2), x = b._x, isOpen = trail[0] === b;
     const ya = ty(Math.max(b.a, Y0)), yn = ty(Math.min(b.z, NOW)), yz = ty(b.z);
     let stroke = COL(b.fs[0]);
     if (b.fs.length > 1) { const g = el('linearGradient', { id: 'g' + i, x1: 0, y1: ya, x2: 0, y2: yz, gradientUnits: 'userSpaceOnUse' }, defs); b.fs.forEach((f, k) => el('stop', { offset: k / (b.fs.length - 1), 'stop-color': COL(f) }, g)); stroke = 'url(#g' + i + ')'; }
     const g = el('g', {}, svg);
     const d = 'M' + SX + ',' + ya + ' C' + (SX + 10) + ',' + ya + ' ' + x + ',' + (ya + 4) + ' ' + x + ',' + (ya + 18) + ' L' + x + ',' + Math.max(yn, ya + 18);
-    el('path', { class: 'br', d, stroke, 'stroke-width': sw, opacity: op.toFixed(2) }, g);
+    el('path', { class: 'br', d, stroke, 'stroke-width': isOpen ? +sw + 1.5 : sw, opacity: isOpen ? 1 : op.toFixed(2) }, g);
     if (b.z > NOW) el('path', { class: 'br', d: 'M' + x + ',' + Math.max(yn, ya + 18) + ' L' + x + ',' + yz, stroke, 'stroke-width': sw, opacity: (op * 0.55).toFixed(2), 'stroke-dasharray': '3 4' }, g);
     el('circle', { cx: SX, cy: ya, r: 3.2, fill: COL(b.home) }, g);
     PF.entries.filter(e => e.pathId === b.id).forEach(e => mark(g, x, ty(e.year), e.kind, COL(b.home)));
-    const open = () => { overviewY = scrollY; go([b]); };
-    el('path', { class: 'hit', d: d + (b.z > NOW ? ' L' + x + ',' + yz : '') }, g).addEventListener('click', open);
-    const lab = document.createElement('button'); lab.className = 'lab' + (s < 0.4 ? ' dim' : '');
-    lab.innerHTML = esc(b.t) + '<span class="m">' + esc(fieldsText(b)) + ' · ' + winText(b) + '</span>'; lab.onclick = open;
+    // branches grown under this node, drawn as short twigs off its lane at the year each opens
+    (genOf(PF.id).kids[b.id] || []).forEach(n => { const k = BY[n.id]; if (!k) return; const yk = ty(Math.max(k.a, b.a)) + 18; el('path', { class: 'br', d: 'M' + x + ',' + yk + ' q7,0 10,6', stroke: COL(k.home), 'stroke-width': 1.6, opacity: (0.3 + 0.6 * fit(k)).toFixed(2) }, g); });
+    const toggle = () => go(isOpen ? [] : [b]);
+    el('path', { class: 'hit', d: d + (b.z > NOW ? ' L' + x + ',' + yz : '') }, g).addEventListener('click', toggle);
+    const lab = document.createElement('button'); lab.className = 'lab' + (s < 0.4 ? ' dim' : '') + (isOpen ? ' on' : ''); lab.setAttribute('aria-expanded', isOpen);
+    lab.innerHTML = esc(b.t) + '<span class="m">' + esc(fieldsText(b)) + ' · ' + winText(b) + '</span>'; lab.onclick = toggle;
     tl.append(lab); labs.push({ b, lab, ya, x });
   });
   did.filter(e => !(e.pathId && KEYS.has(e.pathId))).forEach(e => { const f = fOf(e); el('circle', { cx: SX, cy: ty(e.year), r: 4.4, fill: NAMES[f] ? COL(f) : 'var(--dim)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, svg); });
-  let bottom = 0;
-  labs.forEach(l => { const top = Math.max(l.ya + 6, bottom + 8); l.lab.style.top = top + 'px'; bottom = top + l.lab.offsetHeight; el('path', { class: 'lead', d: 'M' + (l.x + 4) + ',' + (l.ya + 18) + ' H' + (LXL - 14) + ' V' + (top + 10) + ' H' + (LXL - 6) }, svg); });
-  tl.style.height = Math.max(H, bottom + 40) + 'px';
+  let bottom = 0, openCard = null;
+  labs.forEach(l => {
+    const top = Math.max(l.ya + 6, bottom + 8); l.lab.style.top = top + 'px'; bottom = top + l.lab.offsetHeight;
+    el('path', { class: 'lead', d: 'M' + (l.x + 4) + ',' + (l.ya + 18) + ' H' + (LXL - 14) + ' V' + (top + 10) + ' H' + (LXL - 6) }, svg);
+    if (trail[0] === l.b) {
+      // the opened node unfolds right under its label; its lane runs down the card's left edge
+      const card = document.createElement('div'); card.className = 'card'; card.style.top = (bottom + 6) + 'px'; card.style.left = (W < 600 ? SX + 12 : l.x + 8) + 'px';
+      card.style.setProperty('--c', COL(l.b.home)); tl.append(card); fillCard(card, trail, 0);
+      el('path', { class: 'br', d: 'M' + l.x + ',' + (l.ya + 18) + ' V' + (bottom + 6), stroke: COL(l.b.home), 'stroke-width': 2, opacity: 0.8 }, svg);
+      bottom += 12 + card.offsetHeight; openCard = card;
+    }
+  });
+  tl.style.height = Math.max(H, bottom + 40) + 'px'; svg.setAttribute('height', Math.max(H, bottom + 40));
   scrollTo(0, overviewY);
+  if (openCard && trail.length === 1) { const r = openCard.getBoundingClientRect(); if (r.top > innerHeight - 120) scrollBy(0, r.top - innerHeight / 3); }
 }
 function mark(g, x, y, kind, c) {
   if (kind === 'did') el('circle', { cx: x, cy: y, r: 3.8, fill: c, stroke: 'var(--bg)', 'stroke-width': 1.5 }, g);
@@ -215,65 +305,94 @@ function mark(g, x, y, kind, c) {
   else el('circle', { cx: x, cy: y, r: 3.6, fill: 'var(--bg)', stroke: c, 'stroke-width': 1.5 }, g);
 }
 
-// ---- node page: a place you go to and read; what branches off it is a list of places to go next
+// ---- a node card: what this path is for you, then the paths that branch from it (grown by the model on open)
 const WALKED = { yes: 'You walked it', partly: 'You walked part of it', no: 'Not walked' };
-const KIND = { did: 'Did', noticed: 'Noticed', dropped: 'Dropped', considered: 'Considered' };
 const range = (r, unit, money) => r ? (money ? '$' + r[0].toLocaleString() + '–' + r[1].toLocaleString() : r[0] + '–' + r[1] + ' ' + unit) : null;
-function nodePage(trail) {
-  const b = trail[trail.length - 1], r = P[b.id], s = fit(b), seen = new Set(trail.map(x => x.id)), ks = kids(b, seen);
+const pending = {}, failed = {};
+function cardBody(b) {
+  const r = P[b.id], s = fit(b), tk = b.takes || {};
   const quotes = PF.entries.filter(e => e.pathId === b.id && e.quote).sort((p, q) => p.year - q.year);
-  const tk = b.takes || {};
-  const sec = (title, html) => html ? '<h2>' + title + '</h2>' + html : '';
-  const crumb = '<button data-i="0">All paths</button>' + trail.slice(0, -1).map((x, i) => '<span class="sep">›</span><button data-i="' + (i + 1) + '">' + esc(x.t) + '</button>').join('');
-  let regret = '';
-  if (r.walked === 'no' && r.regret === 'real' && r.regretWhy) regret = '<p><b>A real miss.</b> ' + esc(r.regretWhy) + '</p>';
-  else if (r.walked === 'no' && r.regret === 'felt' && r.regretWhy) regret = '<p><b>Looks like a miss, wasn’t.</b> ' + esc(r.regretWhy) + '</p>';
+  const takes = [['Hours a week', range(tk.hoursWeek, 'h')], ['Years', range(tk.years, 'years')], ['Money', range(tk.money, '', true)], ['Cost', b.kind === 'gen' ? b.cost : null]].filter(x => x[1]);
   const who = b.fs.map(f => { const t = CAT.fields[f] && CAT.fields[f].temperament; let list = null; try { list = t && t[0] === '[' ? JSON.parse(t) : null; } catch (e) { list = null; } return list ? '<div class="note">' + esc(NAMES[f]) + ' tends to reward</div><div class="traits">' + list.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : ''; }).join('');
-  app.innerHTML = '<div class="top"><div class="bar"><button class="back" aria-label="Back">‹</button><b style="font-weight:500;color:var(--dim)">' + esc(PF.name) + '</b></div><div class="crumb">' + crumb + '</div></div>' +
-    '<div class="page">' +
-    '<div class="chips">' + b.fs.map(f => '<span><i style="background:' + COL(f) + '"></i>' + esc(NAMES[f]) + '</span>').join('') + '<span>· open ' + winText(b) + '</span></div>' +
-    '<h1>' + esc(b.t) + '</h1>' +
-    '<svg class="strip" id="strip"></svg>' +
-    '<div class="facts"><dt>Fit for you</dt><dd><span class="meter" style="margin-left:0"><i style="width:' + Math.round(s * 100) + '%"></i></span>' + Math.round(s * 100) + '</dd><dt>Status</dt><dd>' + WALKED[r.walked] + '</dd></div>' +
-    sec('For you', (r.why ? '<p>' + esc(r.why) + '</p>' : '') + regret + (PF.live ? '<p class="note">Only your character sheet was read. This path wasn’t judged for you one by one.</p>' : '')) +
-    sec('In your words', quotes.map(e => '<blockquote>“' + esc(e.quote) + '”<span class="m">' + KIND[e.kind] + ' · ' + yr(e.year) + '</span></blockquote>').join('')) +
-    sec('First month', r.firstMonth ? '<p>' + esc(r.firstMonth) + '</p>' : '') +
-    sec('What it takes', (tk.hoursWeek || tk.years || tk.money ? '<dl class="facts">' + [['Hours a week', range(tk.hoursWeek, 'h')], ['Years', range(tk.years, 'years')], ['Money', range(tk.money, '', true)]].filter(x => x[1]).map(x => '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>').join('') + '</dl>' : '') + (b.cost ? '<p style="margin-top:8px">' + esc(b.cost) + '</p>' : '')) +
-    sec('How it usually goes', b.outcomes ? '<div class="out"><b>Low</b><span>' + esc(b.outcomes.low) + '</span><b>Typical</b><span>' + esc(b.outcomes.typical) + '</span><b>High</b><span>' + esc(b.outcomes.high) + '</span></div>' + (b.baseRate ? '<p class="note" style="margin-top:8px">' + esc(b.baseRate) + '</p>' : '') : '') +
-    sec('Who it rewards', who + (b.who ? '<p>' + esc(b.who) + '</p>' : '')) +
-    sec('Where', b.placeNote ? '<p>' + esc(b.placeNote) + '</p>' : '') +
-    sec('Branches from here', ks.length ? ks.map((k, i) => { const n = kids(k, new Set([...seen, k.id])).length; return '<button class="kid" data-k="' + i + '"><span class="dot" style="background:' + COL(k.home) + ';opacity:' + (0.35 + 0.65 * fit(k)).toFixed(2) + '"></span><span class="k"><span class="t">' + esc(k.t) + '</span><br><span class="m">' + esc(fieldsText(k)) + ' · ' + winText(k) + ' · fit ' + Math.round(fit(k) * 100) + (n ? ' · ' + n + ' further' : '') + '</span></span><span class="go">›</span></button>'; }).join('') : '<p class="note">Nothing branches off this one while it’s open.</p>') +
-    sec('Sources', (b.sources || []).length ? b.sources.map(u => '<div class="src"><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>').join('') : '') +
-    '</div>';
-  app.querySelector('.back').onclick = () => go(trail.slice(0, -1));
-  app.querySelectorAll('.crumb button').forEach(x => x.onclick = () => go(trail.slice(0, +x.dataset.i)));
-  app.querySelectorAll('.kid').forEach(x => x.onclick = () => go(trail.concat([ks[+x.dataset.k]])));
-  drawStrip(b);
+  const more = (b.outcomes ? '<h4>How it usually goes</h4><div class="out"><b>Low</b><span>' + esc(b.outcomes.low) + '</span><b>Typical</b><span>' + esc(b.outcomes.typical) + '</span><b>High</b><span>' + esc(b.outcomes.high) + '</span></div>' : '') +
+    (who || b.who ? '<h4>Who it rewards</h4>' + who + (b.who ? '<p>' + esc(b.who) + '</p>' : '') : '') + (b.placeNote ? '<h4>Where</h4><p>' + esc(b.placeNote) + '</p>' : '') +
+    ((b.sources || []).length ? '<h4>Sources</h4>' + b.sources.map(u => '<div class="src"><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>').join('') : '');
+  return '<div class="chips">' + b.fs.map(f => '<span><i style="background:' + COL(f) + '"></i>' + esc(NAMES[f]) + '</span>').join('') + '<span>· open ' + winText(b) + '</span>' + (b.kind === 'gen' ? '<span>· grown for you</span>' : '') + '</div>' +
+    '<div class="facts"><dt>Fit</dt><dd><span class="meter" style="margin-left:0"><i style="width:' + Math.round(s * 100) + '%"></i></span>' + Math.round(s * 100) + '</dd><dt>Status</dt><dd>' + WALKED[r.walked] + '</dd>' + (r.leans && r.leans.length ? '<dt>Leans on</dt><dd>' + esc(r.leans.join(', ')) + '</dd>' : '') + '</div>' +
+    (r.why ? '<p>' + esc(r.why) + '</p>' : '') +
+    (r.walked === 'no' && r.regretWhy && r.regret !== 'none' ? '<p><b>' + (r.regret === 'real' ? 'A real miss.' : 'Looks like a miss, wasn’t.') + '</b> ' + esc(r.regretWhy) + '</p>' : '') +
+    quotes.map(e => '<blockquote>“' + esc(e.quote) + '”<span class="m">' + yr(e.year) + '</span></blockquote>').join('') +
+    (r.firstMonth ? '<h4>First month</h4><p>' + esc(r.firstMonth) + '</p>' : '') +
+    (takes.length ? '<h4>What it takes</h4><dl class="facts">' + takes.map(x => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' + (b.cost && b.kind !== 'gen' ? '<p class="note">' + esc(b.cost) + '</p>' : '') : '') +
+    (more ? '<details class="more"><summary>More about this path</summary>' + more + '</details>' : '');
+}
+function fillCard(card, trail, depth) {
+  const b = trail[depth], g = genOf(PF.id), grown = g.kids[b.id], seen = new Set(trail.slice(0, depth + 1).map(x => x.id));
+  let branches;
+  if (grown) branches = grown.map(n => BY[n.id]).filter(Boolean);
+  else if (failed[b.id]) branches = catalogKids(b, seen);
+  else branches = null;
+  card.innerHTML = '<div class="ch"><h3>' + esc(b.t) + '</h3><button class="x" aria-label="Close">×</button></div>' + cardBody(b) +
+    '<h4>Branches from here</h4>' +
+    (branches === null ? '<p class="note grow">Growing branches from your sheet, answers and notebook…</p>' : '') +
+    (failed[b.id] ? '<p class="note">' + esc(failed[b.id]) + (branches.length ? ' These come from the shared catalog instead.' : '') + ' <button class="tog retry">Try again</button></p>' : '') +
+    (branches || []).map((k, i) => '<div class="twig" style="--c:' + COL(k.home) + '"><button class="kid' + (trail[depth + 1] === k ? ' on' : '') + '" data-k="' + i + '" aria-expanded="' + (trail[depth + 1] === k) + '"><span class="dot" style="background:' + COL(k.home) + ';opacity:' + (0.35 + 0.65 * fit(k)).toFixed(2) + '"></span><span class="k"><span class="t">' + esc(k.t) + '</span><br><span class="m">' + esc(fieldsText(k)) + ' · ' + winText(k) + ' · fit ' + Math.round(fit(k) * 100) + '</span></span><span class="go">' + (trail[depth + 1] === k ? '–' : '+') + '</span></button></div>').join('') +
+    (branches && !branches.length && !failed[b.id] ? '<p class="note">Nothing branches off this one.</p>' : '') +
+    (grown ? '<p class="note"><button class="tog regrow">Grow these again</button></p>' : '');
+  card.querySelector('.x').onclick = () => go(trail.slice(0, depth));
+  card.querySelectorAll('.kid').forEach(x => x.onclick = () => { const k = branches[+x.dataset.k]; go(trail[depth + 1] === k ? trail.slice(0, depth + 1) : trail.slice(0, depth + 1).concat([k])); });
+  const rt = card.querySelector('.retry'); if (rt) rt.onclick = () => { delete failed[b.id]; grow(b, trail); };
+  const rg = card.querySelector('.regrow'); if (rg) rg.onclick = () => { delete g.kids[b.id]; saveGen(); grow(b, trail); };
+  // the opened child unfolds right under its row
+  const open = trail[depth + 1];
+  if (open && branches && branches.includes(open)) {
+    const row = card.querySelectorAll('.twig')[branches.indexOf(open)], sub = document.createElement('div');
+    sub.className = 'card sub'; sub.style.setProperty('--c', COL(open.home)); row.append(sub); fillCard(sub, trail, depth + 1);
+  }
+  if (branches === null && !pending[b.id]) grow(b, trail);
+}
+async function grow(b, trail) {
+  if (pending[b.id]) return; pending[b.id] = true; overviewY = scrollY; route();
+  const upTo = trail.slice(0, trail.indexOf(b) + 1);
+  const body = Object.assign(character(), { trail: upTo.map(x => ({ t: x.t, fields: x.fs.filter(f => SC.DOMAINS.includes(f)), a: x.a, z: x.z, why: P[x.id].why || '' })), avoid: ALL.filter(x => KEYS.has(x.id) || x.kind === 'gen').map(x => x.t).slice(0, 40) });
+  try {
+    const r = await ask('children', body);
+    const pid = PF.id, ns = r.nodes.map(n => { let id = n.id; while (BY[id] && BY[id].t !== n.t) id += '-x'; return Object.assign({}, n, { id }); });
+    genOf(pid).kids[b.id] = ns; saveGen(); if (PF.id === pid) ns.forEach(n => register(n, b.id));
+  } catch (e) { failed[b.id] = e.message; }
+  delete pending[b.id]; overviewY = scrollY; route();
+}
+// "You" has no stored paths: the timeline's roots are grown from the sheet the first time it is shown
+async function growRoots(tl) {
+  const st = liveState();
+  if (!st.sheets.length) { tl.innerHTML = '<div class="page"><p class="note" style="margin-top:20px">Write your character first.</p><p><a href="#create">Start</a></p></div>'; return; }
+  tl.innerHTML = '<div class="page"><p class="note grow" style="margin-top:20px">Growing your paths from your sheet, answers and notebook…</p></div>';
+  if (pending._roots) return; pending._roots = true;
+  try {
+    const r = await ask('roots', character()); genOf(PF.id).roots = r; saveGen(); mountRoots(r); delete pending._roots; route();
+  } catch (e) {
+    delete pending._roots;
+    tl.innerHTML = '<div class="page"><p style="margin-top:20px">' + esc(e.message) + '</p><p><button class="btn" id="again">Try again</button></p></div>';
+    tl.querySelector('#again').onclick = () => route();
+  }
+}
+
+// ---- notebook: free, fuzzy, in your own words; everything the model reads includes it
+function notebookPage(pf) {
+  const mine = !pf, text = mine ? store.get(NKEY, '') : pf.notebook || '';
+  app.innerHTML = '<div class="top"><div class="bar"><button class="back" aria-label="Back">‹</button><b>' + (mine ? 'Your notebook' : esc(pf.name) + ' · notebook') + '</b></div></div><div class="page">' +
+    (mine ? '<p class="ask" style="margin-top:14px">Anything: what you did, what you noticed, what you dropped. Dates can be vague. It stays in this browser and goes with every read.</p><textarea id="nb" placeholder="2019, maybe spring. Started…">' + esc(text) + '</textarea><div class="row"><span class="note" id="msg"></span></div>'
+      : '<div class="ans" style="margin-top:14px">' + esc(text) + '</div>') + '</div>';
+  app.querySelector('.back').onclick = () => history.length > 1 ? history.back() : (location.hash = mine ? '#create' : '#' + pf.id);
+  if (mine) {
+    const ta = app.querySelector('#nb'), msg = app.querySelector('#msg');
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(220, ta.scrollHeight + 2) + 'px'; }; grow();
+    ta.addEventListener('input', () => { store.set(NKEY, ta.value); grow(); msg.textContent = 'Kept. Branches you open from now on read it.'; });
+  }
   scrollTo(0, 0);
 }
-// thin time strip: the path's window on 2016–2028, your marks on it, and now
-function drawStrip(b) {
-  const sv = document.getElementById('strip'), W = sv.clientWidth || 340, X = t => 6 + (clamp(t, Y0, Y1) - Y0) / (Y1 - Y0) * (W - 12);
-  sv.setAttribute('viewBox', '0 0 ' + W + ' 46');
-  el('line', { x1: X(Y0), x2: X(Y1), y1: 18, y2: 18, stroke: 'var(--faint)', 'stroke-width': 2 }, sv);
-  el('line', { x1: X(b.a), x2: X(Math.min(b.z, NOW)), y1: 18, y2: 18, stroke: COL(b.home), 'stroke-width': 4, 'stroke-linecap': 'round' }, sv);
-  if (b.z > NOW) el('line', { x1: X(NOW), x2: X(b.z), y1: 18, y2: 18, stroke: COL(b.home), 'stroke-width': 4, 'stroke-dasharray': '3 4', opacity: 0.6 }, sv);
-  el('line', { x1: X(NOW), x2: X(NOW), y1: 8, y2: 28, stroke: 'var(--accent)', 'stroke-width': 1 }, sv);
-  PF.entries.filter(e => e.pathId === b.id).forEach(e => mark(sv, X(e.year), 18, e.kind, COL(b.home)));
-  [2016, 2020, 2024, 2028].forEach(t => { const tx = el('text', { x: X(t), y: 42, 'font-size': 11, fill: 'var(--dim)', 'text-anchor': t === 2016 ? 'start' : t === 2028 ? 'end' : 'middle' }, sv); tx.textContent = t; });
-}
-// ---- character creation: five beats in your own words; the sheet fills in after each one, read-only
-const SC = window.LOOKBACK_SCENE, SKEY = 'lookback.scene.v1';
-let live = null; // { answers: [], sheets: [] } for #create
-function liveState() { if (!live) { try { live = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { live = null; } live = live || { answers: [], sheets: [] }; } return live; }
-const saveLive = () => { try { localStorage.setItem(SKEY, JSON.stringify(live)); } catch (e) { /* private mode */ } };
-let model = null, modelChecked = false;
-async function getModel() {
-  if (modelChecked) return model; modelChecked = true;
-  try { if (window.claude && typeof window.claude.use === 'function') model = (await window.claude.use('sample')) || null; } catch (e) { model = null; }
-  return model;
-}
-function rewards() { const r = {}; SC.DOMAINS.forEach(id => { const f = CAT.fields[id]; let t = f && f.temperament; try { t = t && t[0] === '[' ? JSON.parse(t) : t; } catch (e) { /* keep */ } r[id] = t || null; }); return r; }
+
+// ---- character creation: open questions in your own words; the sheet fills in after each, read-only
 const dname = d => (CAT.fields[d] ? CAT.fields[d].name : d);
 function sheetHTML(sh, prev) {
   if (!sh) return '<div class="sheet"><p class="note" style="margin-top:12px">Your sheet fills in as you write.</p></div>';
@@ -282,63 +401,65 @@ function sheetHTML(sh, prev) {
   return '<div class="sheet">' +
     '<div class="klass">' + esc(sh.klass) + '</div>' + (sh.temperament ? '<div class="tmp">' + esc(sh.temperament) + '</div>' : '') +
     '<h2>Multiclass</h2><div class="mc">' + sh.multiclass.map(m => '<details><summary><span>' + esc(dname(m.domain)) + '</span><span class="bar"><i style="width:' + Math.round(m.fit * 100) + '%;background:' + COL(m.domain) + ';opacity:' + (0.35 + 0.65 * m.fit).toFixed(2) + '"></i></span>' + delta(m) + '</summary>' + (m.why ? '<div class="w">' + esc(m.why) + '</div>' : '') + '</details>').join('') + '</div>' +
-    '<h2>Stats</h2><div class="st">' + sh.traits.map(t => { const half = { low: 0.22, medium: 0.12, high: 0.05 }[t.confidence]; const a = clamp(t.level - half, 0, 1), b = clamp(t.level + half, 0, 1); return '<details><summary><span class="nm">' + esc(t.name[0].toUpperCase() + t.name.slice(1)) + (t.confidence === 'low' ? ' <span class="note">· not shown yet</span>' : '') + '</span><span class="pole"><span>' + esc(t.lo) + '</span><span class="scale"><b style="left:' + (a * 100).toFixed(1) + '%;width:' + ((b - a) * 100).toFixed(1) + '%"></b><i style="left:' + (t.level * 100).toFixed(1) + '%;opacity:' + (t.confidence === 'low' ? 0.35 : 1) + '"></i></span><span>' + esc(t.hi) + '</span></span></summary>' + (t.quote ? '<div class="w">“' + esc(t.quote) + '”</div>' : '<div class="w">Nothing in your writing yet.</div>') + '</details>'; }).join('') + '</div>' +
+    '<h2>Stats</h2><div class="st">' + sh.traits.map(t => { const half = { low: 0.22, medium: 0.12, high: 0.05 }[t.confidence] || 0.22; const a = clamp(t.level - half, 0, 1), b = clamp(t.level + half, 0, 1); return '<details><summary><span class="nm">' + esc(t.name[0].toUpperCase() + t.name.slice(1)) + (t.confidence === 'low' ? ' <span class="note">· not shown yet</span>' : '') + '</span><span class="pole"><span>' + esc(t.lo) + '</span><span class="scale"><b style="left:' + (a * 100).toFixed(1) + '%;width:' + ((b - a) * 100).toFixed(1) + '%"></b><i style="left:' + (t.level * 100).toFixed(1) + '%;opacity:' + (t.confidence === 'low' ? 0.35 : 1) + '"></i></span><span>' + esc(t.hi) + '</span></span></summary>' + (t.quote ? '<div class="w">“' + esc(t.quote) + '”</div>' : '<div class="w">Nothing in your writing yet.</div>') + '</details>'; }).join('') + '</div>' +
     (sh.unknown ? '<h2>Not shown yet</h2><p class="note">' + esc(sh.unknown) + '</p>' : '') + '</div>';
 }
 function scenePage(pf, i) {
   const replay = !!pf, st = replay ? null : liveState();
-  const beats = SC.BEATS, n = replay ? pf.scene.length : st.sheets.length;
-  i = clamp(i, 0, replay ? n - 1 : Math.min(n, beats.length - 1));
+  // live: the five beats, then questions the model asks about what the writing hasn't shown yet
+  const count = replay ? pf.scene.length : Math.min(MAXBEATS, Math.max(SC.BEATS.length, st.asks.length));
+  const n = replay ? pf.scene.length : st.sheets.length;
+  i = clamp(i, 0, replay ? n - 1 : Math.min(n, count - 1));
   const sheet = replay ? pf.scene[i].sheet : st.sheets[i] || st.sheets[i - 1] || null;
   const prev = replay ? (i ? pf.scene[i - 1].sheet : null) : (st.sheets[i] ? st.sheets[i - 1] : st.sheets[i - 2]) || null;
   const base = replay ? '#' + pf.id + '/scene/' : '#create/';
   const answered = k => (replay ? k < n : k < st.sheets.length);
-  const nav = beats.map((b, k) => '<button data-k="' + k + '" class="' + (k === i ? 'on' : answered(k) ? 'done' : '') + '"' + (k > (replay ? n - 1 : st.sheets.length) ? ' disabled' : '') + '>' + (k + 1) + ' ' + esc(b.title) + '</button>').join('');
-  const b = beats[i], text = replay ? pf.scene[i].text : st.answers[i] || '';
-  const last = i === beats.length - 1, readHere = replay || st.sheets[i];
+  const nav = Array.from({ length: count }, (_, k) => '<button data-k="' + k + '" class="' + (k === i ? 'on' : answered(k) ? 'done' : '') + '"' + (k > (replay ? n - 1 : st.sheets.length) ? ' disabled' : '') + '>' + (k + 1) + ' ' + esc(beatTitle(k)) + '</button>').join('');
+  const question = replay ? SC.BEATS[i].ask : askOf(st, i), text = replay ? pf.scene[i].text : st.answers[i] || '';
+  const readHere = replay || st.sheets[i], hasNext = i + 1 < count && (replay || i + 1 <= st.sheets.length);
+  const canPaths = !replay && st.sheets.length >= SC.BEATS.length && readHere;
   const changed = replay ? pf.scene[i].sheet.changed : st.sheets[i] && st.sheets[i].changed;
-  app.innerHTML = '<div class="top"><div class="bar"><button class="back" aria-label="Back">‹</button><b>' + (replay ? esc(pf.name) + ' · character' : 'Create your character') + '</b></div><div class="beats">' + nav + '</div></div>' +
-    '<div class="page"><h2 style="margin-top:14px">Beat ' + (i + 1) + ' · ' + esc(b.title) + '</h2><p class="ask">' + esc(b.ask) + '</p>' +
+  app.innerHTML = '<div class="top"><div class="bar"><button class="back" aria-label="Back">‹</button><b>' + (replay ? esc(pf.name) + ' · character' : 'Your character') + '</b></div><div class="beats">' + nav + '</div></div>' +
+    '<div class="page"><h2 style="margin-top:14px">' + (i < SC.BEATS.length ? 'Beat ' + (i + 1) + ' · ' + esc(beatTitle(i)) : 'One more question') + '</h2><p class="ask">' + esc(question) + '</p>' +
     (replay ? '<div class="ans">' + esc(text) + '</div>' : '<textarea id="ta" placeholder="Write it the way you’d tell it.">' + esc(text) + '</textarea><div class="row"><button class="btn pri" id="read">' + (st.sheets[i] ? 'Read again' : 'Read this') + '</button><span class="note" id="msg"></span></div>') +
     (changed && readHere ? '<div class="changed">' + esc(changed) + '</div>' : '') +
-    '<div class="row">' + (i ? '<button class="btn" id="prev">‹ Back</button>' : '') + (readHere && !last ? '<button class="btn" id="next">Next beat ›</button>' : '') + (readHere && last ? '<button class="btn pri" id="paths">See ' + (replay ? 'their' : 'your') + ' paths ›</button>' : '') + '</div>' +
+    '<div class="row">' + (i ? '<button class="btn" id="prev">‹ Back</button>' : '') + (readHere && hasNext ? '<button class="btn" id="next">' + (i + 1 < SC.BEATS.length ? 'Next beat ›' : 'Next question ›') + '</button>' : '') + (canPaths || (replay && i === n - 1) ? '<button class="btn pri" id="paths">See ' + (replay ? 'their' : 'your') + ' paths ›</button>' : '') + '</div>' +
     sheetHTML(sheet, prev) +
-    (!replay && st.answers.length ? '<p class="note" style="margin-top:28px"><button class="tog" id="reset" style="text-decoration:underline">Start over</button></p>' : '') + '</div>';
+    (!replay && st.answers.length ? '<p class="note" style="margin-top:28px"><a href="#notebook">Your notebook</a> · <button class="tog" id="reset" style="text-decoration:underline">Start over</button></p>' : '') + '</div>';
   app.querySelector('.back').onclick = () => { location.hash = replay ? '#' + pf.id : '#' + (PF ? PF.id : PROFILES[0].id); };
   app.querySelectorAll('.beats button').forEach(x => x.onclick = () => { if (!x.disabled) location.hash = base + x.dataset.k; });
   const q = id => app.querySelector('#' + id);
   if (q('prev')) q('prev').onclick = () => { location.hash = base + (i - 1); };
   if (q('next')) q('next').onclick = () => { location.hash = base + (i + 1); };
-  if (q('paths')) q('paths').onclick = () => { if (replay) location.hash = '#' + pf.id; else { mountLive(); location.hash = '#you'; } };
-  if (q('reset')) q('reset').onclick = () => { live = { answers: [], sheets: [] }; saveLive(); location.hash = '#create/0'; route(); };
+  if (q('paths')) q('paths').onclick = () => { if (replay) location.hash = '#' + pf.id; else { mountLive(); overviewY = 0; location.hash = '#you'; } };
+  if (q('reset')) q('reset').onclick = () => { live = { answers: [], sheets: [], asks: [] }; saveLive(); delete GEN.you; saveGen(); location.hash = '#create/0'; route(); };
   if (!replay) {
     const ta = q('ta'), btn = q('read'), msg = q('msg');
     const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(140, ta.scrollHeight + 2) + 'px'; };
     grow(); ta.addEventListener('input', () => { st.answers[i] = ta.value; saveLive(); grow(); btn.disabled = !ta.value.trim(); });
     btn.disabled = !ta.value.trim();
     btn.onclick = async () => {
-      const m = await getModel();
-      if (!m) { msg.textContent = 'Reading needs the model, which is only there when this page runs inside claude.ai.'; return; }
       btn.disabled = true; msg.textContent = 'Reading…';
-      const answers = st.answers.slice(0, i + 1).map(a => (a || '').trim());
+      const qa = st.answers.slice(0, i + 1).map((a, k) => ({ q: askOf(st, k), a: (a || '').trim() }));
       try {
-        const sh = SC.norm(await m.json(SC.prompt(answers, rewards()), { modelTier: 'default' }), answers);
-        if (!sh) throw new Error('unreadable');
-        st.sheets = st.sheets.slice(0, i); st.sheets[i] = sh; saveLive(); scenePage(null, i);
-      } catch (e) { btn.disabled = false; msg.textContent = 'That read didn’t come through. Try again.'; }
+        const r = await ask('sheet', { qa, notebook: store.get(NKEY, ''), rewards: rewards() });
+        st.sheets = st.sheets.slice(0, i); st.sheets[i] = r.sheet;
+        st.asks = st.asks.slice(0, i + 1); if (i + 1 >= SC.BEATS.length && r.next && i + 1 < MAXBEATS) st.asks[i + 1] = r.next;
+        saveLive(); delete GEN.you; saveGen(); if (PF && PF.live) { PF = null; mountLive(); }
+        scenePage(null, i);
+      } catch (e) { btn.disabled = false; msg.textContent = e.message; }
     };
   }
   scrollTo(0, 0);
 }
-// the live character becomes a profile for this visit: its fit comes from the sheet; paths aren't judged one by one
+// the live character becomes the "You" profile; its paths are grown from its sheet, answers and notebook
 function mountLive() {
   const st = liveState(), sh = st.sheets[st.sheets.length - 1]; if (!sh) return;
-  const paths = {}; CAT.bets.forEach(b => { paths[b.id] = { open: 0.5, cost: 0.5, odds: 0.5, worth: 0.5, walked: 'no', regret: 'none', why: '' }; });
-  const pf = { id: 'you', name: 'You', live: true, archetype: sh.klass, temperament: sh.temperament, suits: Object.fromEntries(sh.multiclass.map(m => [m.domain, m.fit])), traits: sh.traits, extraFields: [], extraPaths: [], places: [], entries: [], paths, scene: null };
+  const pf = { id: 'you', name: 'You', live: true, archetype: sh.klass, temperament: sh.temperament, profile: '', suits: Object.fromEntries(sh.multiclass.map(m => [m.domain, m.fit])), traits: sh.traits, extraFields: [], extraPaths: [], places: [], entries: [], paths: {}, scene: null };
   const at = PROFILES.findIndex(x => x.id === 'you'); if (at >= 0) PROFILES.splice(at, 1, pf); else PROFILES.push(pf);
-  PF = null;
+  if (PF && PF.id === 'you') PF = null;
 }
-if (liveState().sheets.length === SC.BEATS.length) mountLive();
+if (liveState().sheets.length >= SC.BEATS.length) mountLive();
 route();
 let rw = document.documentElement.clientWidth;
 addEventListener('resize', () => { const w = document.documentElement.clientWidth; if (w !== rw) { rw = w; route(); } });
