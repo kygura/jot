@@ -105,16 +105,28 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .scale{position:relative;height:6px;border-radius:3px;background:var(--faint)}
 .scale b{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--rule)}
 .scale i{position:absolute;top:-4px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
-/* node card, unfolded in place on the timeline */
+/* node drawer: a bottom sheet on phones, a side panel on wide screens; the timeline stays as it is */
 .lab.on{font-weight:600}
-.card{position:absolute;right:10px;z-index:2;background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--c);border-radius:8px;padding:10px 12px 12px;font-size:14px;box-shadow:var(--shadow)}
-.card.sub{position:relative;left:auto!important;right:auto;top:auto!important;margin:2px 0 10px 14px;box-shadow:none;background:var(--bg)}
-.card .ch{display:flex;gap:8px;align-items:flex-start}
-.card h3{flex:1;margin:0;font-size:17px;line-height:1.3;font-weight:600}
-.card h4{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
-.card p{margin:6px 0}
-.card .x{font-size:20px;line-height:1;color:var(--dim);padding:0 2px 4px 8px}
-.card .facts{margin:6px 0}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(15,15,15,.32);opacity:0;transition:opacity .2s}
+.scrim.open{opacity:1}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:86vh;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border-radius:14px 14px 0 0;box-shadow:var(--shadow);padding:6px 18px 40px;font-size:14.5px;transform:translateY(100%);transition:transform .24s ease}
+.drawer.open{transform:none}
+.drawer .grip{width:36px;height:4px;border-radius:2px;background:var(--rule);margin:4px auto 8px}
+@media (min-width:900px){
+  .scrim{background:rgba(15,15,15,.12)}
+  .drawer{left:auto;top:0;width:440px;max-height:none;border-radius:0;border-left:1px solid var(--rule);padding:14px 22px 40px;transform:translateX(100%)}
+  .drawer .grip{display:none}
+}
+.drawer .dcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;font-size:12.5px;color:var(--dim);margin:0 0 4px}
+.drawer .dcrumb button{padding:2px 4px;border-radius:5px;max-width:13em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer .ch{display:flex;gap:8px;align-items:flex-start;border-left:3px solid var(--c);padding-left:10px;margin:2px 0 4px}
+.drawer h3{flex:1;margin:0;font-size:19px;line-height:1.3;font-weight:600}
+.drawer h4{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:16px 0 4px}
+.drawer p{margin:6px 0}
+.drawer .x,.drawer .up{font-size:22px;line-height:1;color:var(--dim);padding:0 4px 4px}
+.drawer .facts{margin:6px 0}
+.peek{position:absolute;z-index:5;max-width:300px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;box-shadow:var(--shadow);padding:8px 10px;font-size:13px;pointer-events:none}
+.peek b{display:block;font-weight:600;margin-bottom:2px}.peek .m{color:var(--dim);font-size:12px}
 .twig{border-left:2px solid var(--c);padding-left:8px;margin-left:2px}
 .twig .kid{border-top:0;padding:8px 0}
 .kid.on .t{font-weight:600}
@@ -222,6 +234,7 @@ function character() {
 // ---- routes: #<profile>[/<id>/<id>…] opens those nodes on the timeline; #create; #<profile>/scene; #<profile>/notebook
 function route() {
   const parts = decodeURIComponent(location.hash.slice(1)).split('/').filter(Boolean);
+  if (!PF || parts.length < 2 || ['scene', 'notebook', 'create'].includes(parts[1]) || parts[0] === 'create' || parts[0] === 'notebook') drawer([]);
   if (parts[0] === 'create') return scenePage(null, +parts[1] || 0);
   if (parts[0] === 'notebook') return notebookPage(null);
   const pf = PROFILES.find(x => x.id === parts[0]) || PROFILES[0];
@@ -231,8 +244,15 @@ function route() {
   const trail = []; for (const id of parts.slice(1)) { const b = BY[id]; if (!b) break; trail.push(b); }
   overview(trail);
 }
-const go = trail => { overviewY = scrollY; location.hash = '#' + [PF.id].concat(trail.map(b => b.id)).join('/'); };
-addEventListener('hashchange', () => { route(); });
+// going deeper pushes history; going up or closing steps back through it, so the browser's back button stays in step
+const NAV = [];
+const go = trail => {
+  overviewY = scrollY;
+  const h = '#' + [PF.id].concat(trail.map(b => b.id)).join('/'), at = NAV.lastIndexOf(h);
+  if (at >= 0 && h.split('/').length < location.hash.split('/').length) { const n = NAV.length - at; NAV.length = at; history.go(-n); return; }
+  NAV.push(location.hash || '#' + PF.id); location.hash = h;
+};
+addEventListener('hashchange', () => { if (NAV.length && NAV[NAV.length - 1] === location.hash) NAV.pop(); route(); });
 
 // ---- overview: time runs down, the walked line is the spine, key paths branch off it; an opened node unfolds in place
 const PY = 104, TOP = 24, ty = t => TOP + (clamp(t, Y0, Y1) - Y0) * PY, H = ty(Y1) + 40;
@@ -276,28 +296,22 @@ function overview(trail) {
     PF.entries.filter(e => e.pathId === b.id).forEach(e => mark(g, x, ty(e.year), e.kind, COL(b.home)));
     // branches grown under this node, drawn as short twigs off its lane at the year each opens
     (genOf(PF.id).kids[b.id] || []).forEach(n => { const k = BY[n.id]; if (!k) return; const yk = ty(Math.max(k.a, b.a)) + 18; el('path', { class: 'br', d: 'M' + x + ',' + yk + ' q7,0 10,6', stroke: COL(k.home), 'stroke-width': 1.6, opacity: (0.3 + 0.6 * fit(k)).toFixed(2) }, g); });
-    const toggle = () => go(isOpen ? [] : [b]);
+    const toggle = () => { peek(null); go(isOpen && trail.length === 1 ? [] : [b]); };
     el('path', { class: 'hit', d: d + (b.z > NOW ? ' L' + x + ',' + yz : '') }, g).addEventListener('click', toggle);
     const lab = document.createElement('button'); lab.className = 'lab' + (s < 0.4 ? ' dim' : '') + (isOpen ? ' on' : ''); lab.setAttribute('aria-expanded', isOpen);
     lab.innerHTML = esc(b.t) + '<span class="m">' + esc(fieldsText(b)) + ' · ' + winText(b) + '</span>'; lab.onclick = toggle;
+    if (HOVER) { lab.onmouseenter = () => peek(lab, b); lab.onmouseleave = () => peek(null); }
     tl.append(lab); labs.push({ b, lab, ya, x });
   });
   did.filter(e => !(e.pathId && KEYS.has(e.pathId))).forEach(e => { const f = fOf(e); el('circle', { cx: SX, cy: ty(e.year), r: 4.4, fill: NAMES[f] ? COL(f) : 'var(--dim)', stroke: 'var(--bg)', 'stroke-width': 1.5 }, svg); });
-  let bottom = 0, openCard = null;
+  let bottom = 0;
   labs.forEach(l => {
     const top = Math.max(l.ya + 6, bottom + 8); l.lab.style.top = top + 'px'; bottom = top + l.lab.offsetHeight;
     el('path', { class: 'lead', d: 'M' + (l.x + 4) + ',' + (l.ya + 18) + ' H' + (LXL - 14) + ' V' + (top + 10) + ' H' + (LXL - 6) }, svg);
-    if (trail[0] === l.b) {
-      // the opened node unfolds right under its label; its lane runs down the card's left edge
-      const card = document.createElement('div'); card.className = 'card'; card.style.top = (bottom + 6) + 'px'; card.style.left = (W < 600 ? SX + 12 : l.x + 8) + 'px';
-      card.style.setProperty('--c', COL(l.b.home)); tl.append(card); fillCard(card, trail, 0);
-      el('path', { class: 'br', d: 'M' + l.x + ',' + (l.ya + 18) + ' V' + (bottom + 6), stroke: COL(l.b.home), 'stroke-width': 2, opacity: 0.8 }, svg);
-      bottom += 12 + card.offsetHeight; openCard = card;
-    }
   });
   tl.style.height = Math.max(H, bottom + 40) + 'px'; svg.setAttribute('height', Math.max(H, bottom + 40));
   scrollTo(0, overviewY);
-  if (openCard && trail.length === 1) { const r = openCard.getBoundingClientRect(); if (r.top > innerHeight - 120) scrollBy(0, r.top - innerHeight / 3); }
+  drawer(trail);
 }
 function mark(g, x, y, kind, c) {
   if (kind === 'did') el('circle', { cx: x, cy: y, r: 3.8, fill: c, stroke: 'var(--bg)', 'stroke-width': 1.5 }, g);
@@ -326,31 +340,55 @@ function cardBody(b) {
     (takes.length ? '<h4>What it takes</h4><dl class="facts">' + takes.map(x => '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>').join('') + '</dl>' + (b.cost && b.kind !== 'gen' ? '<p class="note">' + esc(b.cost) + '</p>' : '') : '') +
     (more ? '<details class="more"><summary>More about this path</summary>' + more + '</details>' : '');
 }
-function fillCard(card, trail, depth) {
-  const b = trail[depth], g = genOf(PF.id), grown = g.kids[b.id], seen = new Set(trail.slice(0, depth + 1).map(x => x.id));
+const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+function peek(lab, b) {
+  let pk = document.querySelector('.peek'); if (!lab) { if (pk) pk.remove(); return; }
+  if (!pk) { pk = document.createElement('div'); pk.className = 'peek'; document.getElementById('tl').append(pk); }
+  const r = P[b.id], why = (r.why || '').split(/(?<=\.)\s/)[0];
+  pk.innerHTML = '<b>' + esc(b.t) + '</b><span class="m">Fit ' + Math.round(fit(b) * 100) + ' · ' + WALKED[r.walked] + '</span>' + (why ? '<div>' + esc(why) + '</div>' : '');
+  pk.style.left = lab.offsetLeft + 'px'; pk.style.top = (lab.offsetTop + lab.offsetHeight + 4) + 'px';
+}
+// the last node of the trail, over the timeline; branches step deeper inside the drawer
+function drawer(trail) {
+  let dw = document.querySelector('.drawer'), sc = document.querySelector('.scrim');
+  if (!trail.length) {
+    if (dw) { dw.classList.remove('open'); sc.classList.remove('open'); document.body.style.overflow = ''; setTimeout(() => { if (!dw.classList.contains('open')) { dw.remove(); sc.remove(); } }, 260); }
+    return;
+  }
+  const fresh = !dw;
+  if (fresh) {
+    sc = document.createElement('div'); sc.className = 'scrim'; dw = document.createElement('div'); dw.className = 'drawer';
+    dw.setAttribute('role', 'dialog'); dw.setAttribute('aria-modal', 'true'); document.body.append(sc, dw);
+    sc.onclick = () => go([]);
+  }
+  const depth = trail.length - 1, b = trail[depth], g = genOf(PF.id), grown = g.kids[b.id], seen = new Set(trail.map(x => x.id));
+  const keep = dw.dataset.node === b.id ? dw.scrollTop : 0; dw.dataset.node = b.id;
   let branches;
   if (grown) branches = grown.map(n => BY[n.id]).filter(Boolean);
   else if (failed[b.id]) branches = catalogKids(b, seen);
   else branches = null;
-  card.innerHTML = '<div class="ch"><h3>' + esc(b.t) + '</h3><button class="x" aria-label="Close">×</button></div>' + cardBody(b) +
+  dw.style.setProperty('--c', COL(b.home)); dw.setAttribute('aria-label', b.t);
+  dw.innerHTML = '<div class="grip"></div>' +
+    (depth ? '<div class="dcrumb">' + trail.slice(0, -1).map((x, i) => (i ? '<span>›</span>' : '') + '<button data-i="' + (i + 1) + '">' + esc(x.t) + '</button>').join('') + '</div>' : '') +
+    '<div class="ch">' + (depth ? '<button class="up" aria-label="Back">‹</button>' : '') + '<h3>' + esc(b.t) + '</h3><button class="x" aria-label="Close">×</button></div>' + cardBody(b) +
     '<h4>Branches from here</h4>' +
     (branches === null ? '<p class="note grow">Growing branches from your sheet, answers and notebook…</p>' : '') +
     (failed[b.id] ? '<p class="note">' + esc(failed[b.id]) + (branches.length ? ' These come from the shared catalog instead.' : '') + ' <button class="tog retry">Try again</button></p>' : '') +
-    (branches || []).map((k, i) => '<div class="twig" style="--c:' + COL(k.home) + '"><button class="kid' + (trail[depth + 1] === k ? ' on' : '') + '" data-k="' + i + '" aria-expanded="' + (trail[depth + 1] === k) + '"><span class="dot" style="background:' + COL(k.home) + ';opacity:' + (0.35 + 0.65 * fit(k)).toFixed(2) + '"></span><span class="k"><span class="t">' + esc(k.t) + '</span><br><span class="m">' + esc(fieldsText(k)) + ' · ' + winText(k) + ' · fit ' + Math.round(fit(k) * 100) + '</span></span><span class="go">' + (trail[depth + 1] === k ? '–' : '+') + '</span></button></div>').join('') +
+    (branches || []).map((k, i) => '<div class="twig" style="--c:' + COL(k.home) + '"><button class="kid" data-k="' + i + '"><span class="dot" style="background:' + COL(k.home) + ';opacity:' + (0.35 + 0.65 * fit(k)).toFixed(2) + '"></span><span class="k"><span class="t">' + esc(k.t) + '</span><br><span class="m">' + esc(fieldsText(k)) + ' · ' + winText(k) + ' · fit ' + Math.round(fit(k) * 100) + (genOf(PF.id).kids[k.id] ? ' · ' + genOf(PF.id).kids[k.id].length + ' further' : '') + '</span></span><span class="go">›</span></button></div>').join('') +
     (branches && !branches.length && !failed[b.id] ? '<p class="note">Nothing branches off this one.</p>' : '') +
     (grown ? '<p class="note"><button class="tog regrow">Grow these again</button></p>' : '');
-  card.querySelector('.x').onclick = () => go(trail.slice(0, depth));
-  card.querySelectorAll('.kid').forEach(x => x.onclick = () => { const k = branches[+x.dataset.k]; go(trail[depth + 1] === k ? trail.slice(0, depth + 1) : trail.slice(0, depth + 1).concat([k])); });
-  const rt = card.querySelector('.retry'); if (rt) rt.onclick = () => { delete failed[b.id]; grow(b, trail); };
-  const rg = card.querySelector('.regrow'); if (rg) rg.onclick = () => { delete g.kids[b.id]; saveGen(); grow(b, trail); };
-  // the opened child unfolds right under its row
-  const open = trail[depth + 1];
-  if (open && branches && branches.includes(open)) {
-    const row = card.querySelectorAll('.twig')[branches.indexOf(open)], sub = document.createElement('div');
-    sub.className = 'card sub'; sub.style.setProperty('--c', COL(open.home)); row.append(sub); fillCard(sub, trail, depth + 1);
-  }
+  dw.querySelector('.x').onclick = () => go([]);
+  const up = dw.querySelector('.up'); if (up) up.onclick = () => go(trail.slice(0, -1));
+  dw.querySelectorAll('.dcrumb button').forEach(x => x.onclick = () => go(trail.slice(0, +x.dataset.i)));
+  dw.querySelectorAll('.kid').forEach(x => x.onclick = () => go(trail.concat([branches[+x.dataset.k]])));
+  const rt = dw.querySelector('.retry'); if (rt) rt.onclick = () => { delete failed[b.id]; grow(b, trail); };
+  const rg = dw.querySelector('.regrow'); if (rg) rg.onclick = () => { delete g.kids[b.id]; saveGen(); grow(b, trail); };
+  dw.scrollTop = keep;
+  if (innerWidth < 900) document.body.style.overflow = 'hidden';
+  if (fresh) { dw.offsetHeight; requestAnimationFrame(() => { dw.classList.add('open'); sc.classList.add('open'); }); dw.querySelector('.x').focus({ preventScroll: true }); }
   if (branches === null && !pending[b.id]) grow(b, trail);
 }
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.drawer')) go([]); });
 async function grow(b, trail) {
   if (pending[b.id]) return; pending[b.id] = true; overviewY = scrollY; route();
   const upTo = trail.slice(0, trail.indexOf(b) + 1);
