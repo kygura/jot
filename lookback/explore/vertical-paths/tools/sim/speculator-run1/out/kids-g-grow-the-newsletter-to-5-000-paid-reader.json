@@ -1,0 +1,116 @@
+{
+ "nodes": [
+  {
+   "title": "Hire an editor for the inbox and archive",
+   "fields": [
+    "writing",
+    "conventional"
+   ],
+   "opens": 2027,
+   "closes": 2032,
+   "walked": "no",
+   "why": "At five thousand readers you cannot reply to every email yourself. Paying someone a few hours a week keeps the Sunday letter yours and hands off the rest.",
+   "quote": "i reply to every email myself",
+   "firstStep": "Write a one-page guide to how you answer readers, then hire someone for four hours a week.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "a part-time wage",
+   "odds": 0.45,
+   "worth": 0.55,
+   "leans": [
+    "agreeableness",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "A members-only market log",
+   "fields": [
+    "markets",
+    "writing"
+   ],
+   "opens": 2026.5,
+   "closes": 2032,
+   "walked": "no",
+   "why": "A higher tier where paying readers see your trading journal each week, losses included. It adds income from work you already do, and needs no face.",
+   "quote": "with the journal open next to it",
+   "firstStep": "Offer the log to ten readers for a month and see who stays.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    5
+   ],
+   "cost": "some privacy",
+   "odds": 0.5,
+   "worth": 0.6,
+   "leans": [
+    "tolerance for obscurity",
+    "risk appetite"
+   ]
+  },
+  {
+   "title": "Cross-promote with other music newsletters",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2026,
+   "closes": 2030,
+   "walked": "no",
+   "why": "Swapping recommendations with writers of similar letters is the slow, written way to grow. It asks for emails, not appearances, which suits you.",
+   "quote": "",
+   "firstStep": "List five newsletters your readers also read and email each one a swap offer.",
+   "hoursWeek": [
+    1,
+    2
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing",
+   "odds": 0.6,
+   "worth": 0.5,
+   "leans": [
+    "agreeableness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Live newsletter events in Manchester",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2027,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Readers meeting in a room grows loyalty fast. You turned down two panels at a music week, so this cuts against you.",
+   "quote": "I've turned down two panels at a Manchester music week.",
+   "firstStep": "Hold one small listening night with a friend hosting and you at the back.",
+   "hoursWeek": [
+    4,
+    8
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "venue hire",
+   "odds": 0.12,
+   "worth": 0.25,
+   "leans": [
+    "extraversion",
+    "agreeableness"
+   ]
+  }
+ ]
+}

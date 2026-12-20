@@ -1,0 +1,112 @@
+{
+ "class": "Self-correcting solo craftsman",
+ "temperament": "quiet, stubborn, methodical",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.82,
+   "why": "Told your drums were amateur, you rebuilt them in one summer and sold to the same producer."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.76,
+   "why": "You studied journalism and ran the music section of the student paper."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.52,
+   "why": "Still nothing on money beyond the notebook."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.12,
+   "why": "You stopped running after the injury and felt relief, not loss."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.45,
+   "why": "Unchanged: a helper, not a field."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.42,
+   "why": "A degree and an editor role show you can work inside an institution when it serves the craft."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.85,
+   "confidence": "high",
+   "quote": "I made around 600 beats before anyone outside my friends heard one."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.85,
+   "confidence": "high",
+   "quote": "I liked that both took months to show anything and I didn't mind the wait."
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I spent the whole summer of 2020 on nothing but drums"
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.4,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.86,
+   "confidence": "high",
+   "quote": "recreating forty songs I loved, one a day, and writing down what I learned"
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I kept a folder for every month and never deleted anything"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.35,
+   "confidence": "medium",
+   "quote": "which was a relief more than a loss."
+  },
+  {
+   "name": "openness",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "reviews of tapes and grime nights"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "i don't like being on camera."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "Tore my hamstring in 2019 and stopped running for good"
+  }
+ ],
+ "changed": "Your third answer shows you rebuild a skill after criticism instead of arguing back, and athletics drops away for good.",
+ "unknown": "How you behave when money, not just pride, is on the line.",
+ "next": "Tell me about a time you put real money on something uncertain."
+}

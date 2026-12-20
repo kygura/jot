@@ -30,11 +30,22 @@ You rate the first two from 0 to 3. The third comes from the wave data. When a y
 
 - `index.html`: page and styles
 - `lookback.js`: rendering, scoring, local storage, import/export
+- `middleware.js`, `login/`, `api/login.js`, `api/_lib/session.js`: the password gate
+- `sync.js`, `api/state.js`: syncing between devices
 - `domains.js`: shared waves, domain profiles, wave curves and bets (researched, with sources and confidence levels)
 
 ## Run
 
-Open `index.html` in a browser, or `npm install && npm run dev`. `npm run build` writes every page to `dist/` (Vite, multi-page); Vercel builds this folder and sends `/` to the current page in `next/`. Data stays in the browser's localStorage. Export it as JSON from the Setup section.
+Open `index.html` in a browser, or `npm install && npm run dev`. `npm run build` writes every page to `dist/` (Vite, multi-page); Vercel builds this folder and sends `/` to the current page in `next/`. Data lives in the browser's localStorage. Export it as JSON from the Setup section.
+
+## Sign-in and sync
+
+On Vercel the whole site sits behind one owner password (`middleware.js`). Without a session cookie, pages go to `/login/` and `/api/*` answers 401. Two settings in the Vercel project, for Production and Preview:
+
+- `LOOKBACK_PASSWORD`: the password. Without it every page answers 503 (locked, not open). Changing it signs every device out.
+- A Blob store connected to the project (Storage → Create → Blob), which sets `BLOB_READ_WRITE_TOKEN`. Without it the site still works, but nothing syncs.
+
+`sync.js` keeps each app's localStorage keys (calendar in `next/`, vertical paths) in step with one private blob per app through `/api/state`: changes go up two seconds later, and a newer copy on the server replaces the local one when a page opens. Last write wins, so if two devices are edited offline, only the later edit is kept. `npm run dev` runs no middleware, but the API functions still check the session themselves.
 
 ## Wave data
 

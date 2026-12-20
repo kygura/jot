@@ -1,0 +1,114 @@
+{
+ "nodes": [
+  {
+   "title": "Short fiction in Spanish, published quietly",
+   "fields": [
+    "writing"
+   ],
+   "opens": 2021,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Stories you write at night and post without chasing readers would use the writing without the selling. Nothing shows you have written fiction yet.",
+   "quote": "I like making things alone at night.",
+   "firstStep": "Write one 2,000-word story a month and post it on a free site.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing",
+   "odds": 0.35,
+   "worth": 0.4,
+   "leans": [
+    "tolerance for obscurity",
+    "openness"
+   ]
+  },
+  {
+   "title": "Recommend books at the shop",
+   "fields": [
+    "writing",
+    "conventional"
+   ],
+   "opens": 2021,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "You see what teenagers buy every week, and short handwritten notes on the shelves sell books with no camera. It is inside the job you already have.",
+   "quote": "At the bookshop I keep seeing teenagers buy romance novels",
+   "firstStep": "Write five shelf notes for books you liked and see which sell.",
+   "hoursWeek": [
+    1,
+    2
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.6,
+   "worth": 0.45,
+   "leans": [
+    "agreeableness",
+    "openness"
+   ]
+  },
+  {
+   "title": "Translate novels from English to Spanish",
+   "fields": [
+    "writing",
+    "conventional"
+   ],
+   "opens": 2022,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "You help kids with English and write in Spanish, and publishers set the fee for translation. It is quiet, long work alone, which suits you.",
+   "quote": "help two neighbours' kids with their English homework",
+   "firstStep": "Translate the first chapter of a public-domain novel and send it to two small publishers.",
+   "hoursWeek": [
+    5,
+    15
+   ],
+   "years": [
+    1,
+    5
+   ],
+   "cost": "nothing",
+   "odds": 0.4,
+   "worth": 0.5,
+   "leans": [
+    "patience with slow feedback",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "A serialised novel on a reading app",
+   "fields": [
+    "writing"
+   ],
+   "opens": 2022,
+   "closes": 2026,
+   "walked": "no",
+   "why": "Apps pay per read, which means chasing readers chapter by chapter. You say numbers for strangers bore you, so this fights you.",
+   "quote": "",
+   "firstStep": "Post one chapter a week for two months and stop if it feels like chasing numbers.",
+   "hoursWeek": [
+    5,
+    10
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "nothing",
+   "odds": 0.15,
+   "worth": 0.25,
+   "leans": [
+    "extraversion",
+    "competitiveness"
+   ]
+  }
+ ]
+}

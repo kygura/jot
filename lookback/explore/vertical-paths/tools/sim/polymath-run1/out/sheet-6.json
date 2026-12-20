@@ -1,0 +1,112 @@
+{
+ "class": "Self-taught tinkerer, night shift",
+ "temperament": "quiet, absorbed, careful",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.5,
+   "why": "Beats used to absorb you; you say scripts do now."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.58,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.46,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.25,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.68,
+   "why": "You lose hours building a reorder script nobody asked for, and keep at it until it works."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.12,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.5,
+   "why": "Your best work lately is for the shop, inside the job."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.8,
+   "confidence": "high",
+   "quote": "Nobody asked for it and nobody will see it except my manager, maybe."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.64,
+   "confidence": "medium",
+   "quote": "It worked on the fourth try."
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I paid for it from the bookshop money and bought nothing else."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.22,
+   "confidence": "high",
+   "quote": "During GameStop I watched and didn't trade."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.64,
+   "confidence": "medium",
+   "quote": "It worked on the fourth try."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.72,
+   "confidence": "high",
+   "quote": "more money, more time, or to be good at one thing"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.32,
+   "confidence": "medium",
+   "quote": "I stopped going to the club and never went back to racing."
+  },
+  {
+   "name": "openness",
+   "level": 0.72,
+   "confidence": "medium",
+   "quote": "AI scripts to track stock that I'm teaching myself with no one to ask"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "It feels odd to film instead of train."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I'd be in debt for years and the family needs my income."
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I tore my hamstring in a 100 m race"
+  }
+ ],
+ "changed": "Your sixth answer shows scripts have taken the place beats once had, and that you like feedback you can see, like an empty tray.",
+ "unknown": "How you handle asking to be paid for what you make.",
+ "next": "Tell me about a time someone paid you for something you made. How did asking for the money feel?"
+}

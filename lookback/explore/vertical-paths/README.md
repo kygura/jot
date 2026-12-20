@@ -3,19 +3,29 @@
 A phone-first take on the paths view. Open `index.html`.
 
 - **Overview:** time runs down the page. The walked line is the spine; its colour follows the field of each thing the person did. Key paths branch off it at the year they opened, thicker and darker the better they fit. Quieter paths are faded stubs.
-- **Node page:** tap a path to open it. You get the read for this person, their own words about it, the first month, what it takes, how it usually goes, who the field tends to reward, where it works, and sources. At the bottom, **Branches from here** lists the paths that share a field with it and open while it is open. Each one opens its own page, so you can follow a line as deep as it goes. Back and the breadcrumb step out, and the browser's back button works.
-- **Character creation** (`#create`): five beats (origin, craft, first trial, the gamble, now), each answered in your own words. After each one the model reads everything so far and the sheet below fills in: a class, temperament, a fit bar per field, and trait scales between two plain poles. Tap a bar or a trait to see why, or the exact words it came from. Nothing is picked from a list. It needs the model, so it only reads inside claude.ai (`window.claude`); elsewhere it says so. Answers are kept in this browser. After beat five, **See your paths** opens the overview with fit taken from your sheet (paths aren't judged one by one yet).
-- **Replay** (`#<profile>/scene`): how a stored profile's sheet was built, beat by beat, with the change at each step.
-- **Fit** = half the reading's fit between this person and the path's field (`sheet.suits`), half the path's odds of sticking with it. It's still a heuristic, not a model of who each domain rewards.
+- **Open a node:** the timeline never moves. On a phone, tapping a path slides up a sheet over it; on a wide screen, hovering shows a short peek and clicking opens a side panel. The sheet says what the path is for this person, then **Branches from here**: paths the model grows there and then from the character's sheet, answers and notebook (`/api/node`). Tap a branch to step into it inside the same sheet; the breadcrumb and ‹ step back out, × or a tap outside closes, and the browser's back button follows along. Grown branches show as twigs off the opened lane and stay in this browser. If the model can't be reached, the sheet falls back to catalog paths that share a field, with a retry.
+- **Character** (`#create`): five open questions (origin, craft, first trial, the gamble, now), each answered in your own words. After each one the model fills in the sheet: class, temperament, a fit bar per field, trait scales with the exact words behind them. After the fifth, the model keeps asking open questions aimed at what your writing hasn't shown yet (up to twelve in all). Nothing is picked from a list. **See your paths** builds the "You" timeline: its root paths are grown from your sheet, answers and notebook.
+- **Notebook** (`#notebook`): free, fuzzy writing, dates as vague as you like. It stays in this browser and goes with every read.
+- **Replay** (`#<profile>/scene`): how a stored profile's sheet was built, beat by beat.
+- **Fit** = half the sheet's fit for the path's fields, half the path's odds of sticking with it. A heuristic.
+
+## The model
+
+`/api/node` (`lookback/api/node.js`, prompts and checks in `lookback/api/_lib/gen.js`) makes one Claude call per read: `sheet` (fill the sheet, ask the next question), `roots` (the paths of a new timeline) or `children` (branches of an opened node). It needs `ANTHROPIC_API_KEY` in the Vercel project's environment variables; without it the endpoint answers 503 and the page says so. The browser sends only the character (sheet, answers, notebook) and the trail of opened nodes; prompts are built on the server. Quotes the model returns are kept only if they appear word for word in the person's writing, and years, odds and worth are clamped. Calls are refused from other sites, but there's no rate limit, so anyone on the site can spend on the key.
 
 ## Profiles
 
 Each file in `profiles/` is one person, and `index.html` loads each one with a `<script>` tag. `catalog.js` holds the paths every profile shares.
 
-- `polymath.js`: the made-up example person from `next/` (Bahía Blanca, then Buenos Aires).
-- `manchester.js`: a made-up person in south Manchester, 2016 to 2026: years of solo beat-making, a weekly blog that became a paid music-and-money newsletter, a trading journal that led to a funded account. Written so music, writing and markets fit high. Notebook in `tools/notebooks/manchester.txt`; it also carries a `scene` (the five beats and the sheet after each).
+- `speculator-run1.js` (Speculator): the first run of the live flow, the same steps a new "You" goes through: the sheet after each of seven answers (five beats, then two questions the model asked), the timeline roots, four branches under each root and a second level under three of them. The person is made up (south Manchester, 2016 to 2026: beats, a music-and-money newsletter, a funded trading account). With no API credits, the model's side was written by hand in a Claude Code session against the exact prompts `/api/node` builds. Every answer then went through the endpoint's own schema and validators (`api/_lib/gen.js`), which keep only quotes that appear word for word in the person's writing. Inputs and raw outputs are in `tools/sim/speculator-run1/`; rebuild with `node tools/sim-tool.mjs build tools/sim/speculator-run1 profiles/speculator-run1.js`. Its stored branches seed the page's store once per `genVersion`, so opening a node shows them without a model call.
 
-Outside `#create` the page makes no model calls. A profile is a reading produced ahead of time by the app's own prompts and checked by its own validators (`next/index.html?debug`). For `manchester.js`, the answers to prompt A (the read) and prompt B (each path) came from a stand-in model in a Claude Code session, as did the five scene sheets (`node tools/scene-tool.cjs prompts|finish`, checked by `scene.js`'s own `norm`). No web search was used, and the place and research steps (L, R, C, D) weren't run.
+- `polymath-run1.js` (Polymath): the same flow for the calendar app's example person (Bahía Blanca, then Buenos Aires; beats, newsletters, a bookshop job, AI scripts). Its notebook is the dated text from `next/example.js`; the seven answers were written in that person's voice from it. Inputs and raw outputs are in `tools/sim/polymath-run1/`.
+
+The hand-built examples (`polymath.js`, the first `manchester.js`) are gone. Production carries only these runs. Profiles are named for the kind of path they show, not for where the person lives; place stays in the data as an input.
+
+To play a new run: write `tools/sim/<name>/input.json` (`id`, `name`, `blurb`, `places`, `notebook`, `answers`), then repeat `node tools/sim-tool.mjs prompt tools/sim/<name>` and save the answer to the printed step as `out/<step>.json` until the run is complete. Add `out/kids-<node id>.json` for any node you want a deeper level under, then build.
+
+The older tools below (`run.cjs`, `scene-tool.cjs`) read a notebook through the calendar app's prompts instead.
 
 To add one:
 

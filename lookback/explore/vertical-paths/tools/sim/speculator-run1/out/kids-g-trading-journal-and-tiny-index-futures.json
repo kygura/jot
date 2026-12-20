@@ -1,0 +1,115 @@
+{
+ "nodes": [
+  {
+   "title": "Trade a larger funded account",
+   "fields": [
+    "markets"
+   ],
+   "opens": 2023,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "You passed an evaluation and kept the account for eleven months, then lost it in a week you stopped journaling. A second, larger account tests whether the journal rule holds at size.",
+   "quote": "lost the funded account in 2024 after a week where i stopped writing in the journal",
+   "firstStep": "Retake one evaluation with a written rule: no trade on a day without a journal entry.",
+   "hoursWeek": [
+    6,
+    12
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "evaluation fees",
+   "odds": 0.55,
+   "worth": 0.55,
+   "leans": [
+    "steadiness under pressure",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Publish the trading journal as data",
+   "fields": [
+    "markets",
+    "writing"
+   ],
+   "opens": 2022,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Your journal is years of logged trades with reasons and feelings. Publishing a cleaned version, wins and losses, fits your newsletter and the way you learn in public on paper.",
+   "quote": "every trade, the reason, the size, how I felt.",
+   "firstStep": "Export one year of trades and write one letter on what the losers had in common.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing but time",
+   "odds": 0.5,
+   "worth": 0.55,
+   "leans": [
+    "tolerance for obscurity",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Systematic rules tested in code",
+   "fields": [
+    "markets",
+    "ai"
+   ],
+   "opens": 2023,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "You already size up only when your notes say so, which is a rule you could write down and test. Coding it means learning a new tool, and nothing shows you want to.",
+   "quote": "I sized up only when my notes said the setup was there.",
+   "firstStep": "Write your setup as five plain rules and check them by hand against last year's journal.",
+   "hoursWeek": [
+    3,
+    8
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "data and platform fees",
+   "odds": 0.35,
+   "worth": 0.45,
+   "leans": [
+    "conscientiousness",
+    "openness"
+   ]
+  },
+  {
+   "title": "Long-term index investing on autopilot",
+   "fields": [
+    "markets",
+    "conventional"
+   ],
+   "opens": 2021,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "The boring version of markets: a monthly amount into an index fund, untouched. It asks nothing of your skill, which fits wanting rent covered by 2028 but uses none of what you have built.",
+   "quote": "The boring weeks didn't bother me.",
+   "firstStep": "Set a fixed monthly transfer into one index fund and do not look at it for a year.",
+   "hoursWeek": [
+    0,
+    1
+   ],
+   "years": [
+    5,
+    20
+   ],
+   "cost": "what you put in",
+   "odds": 0.75,
+   "worth": 0.45,
+   "leans": [
+    "patience with slow feedback",
+    "steadiness under pressure"
+   ]
+  }
+ ]
+}

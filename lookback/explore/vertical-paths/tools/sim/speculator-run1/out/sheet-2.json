@@ -1,0 +1,112 @@
+{
+ "class": "Patient solo producer and writer",
+ "temperament": "quiet, steady, stubborn",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.78,
+   "why": "You made hundreds of beats with no audience and kept every one to hear yourself improve."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.7,
+   "why": "You posted every Sunday for a year with nobody reading, which is most of what writing asks."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.5,
+   "why": "Nothing here touches money yet beyond the notebook."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.25,
+   "why": "Nothing in these years points back to the track."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.45,
+   "why": "AI shows up only as a helper in the notebook."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "Nothing new; you stayed away after selling flat."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.35,
+   "why": "Your work so far is self-set, with no employer in it."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.85,
+   "confidence": "high",
+   "quote": "I made around 600 beats before anyone outside my friends heard one."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.85,
+   "confidence": "high",
+   "quote": "I liked that both took months to show anything and I didn't mind the wait."
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.4,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.8,
+   "confidence": "high",
+   "quote": "one post every Sunday without missing"
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I kept a folder for every month and never deleted anything"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I went for a season. I liked it less than the laptop."
+  },
+  {
+   "name": "openness",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "reviews of tapes and grime nights"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "i don't like being on camera."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": "quick on the track at school, 11.4 for the 100"
+  }
+ ],
+ "changed": "Your second answer shows years of nightly output with no audience, which moves music and writing up together.",
+ "unknown": "How you take it when someone whose opinion matters says the work is not good.",
+ "next": "Tell me about the first time someone you respected said your work was not good."
+}

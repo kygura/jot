@@ -1,0 +1,115 @@
+{
+ "nodes": [
+  {
+   "title": "Sign a co-publishing deal",
+   "fields": [
+    "music",
+    "markets"
+   ],
+   "opens": 2025,
+   "closes": 2030,
+   "walked": "no",
+   "why": "A publisher would chase royalties and pitch your beats for syncs, for a share. It means trusting someone else's work, and nothing in your writing shows how you take that.",
+   "quote": "",
+   "firstStep": "Ask two independent publishers what they would offer for your current catalogue.",
+   "hoursWeek": [
+    1,
+    3
+   ],
+   "years": [
+    3,
+    10
+   ],
+   "cost": "a share of your publishing",
+   "odds": 0.45,
+   "worth": 0.5,
+   "leans": [
+    "agreeableness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Pitch beats for TV and game syncs",
+   "fields": [
+    "music"
+   ],
+   "opens": 2025,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Sync placements pay once and need no stage time, only well-labelled music and patient pitching. It suits making many beats and waiting months for a reply.",
+   "quote": "I liked that both took months to show anything",
+   "firstStep": "Tag fifty finished beats by mood and tempo and send ten to one sync library.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "library fees",
+   "odds": 0.5,
+   "worth": 0.55,
+   "leans": [
+    "tolerance for obscurity",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Buy small catalogues from other producers",
+   "fields": [
+    "markets",
+    "music"
+   ],
+   "opens": 2026,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Buying other people's royalty streams treats music like a market, priced in writing. It needs capital and checking every number, which you already do.",
+   "quote": "I like a bet when the odds are written down.",
+   "firstStep": "Find one small catalogue listed for sale and write a page on what it earns.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    3,
+    10
+   ],
+   "cost": "capital you could lose",
+   "odds": 0.35,
+   "worth": 0.55,
+   "leans": [
+    "risk appetite",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Register and audit every placement",
+   "fields": [
+    "music",
+    "conventional"
+   ],
+   "opens": 2023.5,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "The plain step: make sure every beat you placed is registered and paying. It is quiet admin work, close to how you keep a folder for every month.",
+   "quote": "I kept a folder for every month and never deleted anything",
+   "firstStep": "List every placement since 2020 and check each against your royalty statements.",
+   "hoursWeek": [
+    1,
+    3
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "nothing but time",
+   "odds": 0.75,
+   "worth": 0.6,
+   "leans": [
+    "conscientiousness",
+    "patience with slow feedback"
+   ]
+  }
+ ]
+}

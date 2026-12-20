@@ -1,0 +1,112 @@
+{
+ "class": "Quiet craftsman running three tracks",
+ "temperament": "patient, quiet, methodical",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.82,
+   "why": "Monthly placements and a track past two million streams show the long practice paying."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.8,
+   "why": "A paid newsletter every Sunday since 2022 is the most regular thing in your writing."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.76,
+   "why": "You still trade with the journal open, sized small, alongside the other two."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.1,
+   "why": "Nothing since the injury."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.48,
+   "why": "You use AI as a checker and a sampling tool; nothing shows you wanting to build it."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.38,
+   "why": "Freelance pieces fill gaps, but you want to help with rent without a boss."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.82,
+   "confidence": "high",
+   "quote": "I like long quiet stretches of work"
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.88,
+   "confidence": "high",
+   "quote": "For two years I paper traded and traded tiny"
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.78,
+   "confidence": "high",
+   "quote": "The boring weeks didn't bother me."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.55,
+   "confidence": "medium",
+   "quote": "I like a bet when the odds are written down."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.9,
+   "confidence": "high",
+   "quote": "every trade, the reason, the size, how I felt."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.38,
+   "confidence": "medium",
+   "quote": "I want all three to compound"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.4,
+   "confidence": "medium",
+   "quote": "passed a prop firm evaluation on the second try"
+  },
+  {
+   "name": "openness",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "then I stopped and asked myself why it worked."
+  },
+  {
+   "name": "extraversion",
+   "level": 0.22,
+   "confidence": "high",
+   "quote": "i don't like being on camera."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "Tore my hamstring in 2019 and stopped running for good"
+  }
+ ],
+ "changed": "Your fifth answer shows all three running at once with small, steady income from each, and that you have not yet picked one.",
+ "unknown": "How the three compete for your time when one of them suddenly needs all of it.",
+ "next": "Think of a week when one of the three took all your time. Which was it, and how did the other two feel?"
+}

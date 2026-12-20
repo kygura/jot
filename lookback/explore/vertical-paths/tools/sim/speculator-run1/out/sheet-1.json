@@ -1,0 +1,112 @@
+{
+ "class": "Headphones-on bedroom producer",
+ "temperament": "quiet, self-contained",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.62,
+   "why": "You chose the laptop over a running club, and the notebook shows you selling beats by 2018."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.52,
+   "why": "Your first answer says little about writing; the notebook mentions a newsletter you answer by hand."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.5,
+   "why": "Nothing in this answer touches money; the notebook mentions a funded account you lost and learned from."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.3,
+   "why": "You were fast, but you stopped after one season because you liked it less."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.45,
+   "why": "The notebook shows you using AI tools as helpers, not as a field you want to work in."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "You sold your ETH flat and stayed away, put off by the people around it."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.35,
+   "why": "Nobody around you made things for a living, and nothing yet shows a pull toward a regular job."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I learned to work with headphones on and the volume at nothing"
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.45,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.45,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I went for a season. I liked it less than the laptop."
+  },
+  {
+   "name": "openness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "extraversion",
+   "level": 0.25,
+   "confidence": "medium",
+   "quote": "i don't like being on camera."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": "quick on the track at school, 11.4 for the 100"
+  }
+ ],
+ "changed": "Your first answer puts the laptop ahead of the track, and the notebook says you work alone and away from the camera.",
+ "unknown": "Whether you keep making things when nobody is watching or paying.",
+ "next": "What did you keep making, week after week, before anyone noticed it?"
+}

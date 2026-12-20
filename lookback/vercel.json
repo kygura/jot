@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [{ "source": "/", "destination": "/next/", "permanent": false }]
+  "redirects": [{ "source": "/", "destination": "/next/", "permanent": false }],
+  "functions": { "api/node.js": { "maxDuration": 120 } }
 }

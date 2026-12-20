@@ -1,0 +1,115 @@
+{
+ "nodes": [
+  {
+   "title": "Subtitle videos for small creators",
+   "fields": [
+    "writing",
+    "conventional"
+   ],
+   "opens": 2023,
+   "closes": 2030,
+   "walked": "no",
+   "why": "Subtitling is translation in small paid pieces, with the price set by the job. It is quick feedback, like an empty tray.",
+   "quote": "",
+   "firstStep": "Subtitle one five-minute video for a creator you watch and offer it free.",
+   "hoursWeek": [
+    2,
+    6
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "free software",
+   "odds": 0.45,
+   "worth": 0.4,
+   "leans": [
+    "conscientiousness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Translate English YA for teenagers who buy it",
+   "fields": [
+    "writing"
+   ],
+   "opens": 2023,
+   "closes": 2030.9,
+   "walked": "no",
+   "why": "You see which English books teenagers want at the shop. Translating the ones not yet in Spanish joins what you notice at work with what you can do at night.",
+   "quote": "teenagers buy romance novels because of something they saw on TikTok",
+   "firstStep": "List five popular English YA books with no Spanish edition and contact one rights holder.",
+   "hoursWeek": [
+    5,
+    15
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.35,
+   "worth": 0.5,
+   "leans": [
+    "openness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Get certified as a translator",
+   "fields": [
+    "writing",
+    "conventional"
+   ],
+   "opens": 2023,
+   "closes": 2030.9,
+   "walked": "no",
+   "why": "A formal certificate makes publishers trust a first-time translator. It costs time and fees for a path you have not tried yet.",
+   "quote": "",
+   "firstStep": "Look up the certificate requirements and translate one sample text under exam conditions.",
+   "hoursWeek": [
+    5,
+    10
+   ],
+   "years": [
+    2,
+    4
+   ],
+   "cost": "course and exam fees",
+   "odds": 0.25,
+   "worth": 0.4,
+   "leans": [
+    "conscientiousness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Machine translation, then human editing",
+   "fields": [
+    "writing",
+    "ai"
+   ],
+   "opens": 2024,
+   "closes": 2030.9,
+   "walked": "no",
+   "why": "You use AI daily, and editing a machine draft is how most translation now starts. It joins your two strongest current skills.",
+   "quote": "it works better than I expected",
+   "firstStep": "Translate one chapter with a model, then edit it and note how long the edit took.",
+   "hoursWeek": [
+    3,
+    8
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "a subscription",
+   "odds": 0.5,
+   "worth": 0.55,
+   "leans": [
+    "conscientiousness",
+    "openness"
+   ]
+  }
+ ]
+}

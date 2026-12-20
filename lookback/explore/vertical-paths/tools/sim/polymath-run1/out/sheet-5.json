@@ -1,0 +1,112 @@
+{
+ "class": "Restless maker, careful with money",
+ "temperament": "quiet, careful, restless",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.55,
+   "why": "You still like building tracks, but they have become one thing among many."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.6,
+   "why": "You came back to a newsletter, this time on how small shops use AI."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.46,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.25,
+   "why": "You jog now; nothing pulls you back to racing."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.6,
+   "why": "You teach yourself scripts for the shop with no one to ask, which is how you learned everything else."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.12,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.48,
+   "why": "You keep a job without a contract while doing four other small things."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.74,
+   "confidence": "high",
+   "quote": "I get bored when it turns into numbers for strangers."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.62,
+   "confidence": "medium",
+   "quote": "Since March 2021 I put a small amount into an index fund every month."
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I paid for it from the bookshop money and bought nothing else."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.22,
+   "confidence": "high",
+   "quote": "During GameStop I watched and didn't trade."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "Since March 2021 I put a small amount into an index fund every month."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.76,
+   "confidence": "high",
+   "quote": "more money, more time, or to be good at one thing"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.32,
+   "confidence": "medium",
+   "quote": "I stopped going to the club and never went back to racing."
+  },
+  {
+   "name": "openness",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "AI scripts to track stock that I'm teaching myself with no one to ask"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "It feels odd to film instead of train."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I'd be in debt for years and the family needs my income."
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I tore my hamstring in a 100 m race"
+  }
+ ],
+ "changed": "Your fifth answer shows five small things at once and no single one you have chosen, with scripts the newest.",
+ "unknown": "Which of the five still holds you when nobody is watching or paying.",
+ "next": "Which thing did you last lose track of time doing, and what were you making?"
+}

@@ -1,0 +1,114 @@
+{
+ "nodes": [
+  {
+   "title": "Release it with a short written note per track",
+   "fields": [
+    "music",
+    "writing"
+   ],
+   "opens": 2025,
+   "closes": 2032,
+   "walked": "no",
+   "why": "A few lines on how each track was made joins your writing to the beats, without a camera. It fits releasing without promotion.",
+   "quote": "",
+   "firstStep": "Write 100 words on the next track before you release it.",
+   "hoursWeek": [
+    1,
+    2
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "nothing",
+   "odds": 0.55,
+   "worth": 0.5,
+   "leans": [
+    "tolerance for obscurity",
+    "openness"
+   ]
+  },
+  {
+   "title": "Collaborate with one singer by email",
+   "fields": [
+    "music"
+   ],
+   "opens": 2025,
+   "closes": 2032,
+   "walked": "no",
+   "why": "One voice on a few tracks would change the album without needing a room. It means sharing unfinished work, which nothing in your writing shows yet.",
+   "quote": "",
+   "firstStep": "Send one unfinished beat to a singer you follow and ask if they would write on it.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "nothing",
+   "odds": 0.3,
+   "worth": 0.4,
+   "leans": [
+    "agreeableness",
+    "openness"
+   ]
+  },
+  {
+   "title": "Play it live once in Buenos Aires",
+   "fields": [
+    "music"
+   ],
+   "opens": 2026,
+   "closes": 2030,
+   "walked": "no",
+   "why": "One small show would let you hear it in a room. You make things to build them, not to show them, so this cuts against you.",
+   "quote": "I like building things alone at night more than showing them.",
+   "firstStep": "Ask a small bar about an early weekday slot and decide after a month.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    1
+   ],
+   "cost": "gear rental",
+   "odds": 0.1,
+   "worth": 0.2,
+   "leans": [
+    "extraversion",
+    "steadiness under pressure"
+   ]
+  },
+  {
+   "title": "Sell the stems as a sample pack",
+   "fields": [
+    "music",
+    "markets"
+   ],
+   "opens": 2025.5,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Producers buy stems from albums like this, and the price is fixed once on a store page. It earns while you sleep and needs no asking.",
+   "quote": "",
+   "firstStep": "Export the stems of three finished tracks and list them on one sample site.",
+   "hoursWeek": [
+    1,
+    3
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "a store cut",
+   "odds": 0.4,
+   "worth": 0.4,
+   "leans": [
+    "tolerance for obscurity",
+    "risk appetite"
+   ]
+  }
+ ]
+}

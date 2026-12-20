@@ -1,0 +1,115 @@
+{
+ "nodes": [
+  {
+   "title": "Score small indie games",
+   "fields": [
+    "music"
+   ],
+   "opens": 2025.5,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Indie games need a lot of music made alone over months, with a developer as the only audience. It suits long quiet stretches, but you have shown no interest in games.",
+   "quote": "I like long quiet stretches of work",
+   "firstStep": "Make three loops for an imagined game and post them where indie developers look for music.",
+   "hoursWeek": [
+    6,
+    15
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing but time",
+   "odds": 0.35,
+   "worth": 0.45,
+   "leans": [
+    "tolerance for obscurity",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Build a production music catalogue",
+   "fields": [
+    "music",
+    "markets"
+   ],
+   "opens": 2025.5,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Hundreds of short, well-labelled tracks for a library, each earning a little for years. It is the same compounding you want from all three tracks.",
+   "quote": "I want all three to compound",
+   "firstStep": "Finish ten 60-second cues in one mood and submit them to one library.",
+   "hoursWeek": [
+    4,
+    8
+   ],
+   "years": [
+    3,
+    10
+   ],
+   "cost": "library cuts",
+   "odds": 0.55,
+   "worth": 0.6,
+   "leans": [
+    "patience with slow feedback",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Work with a music supervisor",
+   "fields": [
+    "music",
+    "conventional"
+   ],
+   "opens": 2026,
+   "closes": 2030,
+   "walked": "no",
+   "why": "A supervisor places music in shows and calls when they need something fast. It pays well but runs on meetings and being remembered, which you avoid.",
+   "quote": "people book producers they've met",
+   "firstStep": "Email two supervisors a short written note and five tagged beats.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.3,
+   "worth": 0.45,
+   "leans": [
+    "extraversion",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Trailer-style beats for ads",
+   "fields": [
+    "music",
+    "markets"
+   ],
+   "opens": 2026,
+   "closes": 2030,
+   "walked": "no",
+   "why": "Ads pay more per placement than syncs in shows, but briefs change fast and feedback is blunt. You rebuilt your drums after blunt feedback once.",
+   "quote": "a producer I looked up to told me my drums were amateur",
+   "firstStep": "Answer one open ad brief from a library and note how long the revisions took.",
+   "hoursWeek": [
+    3,
+    8
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "time spent on unpaid briefs",
+   "odds": 0.4,
+   "worth": 0.4,
+   "leans": [
+    "steadiness under pressure",
+    "need for novelty"
+   ]
+  }
+ ]
+}

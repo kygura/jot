@@ -1,0 +1,112 @@
+{
+ "class": "Behind-the-credits compounding craftsman",
+ "temperament": "patient, private, methodical",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.76,
+   "why": "You turn down panels and podcasts, and you know that costs placements, because people book producers they've met."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.84,
+   "why": "Writing lets you be known by name without being seen, which is where you draw the line."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.76,
+   "why": "Markets reward exactly this: no audience, written rules, nobody to meet."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.1,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.48,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.18,
+   "why": "A field run on loud public personalities fits you even less now."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.36,
+   "why": "Unchanged."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.9,
+   "confidence": "high",
+   "quote": "I'd rather people know the name on the credits than my face."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.88,
+   "confidence": "high",
+   "quote": "For two years I paper traded and traded tiny"
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.76,
+   "confidence": "high",
+   "quote": "I made eleven in nine days"
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.52,
+   "confidence": "medium",
+   "quote": "I like a bet when the odds are written down."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.9,
+   "confidence": "high",
+   "quote": "every trade, the reason, the size, how I felt."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.36,
+   "confidence": "medium",
+   "quote": "I want all three to compound"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.38,
+   "confidence": "medium",
+   "quote": "passed a prop firm evaluation on the second try"
+  },
+  {
+   "name": "openness",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "then I stopped and asked myself why it worked."
+  },
+  {
+   "name": "extraversion",
+   "level": 0.14,
+   "confidence": "high",
+   "quote": "I've turned down two panels at a Manchester music week."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "then sent a two-page write-up instead"
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "Tore my hamstring in 2019 and stopped running for good"
+  }
+ ],
+ "changed": "Your seventh answer shows you will give up some reach in music to stay unseen, and music is where that costs you most.",
+ "unknown": "What enough looks like in money by 2028, and which track you trust to get you there.",
+ "next": "When you picture helping with your mum's rent in 2028, where is the money coming from, and what does a normal week look like?"
+}
