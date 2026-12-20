@@ -4,6 +4,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaStandardSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/beta/standard-schema';
 import { readInput, request, finish } from './_lib/gen.js';
+import { signedIn } from './_lib/session.js';
 
 const MAX_BODY = 60000;
 const json = (status, body) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -18,6 +19,7 @@ export default {
   async fetch(req) {
     if (req.method !== 'POST') return json(405, { error: 'POST only' });
     if (!allowed(req)) return json(403, { error: 'Not from this site' });
+    if (!await signedIn(req)) return json(401, { error: 'Signed out', signedOut: true });
     if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return json(503, { error: 'The model isn’t set up on this deployment yet (no API key).' });
     const text = await req.text();
     if (text.length > MAX_BODY) return json(413, { error: 'Too much text in one request' });

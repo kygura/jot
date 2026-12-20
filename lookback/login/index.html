@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lookback</title>
+<style>
+:root{--bg:#fbfbfa;--ink:#37352f;--dim:#787774;--rule:#dcdcd9;--accent:#2383e2;--font:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--ink:#e3e2e0;--dim:#9b9a97;--rule:#363635;--accent:#529cca;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+main{width:min(320px,88vw)}
+h1{font-size:20px;font-weight:600;margin:0 0 18px}
+input{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--rule);border-radius:6px;padding:9px 10px;outline:none}
+input:focus{border-color:var(--accent)}
+button{font:inherit;margin-top:10px;width:100%;padding:9px;border:0;border-radius:6px;background:var(--accent);color:#fff;cursor:pointer}
+button[disabled]{opacity:.6}
+button.plain{background:none;color:var(--dim);border:1px solid var(--rule)}
+p{color:var(--dim);font-size:13.5px;min-height:1.5em;margin:10px 0 0}
+</style></head><body>
+<main>
+  <h1>Lookback</h1>
+  <form id="f" hidden>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required>
+    <button id="go">Open</button>
+  </form>
+  <div id="in" hidden>
+    <button id="open">Open Lookback</button>
+    <button id="out" class="plain">Sign out on this device</button>
+  </div>
+  <p id="msg" role="status"></p>
+</main>
+<script>
+(function () {
+  var f = document.getElementById('f'), pw = document.getElementById('pw'), go = document.getElementById('go'), msg = document.getElementById('msg'), box = document.getElementById('in');
+  var next = new URLSearchParams(location.search).get('next') || '/';
+  if (next.charAt(0) !== '/' || next.charAt(1) === '/' || next.charAt(1) === '\\' || next.indexOf('/login') === 0) next = '/'; // stay on this site
+  if (location.hash && next.indexOf('#') < 0) next += location.hash; // a redirect keeps the #part on this page, not in ?next
+  function show(signed) { f.hidden = signed; box.hidden = !signed; if (!signed) pw.focus(); }
+  fetch('/api/login').then(function (r) { return r.json(); }).then(function (j) { show(!!j.signedIn); }).catch(function () { show(false); });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault(); go.disabled = true; msg.textContent = '';
+    fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw.value }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) { if (x.ok) location.replace(next); else { msg.textContent = x.j.error || 'Couldn’t sign in.'; go.disabled = false; pw.select(); } })
+      .catch(function () { msg.textContent = 'No connection.'; go.disabled = false; });
+  });
+  document.getElementById('open').onclick = function () { location.replace(next); };
+  document.getElementById('out').onclick = function () {
+    fetch('/api/login', { method: 'DELETE' }).then(function () { msg.textContent = 'Signed out. Your notes stay in this browser until you clear it.'; show(false); });
+  };
+})();
+</script>
+</body></html>
