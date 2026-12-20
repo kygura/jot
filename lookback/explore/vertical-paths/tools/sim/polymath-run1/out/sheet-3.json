@@ -1,0 +1,112 @@
+{
+ "class": "Night maker with family duties",
+ "temperament": "quiet, dutiful, restless",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.6,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.6,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.45,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.28,
+   "why": "You ran your best time and then the injury and its cost ended racing for you."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.5,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.5,
+   "why": "You kept the bookshop job and used it to cover the family and the physio."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I like building things alone at night more than showing them."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I paid for it from the bookshop money and bought nothing else."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.32,
+   "confidence": "medium",
+   "quote": "I had about 40 dollars saved and kept it."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.58,
+   "confidence": "medium",
+   "quote": "I jog twice a week now and that is enough."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.72,
+   "confidence": "high",
+   "quote": "tapes on SoundCloud, then beats on a free program in lockdown, later phonk tracks"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.38,
+   "confidence": "medium",
+   "quote": "I stopped going to the club and never went back to racing."
+  },
+  {
+   "name": "openness",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I started watching calisthenics videos on the bus"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "It feels odd to film instead of train."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.62,
+   "confidence": "medium",
+   "quote": "Dad's hours were cut the same month"
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I tore my hamstring in a 100 m race"
+  }
+ ],
+ "changed": "Your third answer shows you absorbing a costly setback quietly, putting the family first, and letting racing go.",
+ "unknown": "How you behave with money when there is a chance to win more.",
+ "next": "Tell me about a time you put money on an uncertain outcome."
+}

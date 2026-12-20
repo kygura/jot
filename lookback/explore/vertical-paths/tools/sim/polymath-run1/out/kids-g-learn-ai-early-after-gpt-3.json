@@ -1,0 +1,116 @@
+{
+ "nodes": [
+  {
+   "title": "Spanish prompt guides for shop owners",
+   "fields": [
+    "ai",
+    "writing"
+   ],
+   "opens": 2021,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "You write in Spanish and use AI at work daily. Plain guides would help shops like yours, and they are close to your newsletter.",
+   "quote": "this time in Spanish about how small shops in the city use AI",
+   "firstStep": "Write one guide on how you make product descriptions with AI at the bookshop.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing",
+   "odds": 0.5,
+   "worth": 0.55,
+   "leans": [
+    "openness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "A free online Python course",
+   "fields": [
+    "ai",
+    "conventional"
+   ],
+   "opens": 2021,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "You said maths stopped you, but your scripts show you learn alone by trying. A structured course would fill gaps that guessing leaves.",
+   "quote": "with no one to ask",
+   "firstStep": "Do one lesson every weeknight for a month, using the shop sheet as practice.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "free",
+   "odds": 0.45,
+   "worth": 0.5,
+   "leans": [
+    "conscientiousness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Join an AI startup in Buenos Aires",
+   "fields": [
+    "ai",
+    "conventional"
+   ],
+   "opens": 2022,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Startups in the city hire people who know a business and the tools. It would mean leaving the bookshop, which your family relies on.",
+   "quote": "The family needs the bookshop income",
+   "firstStep": "Ask one startup what they would need from someone with your shop experience.",
+   "hoursWeek": [
+    40,
+    50
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "the bookshop's security",
+   "odds": 0.2,
+   "worth": 0.4,
+   "leans": [
+    "risk appetite",
+    "openness"
+   ]
+  },
+  {
+   "title": "Remote data labelling work",
+   "fields": [
+    "ai",
+    "conventional"
+   ],
+   "opens": 2022,
+   "closes": 2026,
+   "walked": "no",
+   "why": "Labelling pays in dollars and needs no maths, only care. It is numbers for strangers, which you say bores you.",
+   "quote": "I get bored when it turns into numbers for strangers.",
+   "firstStep": "Try one week of tasks on a labelling site and note the pay per hour.",
+   "hoursWeek": [
+    5,
+    15
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "nothing",
+   "odds": 0.2,
+   "worth": 0.2,
+   "leans": [
+    "conscientiousness",
+    "patience with slow feedback"
+   ]
+  }
+ ]
+}

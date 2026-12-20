@@ -1,0 +1,112 @@
+{
+ "class": "Bedroom recorder, online-only city",
+ "temperament": "quiet, private",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.55,
+   "why": "You recorded songs alone in a closet with almost no listeners, and the notebook shows you kept making beats for years."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.5,
+   "why": "Your first answer says nothing about writing; the notebook shows reviews and two newsletters."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.45,
+   "why": "The notebook shows you keeping your savings out of a token your cousin lost money on."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.45,
+   "why": "Nothing here; the notebook shows a sprint club and a bad injury."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.5,
+   "why": "The notebook shows you dismissing GPT-3 early, then using AI daily at work from 2024."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "You watched your cousin lose money on a token and kept yours out."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.5,
+   "why": "You live at home in a city with few openings, and nothing yet shows where you stand on a regular job."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "Nobody has played it except my cousin and he doesn't count."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.35,
+   "confidence": "medium",
+   "quote": "I had about 40 dollars saved and kept it."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.4,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "openness",
+   "level": 0.6,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "extraversion",
+   "level": 0.35,
+   "confidence": "medium",
+   "quote": "recorded songs on my phone in the closet"
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  }
+ ],
+ "changed": "Your first answer shows you making things alone, with an audience of one, in a city where everything happens online.",
+ "unknown": "What you keep making when it brings nothing back.",
+ "next": "What did you keep making, month after month, when it brought nothing back?"
+}

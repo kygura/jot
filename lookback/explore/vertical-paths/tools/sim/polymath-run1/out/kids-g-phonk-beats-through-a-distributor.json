@@ -1,0 +1,113 @@
+{
+ "nodes": [
+  {
+   "title": "Beats for local rappers in Buenos Aires",
+   "fields": [
+    "music"
+   ],
+   "opens": 2022.5,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Rappers in the city need beats, and they set what they pay. It means meeting people, which your writing shows you do carefully.",
+   "quote": "",
+   "firstStep": "Send five finished beats to two rappers you already listen to.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.3,
+   "worth": 0.4,
+   "leans": [
+    "agreeableness",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "Music for small brands and shops",
+   "fields": [
+    "music",
+    "conventional"
+   ],
+   "opens": 2023,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Shops like yours need short music for videos, and an owner sets the price. It joins the beats with the shop work you know.",
+   "quote": "",
+   "firstStep": "Make one 30-second track for the bookshop's social posts and ask what they would pay.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.4,
+   "worth": 0.45,
+   "leans": [
+    "agreeableness",
+    "openness"
+   ]
+  },
+  {
+   "title": "A slow album, one track a month",
+   "fields": [
+    "music"
+   ],
+   "opens": 2024,
+   "closes": 2032,
+   "walked": "partly",
+   "why": "You make beats for the building, so a year-long album with no deadline suits you. It earns little, by your own values that may not matter.",
+   "quote": "I still do it because I like building them",
+   "firstStep": "Pick a theme and finish one track a month for twelve months.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "distributor fees",
+   "odds": 0.5,
+   "worth": 0.55,
+   "leans": [
+    "tolerance for obscurity",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "TikTok-sized songs",
+   "fields": [
+    "music"
+   ],
+   "opens": 2022,
+   "closes": 2027,
+   "walked": "partly",
+   "why": "Thirty-second songs reach the most people now. You tried and said you do not like them.",
+   "quote": "I don't like them.",
+   "firstStep": "Make one 30-second song a week for a month and stop if it still feels wrong.",
+   "hoursWeek": [
+    3,
+    6
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "nothing",
+   "odds": 0.08,
+   "worth": 0.15,
+   "leans": [
+    "extraversion",
+    "need for novelty"
+   ]
+  }
+ ]
+}

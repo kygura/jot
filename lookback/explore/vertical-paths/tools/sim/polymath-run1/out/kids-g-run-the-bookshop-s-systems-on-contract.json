@@ -1,0 +1,117 @@
+{
+ "nodes": [
+  {
+   "title": "Run systems for the whole bookshop chain",
+   "fields": [
+    "ai",
+    "conventional"
+   ],
+   "opens": 2026,
+   "closes": 2032,
+   "walked": "no",
+   "why": "If the bookshop has other branches, the same scripts would work across all of them. It would mean training staff in person, which is harder for you than building.",
+   "quote": "The bookshop moved me to its shop here",
+   "firstStep": "Ask which other branches use the same inventory sheet and offer to set up one.",
+   "hoursWeek": [
+    35,
+    45
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "more people to deal with",
+   "odds": 0.45,
+   "worth": 0.6,
+   "leans": [
+    "conscientiousness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Part-time contract plus your own projects",
+   "fields": [
+    "ai",
+    "conventional",
+    "music"
+   ],
+   "opens": 2026,
+   "closes": 2032,
+   "walked": "no",
+   "why": "A part-time contract would cover your share of the rent and leave nights for beats and the newsletter. You said you were unsure between more money and more time; this splits the two.",
+   "quote": "more money, more time, or to be good at one thing",
+   "firstStep": "Propose three days a week on systems and keep two evenings fixed for your own work.",
+   "hoursWeek": [
+    20,
+    30
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "some income",
+   "odds": 0.55,
+   "worth": 0.7,
+   "leans": [
+    "conscientiousness",
+    "need for novelty"
+   ]
+  },
+  {
+   "title": "Learn databases for shop data",
+   "fields": [
+    "ai",
+    "conventional"
+   ],
+   "opens": 2026,
+   "closes": 2032,
+   "walked": "no",
+   "why": "The sheet will outgrow itself as you add scripts. Learning a simple database is the next quiet skill, learned alone like the rest.",
+   "quote": "It worked on the fourth try.",
+   "firstStep": "Move one year of sales from the sheet into a free database and run the reorder script on it.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "free",
+   "odds": 0.5,
+   "worth": 0.5,
+   "leans": [
+    "patience with slow feedback",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Ask for a contract and a raise at once",
+   "fields": [
+    "conventional",
+    "markets"
+   ],
+   "opens": 2025,
+   "closes": 2028,
+   "walked": "no",
+   "why": "You have worked without a contract for years while building systems they now rely on. Asking means naming a price, which is the part your writing says you avoid.",
+   "quote": "Now I write the price on the box so I don't have to say it.",
+   "firstStep": "Write the ask down as a one-page letter and hand it to your manager.",
+   "hoursWeek": [
+    1,
+    2
+   ],
+   "years": [
+    1,
+    1
+   ],
+   "cost": "an awkward week",
+   "odds": 0.35,
+   "worth": 0.65,
+   "leans": [
+    "risk appetite",
+    "agreeableness"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+{
+ "nodes": [
+  {
+   "title": "Emergency fund for the family",
+   "fields": [
+    "markets",
+    "conventional"
+   ],
+   "opens": 2023,
+   "closes": 2032,
+   "walked": "partly",
+   "why": "You paid for physio when your dad's hours were cut, which is what an emergency fund is for. Putting it aside on purpose fits how careful you are.",
+   "quote": "paid for the physio myself from the bookshop money",
+   "firstStep": "Open a separate account and move a fixed amount on payday.",
+   "hoursWeek": [
+    0,
+    1
+   ],
+   "years": [
+    1,
+    5
+   ],
+   "cost": "money set aside",
+   "odds": 0.7,
+   "worth": 0.6,
+   "leans": [
+    "conscientiousness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Dollar savings against inflation",
+   "fields": [
+    "markets"
+   ],
+   "opens": 2021.2,
+   "closes": 2032,
+   "walked": "no",
+   "why": "The dollar rate was the news at every dinner, and saving in a harder currency is the common defence. It is careful, not speculative.",
+   "quote": "At dinner the news was always the dollar rate.",
+   "firstStep": "Change a small part of each pay into dollars and log the rate each time.",
+   "hoursWeek": [
+    0,
+    1
+   ],
+   "years": [
+    3,
+    10
+   ],
+   "cost": "exchange fees",
+   "odds": 0.6,
+   "worth": 0.45,
+   "leans": [
+    "patience with slow feedback",
+    "risk appetite"
+   ]
+  },
+  {
+   "title": "Learn to read company reports",
+   "fields": [
+    "markets",
+    "writing"
+   ],
+   "opens": 2022,
+   "closes": 2032,
+   "walked": "no",
+   "why": "You studied business and like working alone at night. Reading reports could feed the newsletter, but nothing shows you want to pick stocks.",
+   "quote": "",
+   "firstStep": "Read one annual report a month and write a paragraph on it.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing",
+   "odds": 0.3,
+   "worth": 0.35,
+   "leans": [
+    "patience with slow feedback",
+    "openness"
+   ]
+  },
+  {
+   "title": "Trade options for income",
+   "fields": [
+    "markets"
+   ],
+   "opens": 2022,
+   "closes": 2028,
+   "walked": "no",
+   "why": "Options promise income fast. You watched GameStop without trading and lost interest in a small bet within a month, so this cuts against you.",
+   "quote": "then lost interest within a month",
+   "firstStep": "Paper trade one simple options strategy for two months and log every result.",
+   "hoursWeek": [
+    5,
+    10
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "money you could lose",
+   "odds": 0.08,
+   "worth": 0.15,
+   "leans": [
+    "risk appetite",
+    "competitiveness"
+   ]
+  }
+ ]
+}

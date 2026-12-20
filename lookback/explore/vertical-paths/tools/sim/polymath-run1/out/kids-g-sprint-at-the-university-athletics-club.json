@@ -1,0 +1,113 @@
+{
+ "nodes": [
+  {
+   "title": "Race at national university games",
+   "fields": [
+    "athletics"
+   ],
+   "opens": 2020,
+   "closes": 2023.5,
+   "walked": "no",
+   "why": "Your best time was good enough to race at a higher level. Nothing in your writing shows you wanting to win against others more than to get better.",
+   "quote": "",
+   "firstStep": "Enter one regional meet and race the 100 m and the relay.",
+   "hoursWeek": [
+    6,
+    10
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "travel to meets",
+   "odds": 0.2,
+   "worth": 0.2,
+   "leans": [
+    "competitiveness",
+    "physical durability"
+   ]
+  },
+  {
+   "title": "Coach beginners at a local club",
+   "fields": [
+    "athletics",
+    "conventional"
+   ],
+   "opens": 2023.5,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "You already coach your cousins on the bar on Saturdays, nothing formal. A club role would pay a little and keep you near the track without racing.",
+   "quote": "I coach my two cousins on the pull-up bar on Saturdays, nothing formal.",
+   "firstStep": "Help at one beginners' session a week and learn the coach's drills.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "a coaching course",
+   "odds": 0.4,
+   "worth": 0.4,
+   "leans": [
+    "agreeableness",
+    "patience with slow feedback"
+   ]
+  },
+  {
+   "title": "Rehab and strength for runners, at home",
+   "fields": [
+    "athletics"
+   ],
+   "opens": 2023.5,
+   "closes": 2028.9,
+   "walked": "partly",
+   "why": "You paid for your own physio and now jog twice a week. Learning the rehab properly would protect you, with no audience and no race.",
+   "quote": "The hamstring is mostly fine, I jog twice a week.",
+   "firstStep": "Learn three hamstring exercises from your physio notes and do them after each jog.",
+   "hoursWeek": [
+    1,
+    3
+   ],
+   "years": [
+    1,
+    10
+   ],
+   "cost": "nothing",
+   "odds": 0.6,
+   "worth": 0.4,
+   "leans": [
+    "physical durability",
+    "conscientiousness"
+   ]
+  },
+  {
+   "title": "Masters athletics later on",
+   "fields": [
+    "athletics"
+   ],
+   "opens": 2026,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Age-group racing would let you sprint again with less pressure. After the injury you said jogging is enough, so the pull may not come back.",
+   "quote": "I jog twice a week now and that is enough.",
+   "firstStep": "Time one flat 60 m once a month and see if you miss racing.",
+   "hoursWeek": [
+    3,
+    5
+   ],
+   "years": [
+    1,
+    10
+   ],
+   "cost": "spikes, a meet fee",
+   "odds": 0.15,
+   "worth": 0.2,
+   "leans": [
+    "competitiveness",
+    "physical durability"
+   ]
+  }
+ ]
+}

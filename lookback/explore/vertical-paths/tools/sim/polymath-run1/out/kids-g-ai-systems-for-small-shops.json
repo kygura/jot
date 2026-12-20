@@ -1,0 +1,116 @@
+{
+ "nodes": [
+  {
+   "title": "Run the bookshop's systems on contract",
+   "fields": [
+    "ai",
+    "conventional"
+   ],
+   "opens": 2025,
+   "closes": 2032,
+   "walked": "no",
+   "why": "You already built the reorder script and the inventory sheet. A contract for that work would give the bookshop income a future and keep it close to home.",
+   "quote": "Started using ChatGPT at the bookshop for product descriptions and the inventory sheet",
+   "firstStep": "Write a one-page list of what you run for the shop and ask your manager what it is worth.",
+   "hoursWeek": [
+    30,
+    45
+   ],
+   "years": [
+    2,
+    6
+   ],
+   "cost": "some evenings",
+   "odds": 0.6,
+   "worth": 0.7,
+   "leans": [
+    "conscientiousness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Set up stock scripts for other shops",
+   "fields": [
+    "ai",
+    "markets"
+   ],
+   "opens": 2025,
+   "closes": 2032,
+   "walked": "no",
+   "why": "Shops near you have the same stock problem, and each owner would set a fee. It means approaching owners, which you would rather do in writing.",
+   "quote": "which books to reorder",
+   "firstStep": "Offer the reorder script free to one other shop and note what broke.",
+   "hoursWeek": [
+    3,
+    8
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.4,
+   "worth": 0.55,
+   "leans": [
+    "openness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Turn the newsletter into a how-to series",
+   "fields": [
+    "writing",
+    "ai"
+   ],
+   "opens": 2024.5,
+   "closes": 2032,
+   "walked": "partly",
+   "why": "Your newsletter is already about shops using AI. Step-by-step issues from your own scripts would give it more use, still free or sponsored.",
+   "quote": "about how small shops in the city use AI",
+   "firstStep": "Write one issue that walks through your reorder script step by step.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing",
+   "odds": 0.6,
+   "worth": 0.6,
+   "leans": [
+    "conscientiousness",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "Build an AI app for bookshops",
+   "fields": [
+    "ai",
+    "markets"
+   ],
+   "opens": 2025.5,
+   "closes": 2030,
+   "walked": "no",
+   "why": "An app would scale past one shop and could sell abroad. It means support, marketing and strangers, which your writing says bores you.",
+   "quote": "I get bored when it turns into numbers for strangers.",
+   "firstStep": "List the three features you would need and ask two shops if they would pay.",
+   "hoursWeek": [
+    10,
+    25
+   ],
+   "years": [
+    2,
+    5
+   ],
+   "cost": "hosting and your savings",
+   "odds": 0.15,
+   "worth": 0.35,
+   "leans": [
+    "risk appetite",
+    "need for novelty"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "class": "Cautious maker who stays put",
+ "temperament": "quiet, careful, dutiful",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.6,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.6,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.48,
+   "why": "You save into an index every month and stay out of hype, which markets reward, but nothing shows you wanting to trade."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.28,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.5,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.12,
+   "why": "You stayed out through two waves and lost interest in a small bet within a month."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.52,
+   "why": "You turned down a master's abroad to keep a steady income at home."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I like building things alone at night more than showing them."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "Since March 2021 I put a small amount into an index fund every month."
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I paid for it from the bookshop money and bought nothing else."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.22,
+   "confidence": "high",
+   "quote": "During GameStop I watched and didn't trade."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "Since March 2021 I put a small amount into an index fund every month."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.72,
+   "confidence": "high",
+   "quote": "tapes on SoundCloud, then beats on a free program in lockdown, later phonk tracks"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.35,
+   "confidence": "medium",
+   "quote": "I stopped going to the club and never went back to racing."
+  },
+  {
+   "name": "openness",
+   "level": 0.68,
+   "confidence": "medium",
+   "quote": "I started watching calisthenics videos on the bus"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "It feels odd to film instead of train."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.65,
+   "confidence": "medium",
+   "quote": "I'd be in debt for years and the family needs my income."
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I tore my hamstring in a 100 m race"
+  }
+ ],
+ "changed": "Your fourth answer shows you keeping risks small and choosing the family's income over a bigger bet on yourself.",
+ "unknown": "Which of your crafts you would build into income if money were less tight.",
+ "next": "If money were less tight for a year, which thing would you spend the year on?"
+}

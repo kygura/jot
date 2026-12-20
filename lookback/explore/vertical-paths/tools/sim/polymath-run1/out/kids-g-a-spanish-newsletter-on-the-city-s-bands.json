@@ -1,0 +1,116 @@
+{
+ "nodes": [
+  {
+   "title": "Interviews with bands from Bahía Blanca",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2018.5,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Talking to the bands you already wrote about would give the letter more to say. It means reaching out to strangers, which your writing shows you do rarely.",
+   "quote": "",
+   "firstStep": "Send three local bands five written questions each and publish the replies.",
+   "hoursWeek": [
+    2,
+    4
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "nothing but time",
+   "odds": 0.4,
+   "worth": 0.45,
+   "leans": [
+    "openness",
+    "agreeableness"
+   ]
+  },
+  {
+   "title": "Write for a national music site",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2019,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "A national outlet pays per piece and sets the price for you, which your last answer says is easier. Pitching still means selling your writing to editors.",
+   "quote": "The homework money is easier because the mothers decide it.",
+   "firstStep": "Pitch one piece a month on a regional scene to a site in Buenos Aires.",
+   "hoursWeek": [
+    2,
+    5
+   ],
+   "years": [
+    1,
+    4
+   ],
+   "cost": "nothing",
+   "odds": 0.4,
+   "worth": 0.45,
+   "leans": [
+    "conscientiousness",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "Charge for the newsletter through a local platform",
+   "fields": [
+    "writing",
+    "markets"
+   ],
+   "opens": 2020,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "You stopped because paid subscriptions did not work from Argentina. Local payment tools exist now, but you also say you feared finding out it was worth nothing.",
+   "quote": "I didn't want to find out it was worth nothing.",
+   "firstStep": "Offer ten readers a small monthly fee through a local payment link and see who pays.",
+   "hoursWeek": [
+    1,
+    3
+   ],
+   "years": [
+    1,
+    3
+   ],
+   "cost": "a payment fee",
+   "odds": 0.25,
+   "worth": 0.4,
+   "leans": [
+    "risk appetite",
+    "tolerance for obscurity"
+   ]
+  },
+  {
+   "title": "An archive of the city's scene",
+   "fields": [
+    "writing",
+    "music"
+   ],
+   "opens": 2021.6,
+   "closes": 2028.9,
+   "walked": "no",
+   "why": "Your issues and the bands' tapes are a record of a small scene few people kept. Putting it together is quiet work at night, which suits you.",
+   "quote": "",
+   "firstStep": "Collect every issue and link each band's music in one free page.",
+   "hoursWeek": [
+    1,
+    3
+   ],
+   "years": [
+    1,
+    2
+   ],
+   "cost": "hosting, small",
+   "odds": 0.45,
+   "worth": 0.4,
+   "leans": [
+    "patience with slow feedback",
+    "tolerance for obscurity"
+   ]
+  }
+ ]
+}

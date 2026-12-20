@@ -19,7 +19,9 @@ Each file in `profiles/` is one person, and `index.html` loads each one with a `
 
 - `manchester-run1.js`: the first run of the live flow, the same steps a new "You" goes through: the sheet after each of seven answers (five beats, then two questions the model asked), the timeline roots, four branches under each root and a second level under three of them. The person is made up (south Manchester, 2016 to 2026: beats, a music-and-money newsletter, a funded trading account). With no API credits, the model's side was written by hand in a Claude Code session against the exact prompts `/api/node` builds. Every answer then went through the endpoint's own schema and validators (`api/_lib/gen.js`), which keep only quotes that appear word for word in the person's writing. Inputs and raw outputs are in `tools/sim/manchester-run1/`; rebuild with `node tools/sim-tool.mjs build tools/sim/manchester-run1 profiles/manchester-run1.js`. Its stored branches seed the page's store once per `genVersion`, so opening a node shows them without a model call.
 
-The hand-built examples (`polymath.js`, the first `manchester.js`) are gone. Production carries only this run.
+- `polymath-run1.js`: the same flow for the calendar app's example person (Bahía Blanca, then Buenos Aires; beats, newsletters, a bookshop job, AI scripts). Its notebook is the dated text from `next/example.js`; the seven answers were written in that person's voice from it. Inputs and raw outputs are in `tools/sim/polymath-run1/`.
+
+The hand-built examples (`polymath.js`, the first `manchester.js`) are gone. Production carries only these runs.
 
 To play a new run: write `tools/sim/<name>/input.json` (`id`, `name`, `blurb`, `places`, `notebook`, `answers`), then repeat `node tools/sim-tool.mjs prompt tools/sim/<name>` and save the answer to the printed step as `out/<step>.json` until the run is complete. Add `out/kids-<node id>.json` for any node you want a deeper level under, then build.
 

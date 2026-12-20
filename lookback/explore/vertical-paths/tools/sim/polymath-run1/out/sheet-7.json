@@ -1,0 +1,112 @@
+{
+ "class": "Self-taught tinkerer, shy of selling",
+ "temperament": "quiet, careful, restless",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.48,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.55,
+   "why": "You never charged for the newsletter, partly from fear it was worth nothing, which holds writing back as income."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.44,
+   "why": "Pricing your own work is hard for you, though you found a workaround."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.25,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.68,
+   "why": "Building tools for one shop suits you because the shop pays, not strangers."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.1,
+   "why": "A field run on selling and hype suits you less now."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.54,
+   "why": "Work where someone else sets the price, like the homework money, is easier for you."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.8,
+   "confidence": "high",
+   "quote": "Nobody asked for it and nobody will see it except my manager, maybe."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.64,
+   "confidence": "medium",
+   "quote": "It worked on the fourth try."
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.6,
+   "confidence": "medium",
+   "quote": "I paid for it from the bookshop money and bought nothing else."
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.2,
+   "confidence": "high",
+   "quote": "I didn't want to find out it was worth nothing."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.64,
+   "confidence": "medium",
+   "quote": "It worked on the fourth try."
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.72,
+   "confidence": "high",
+   "quote": "more money, more time, or to be good at one thing"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I stopped going to the club and never went back to racing."
+  },
+  {
+   "name": "openness",
+   "level": 0.72,
+   "confidence": "medium",
+   "quote": "AI scripts to track stock that I'm teaching myself with no one to ask"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.26,
+   "confidence": "high",
+   "quote": "Now I write the price on the box so I don't have to say it."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I almost gave the last one away"
+  },
+  {
+   "name": "physical durability",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "I tore my hamstring in a 100 m race"
+  }
+ ],
+ "changed": "Your seventh answer shows selling your own work is the hard part, so paths where someone else sets the price fit you better.",
+ "unknown": "Whether you would take a steady role built around what you already do at the shop.",
+ "next": "If the bookshop offered you a contract tomorrow to run its systems, what would you say, and why?"
+}

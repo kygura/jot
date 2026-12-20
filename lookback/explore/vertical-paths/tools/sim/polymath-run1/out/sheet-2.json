@@ -1,0 +1,112 @@
+{
+ "class": "Night-time maker of many things",
+ "temperament": "quiet, restless, private",
+ "multiclass": [
+  {
+   "domain": "music",
+   "fit": 0.62,
+   "why": "You moved from tapes to beats to phonk over six years, making for the building more than the plays."
+  },
+  {
+   "domain": "writing",
+   "fit": 0.6,
+   "why": "You ran a newsletter for a year for forty readers, and reviews before that."
+  },
+  {
+   "domain": "markets",
+   "fit": 0.45,
+   "why": "Nothing new here."
+  },
+  {
+   "domain": "athletics",
+   "fit": 0.5,
+   "why": "You taught yourself calisthenics on a park bar, but filming it felt wrong."
+  },
+  {
+   "domain": "ai",
+   "fit": 0.5,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "crypto",
+   "fit": 0.2,
+   "why": "Unchanged."
+  },
+  {
+   "domain": "conventional",
+   "fit": 0.45,
+   "why": "Your making happens outside any job, at night."
+  }
+ ],
+ "traits": [
+  {
+   "name": "tolerance for obscurity",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I like building things alone at night more than showing them."
+  },
+  {
+   "name": "patience with slow feedback",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "steadiness under pressure",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "risk appetite",
+   "level": 0.35,
+   "confidence": "medium",
+   "quote": "I had about 40 dollars saved and kept it."
+  },
+  {
+   "name": "conscientiousness",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "need for novelty",
+   "level": 0.72,
+   "confidence": "high",
+   "quote": "tapes on SoundCloud, then beats on a free program in lockdown, later phonk tracks"
+  },
+  {
+   "name": "competitiveness",
+   "level": 0.4,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "openness",
+   "level": 0.7,
+   "confidence": "medium",
+   "quote": "I started watching calisthenics videos on the bus"
+  },
+  {
+   "name": "extraversion",
+   "level": 0.3,
+   "confidence": "medium",
+   "quote": "It feels odd to film instead of train."
+  },
+  {
+   "name": "agreeableness",
+   "level": 0.55,
+   "confidence": "low",
+   "quote": ""
+  },
+  {
+   "name": "physical durability",
+   "level": 0.5,
+   "confidence": "low",
+   "quote": ""
+  }
+ ],
+ "changed": "Your second answer shows many crafts in turn rather than one, all made alone, which spreads your fit across music, writing and training.",
+ "unknown": "How you take a setback that costs money as well as time.",
+ "next": "Tell me about something that went badly wrong and cost you, and what you did next."
+}
