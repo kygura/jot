@@ -10,13 +10,13 @@ Compares life paths by running many made-up lives through each one. Open `index.
 2. **Edit.** Change any part, or paste the query as JSON. `index.html#q=<url-encoded JSON>` opens with a query loaded.
 3. **Run.** The page draws the results and gives each claim a verdict.
 
-Three readers return the same shape, and the page takes the first it can reach:
+Who reads depends on where the page is:
 
-- Claude through a claude.ai artifact's `sample` capability, with no key.
-- Claude through `/api/node` with `kind: "intent"`. It needs `ANTHROPIC_API_KEY`, like the rest of that endpoint.
-- Plain word matching. It finds what is named and misses what is implied.
+- On the deployed site, **Ask Claude** sends the question to a Claude routine, which reads it, runs it and writes an answer. See Runs in the main README.
+- On claude.ai, Claude reads the text through the artifact's `sample` capability and the page runs the query itself.
+- Otherwise the page matches words. That finds what is named and misses what is implied.
 
-New runs don't belong in this folder. Send them to `/api/mcp` or `/api/runs` (see the main README) and open them with `?run=<id>`. The stored example is only what the page shows before you ask for anything.
+New runs don't belong in this folder. They are saved on the server and open with `?run=<id>`. The stored example is only what the page shows before you ask for anything.
 
 ## The model (`model.js`)
 
@@ -45,5 +45,6 @@ Raise `VERSION` when a change would give the same query a different result. Save
 
 ## Tools
 
+- `tools/answer.mjs` is what the routine uses: `read`, `model`, `run`, `send`, `fail`.
 - `node tools/run.mjs runs/two-paths.json` reruns the stored batch (about a minute, and it fetches fresh figures, so results can shift a little) and writes `runs/two-paths.js`.
 - `node tools/pictures.mjs` retakes `pictures/` from the page. Needs Playwright.

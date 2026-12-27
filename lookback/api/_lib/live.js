@@ -24,17 +24,17 @@ const means = (rows, per) => { // [[t, v]] averaged into slots of a year
   return [...g].sort((a, b) => a[0] - b[0]).map(([k, v]) => [+((k + 0.5) / per).toFixed(3), +(v.reduce((a, b) => a + b, 0) / v.length).toPrecision(5)]);
 };
 async function fred(id, until) {
-  const page = 'https://fred.stlouisfed.org/series/' + id, csv = await ask('https://fred.stlouisfed.org/graph/fredgraph.csv?id=' + id + '&cosd=2005-01-01', until);
+  const csv = await ask('https://fred.stlouisfed.org/graph/fredgraph.csv?id=' + id + '&cosd=2005-01-01', until);
   const rows = csv.trim().split('\n').slice(1).map(l => l.split(',')).filter(x => /^\d{4}-\d\d-\d\d$/.test(x[0]) && x[1] !== '' && isFinite(x[1])).map(x => [day(x[0]), +x[1]]);
   if (!rows.length) throw new Error('has no series called that');
-  return { page, points: means(rows, id === POSTINGS ? 4 : 12) };
+  return means(rows, id === POSTINGS ? 4 : 12);
 }
 async function wikipedia(title, until) {
   const t = title.replace(/ /g, '_'), end = new Date(); end.setUTCDate(0); // the last whole month
   const j = JSON.parse(await ask('https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/' + encodeURIComponent(t) + '/monthly/2015070100/' + end.toISOString().slice(0, 7).replace('-', '') + '0100', until));
   const v = j.items.map(x => [day(x.timestamp.slice(0, 4) + '-' + x.timestamp.slice(4, 6) + '-15'), x.views]);
   // each month averaged with its neighbours, so one busy month isn't a wave
-  return { page: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(t), points: v.map(([y], i) => { const n = v.slice(Math.max(0, i - 1), i + 2); return [+y.toFixed(3), Math.round(n.reduce((s, x) => s + x[1], 0) / n.length)]; }) };
+  return v.map(([y], i) => { const n = v.slice(Math.max(0, i - 1), i + 2); return [+y.toFixed(3), Math.round(n.reduce((s, x) => s + x[1], 0) / n.length)]; });
 }
 let line = Promise.resolve(); // MusicBrainz allows one request a second, and is often busy: small counts, quick retries
 function musicbrainz(tag, until) {
@@ -47,18 +47,22 @@ function musicbrainz(tag, until) {
     }
     if (points.length < 6) throw new Error(why || 'ran out of time'); // a gap or two can be drawn across, more can't
     if (!points.some(p => p[1])) throw new Error('has nothing tagged that');
-    return { page: 'https://musicbrainz.org/tag/' + encodeURIComponent(tag), points };
+    return points;
   });
   line = job.catch(() => {}); return job;
 }
 const FROM = { fred, wikipedia, musicbrainz };
 const SAYS = { fred: 'FRED', wikipedia: 'Wikipedia page views', musicbrainz: 'MusicBrainz releases every two years' };
 
+const PAGE = { fred: k => 'https://fred.stlouisfed.org/series/' + k, wikipedia: k => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(k.replace(/ /g, '_')), musicbrainz: k => 'https://musicbrainz.org/tag/' + encodeURIComponent(k) };
+export const told = w => ({ source: SAYS[w.from] + ', ' + w.key, page: PAGE[w.from](w.key) });
+export const wants = query => [{ id: 'postings', name: 'Software job postings', from: 'fred', key: POSTINGS, read: 'level' }, ...query.waves.map((w, i) => ({ id: 'wave' + i, name: w.name, lane: w.lane, from: w.from, key: w.key, read: w.read }))];
+
 // -> [{ id, name, lane, from, key, read, source, page, at, points } | { …, missing }]
 export async function live(query, ms = 65000) {
-  const until = Date.now() + ms, want = [{ id: 'postings', name: 'Software job postings', from: 'fred', key: POSTINGS, read: 'level' }, ...query.waves.map((w, i) => ({ id: 'wave' + i, name: w.name, lane: w.lane, from: w.from, key: w.key, read: w.read }))];
-  return Promise.all(want.map(async w => {
-    const at = new Date().toISOString(), source = SAYS[w.from] + ', ' + w.key;
-    try { return { ...w, source, at, ...await FROM[w.from](w.key, until) }; } catch (e) { return { ...w, source, at, points: [], missing: SAYS[w.from] + ' ' + (/JSON|undefined/.test(e.message) ? 'sent something unreadable' : e.message) + '.' }; }
+  const until = Date.now() + ms;
+  return Promise.all(wants(query).map(async w => {
+    const at = new Date().toISOString(), base = { ...w, ...told(w), at };
+    try { return { ...base, points: await FROM[w.from](w.key, until) }; } catch (e) { return { ...base, points: [], missing: SAYS[w.from] + ' ' + (/JSON|undefined/.test(e.message) ? 'sent something unreadable' : e.message) + '.' }; }
   }));
 }

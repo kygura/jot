@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [{ "source": "/", "destination": "/next/", "permanent": false }],
-  "functions": { "api/node.js": { "maxDuration": 120 }, "api/mcp.js": { "maxDuration": 120 }, "api/runs.js": { "maxDuration": 120 } }
+  "functions": { "api/node.js": { "maxDuration": 120 }, "api/answer.js": { "maxDuration": 120 }, "api/runs.js": { "maxDuration": 30 } }
 }

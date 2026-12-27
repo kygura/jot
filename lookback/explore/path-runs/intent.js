@@ -1,6 +1,6 @@
 // Turns someone's own words into a structured query the run model can take, and keeps the words beside it.
-// Three readers give the same raw shape: Claude through the claude.ai page, Claude through /api/node, and
-// the plain word-matching reader below for when neither can be reached. norm() checks all of them alike:
+// Three readers give the same raw shape: the Claude routine, Claude through the claude.ai page, and
+// the plain word-matching reader below for when neither is there. norm() checks all of them alike:
 // a quote survives only if it appears word for word in the text.
 // Plain script: the page loads it with <script>, node imports it for its globals. Needs model.js first.
 (function () {

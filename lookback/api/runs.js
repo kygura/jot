@@ -1,24 +1,26 @@
-// POST /api/runs {text, query, worlds?, people?} runs a query, saves it and answers with a summary and its page (?full for all of it).
-// GET /api/runs lists recent runs. GET /api/runs?id=… returns one whole. GET /api/runs?model lists lanes and ranges.
-// Opened by LOOKBACK_API_KEY (Authorization: Bearer …, or x-api-key), or by the owner's session in the browser.
-import { MAX_BODY, Bad, keyed, owner, create, read, recent, brief, model } from './_lib/runs.js';
+// The owner's side of a run. POST {text, query?} starts one and answers at once with its id; a Claude routine works it out.
+// GET lists recent runs and says whether new ones can start. GET ?id=… returns one: running, done or failed.
+import { signedIn } from './_lib/session.js';
+import { Bad } from './_lib/sim.js';
+import { start, read, recent, missing } from './_lib/runs.js';
 
 const json = (status, body) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
-const sameSite = req => { try { return new URL(req.headers.get('origin')).host === new URL(req.url).host; } catch (e) { return false; } };
+const sameSite = req => { const o = req.headers.get('origin'); try { return !!o && new URL(o).host === new URL(req.url).host; } catch (e) { return false; } };
 
 export default {
   async fetch(req) {
     try {
-      const mine = await owner(req); if (!mine) await keyed(req);
+      if (!await signedIn(req)) return json(401, { error: 'Signed out', signedOut: true });
       const q = new URL(req.url).searchParams;
-      if (req.method === 'GET') return json(200, q.has('id') ? await read(q.get('id')) : q.has('model') ? model() : { runs: await recent(Number(q.get('limit')) || undefined) });
+      if (req.method === 'GET') return json(200, q.has('id') ? await read(q.get('id')) : { runs: await recent(), missing: missing() });
       if (req.method !== 'POST') return json(405, { error: 'GET or POST' });
-      if (mine && !sameSite(req)) return json(403, { error: 'Not from this site' });
-      const text = await req.text(); if (text.length > MAX_BODY) return json(413, { error: 'Too much in one request' });
-      let body; try { body = JSON.parse(text); } catch (e) { return json(400, { error: 'Bad JSON' }); }
-      const d = await create(body); return json(200, q.has('full') ? d : brief(d, req));
+      if (!sameSite(req)) return json(403, { error: 'Not from this site' });
+      const text = await req.text(); if (text.length > 60000) return json(413, { error: 'Too much in one request' });
+      let body; try { body = JSON.parse(text); } catch (e) { body = null; }
+      if (!body || typeof body !== 'object') return json(400, { error: 'Bad JSON' });
+      const d = await start(body); return json(202, { id: d.id, status: d.status });
     } catch (e) {
-      return e instanceof Bad ? json(e.status, { error: e.message }) : json(502, { error: 'The run or the storage failed.' });
+      return e instanceof Bad ? json(e.status, { error: e.message }) : json(502, { error: 'Storage didn’t answer.' });
     }
   }
 };

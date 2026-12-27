@@ -47,13 +47,17 @@ svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:11px var
 <div class="top"><b>Path runs</b><a href="../vertical-paths/index.html">Vertical paths</a></div>
 <main>
 <h1 id="title"></h1><p class="note" id="sub"></p>
+<div id="told"></div>
 <section style="margin-top:20px"><h2>Ask</h2>
-<p class="note">Describe the paths you want compared. Your words become the query below, which you can change before running.</p>
+<p class="note" id="how">Describe the paths you want compared. Your words become the query below, which you can change before running.</p>
 <textarea id="text" aria-label="Describe the paths" maxlength="6000"></textarea>
-<div class="row"><button class="btn" id="read">Read it</button><span class="note" id="readBy" role="status"></span></div>
+<div class="row"><button class="btn pri" id="ask" hidden>Ask Claude</button><button class="btn" id="read">Read it</button><span class="note" id="readBy" role="status"></span></div>
+<details id="own" open><summary>The query</summary>
 <div id="query"></div>
 <div class="row"><button class="btn pri" id="run">Run</button><span class="note" id="prog" role="status"></span></div>
 <details><summary>The query as JSON</summary><textarea id="json" aria-label="Query as JSON" spellcheck="false"></textarea><div class="row"><button class="btn" id="useJson">Use this JSON</button><span class="note" id="jsonMsg" role="status"></span></div></details>
+</details>
+<div id="past"></div>
 </section>
 <div id="out"></div>
 </main><div id="tip" role="tooltip"></div>
@@ -100,37 +104,70 @@ $('useJson').onclick = () => {
   catch (e) { $('jsonMsg').textContent = 'That isn’t a query: it needs valid JSON with at least one known lane.'; }
 };
 
-// ---- readers: Claude on claude.ai, then this deployment's model, then plain word matching
+// ---- readers for the query below: Claude on claude.ai, else plain word matching. Ask Claude skips this: the routine reads the text itself
 async function readText(t) {
   if (window.claude && claude.use) {
     const sample = await Promise.race([claude.use('sample'), new Promise(r => setTimeout(r, 8000, null))]);
     if (sample) try { return { q: I.norm(await sample.json(I.prompt(t)), t), by: 'Read by Claude.' }; } catch (e) { return { q: I.norm(I.rules(t), t), by: 'Claude couldn’t be reached, so this was read by matching words.' }; }
   }
-  let why = '';
-  try {
-    const r = await fetch('/api/node', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'intent', text: t }) });
-    const j = await r.json().catch(() => null); if (r.ok && j && j.query) return { q: j.query, by: 'Read by Claude.' };
-    why = j && j.error ? j.error + ' ' : '';
-  } catch (e) { /* offline or opened as a file */ }
-  return { q: I.norm(I.rules(t), t), by: why + 'Read by matching words instead, so check every row.' };
+  return { q: I.norm(I.rules(t), t), by: 'Read by matching words, so check every row.' };
 }
 $('read').onclick = async () => {
   const t = $('text').value.trim(); if (!t) { $('readBy').textContent = 'Write something first.'; return; }
-  $('read').disabled = true; $('readBy').textContent = 'Reading…';
+  $('read').disabled = true; $('own').open = true; $('readBy').textContent = 'Reading…';
   try { const { q, by } = await readText(t); if (!q.lanes.length) $('readBy').textContent = by + ' No lane was recognised, so the query below is unchanged.'; else { query = q; $('readBy').textContent = by; } drawQuery(); }
   finally { $('read').disabled = false; }
 };
 function show(d) { saved = d; ran = query = d.query; result = d.result; data = d.data || []; pickLane = pickStart = null; drawQuery(); drawResult(); }
+
+// ---- runs on the server: start one, wait for it, open a saved one. A Claude routine works it out, so it takes minutes.
+let server = false, waiting = 0;
+const local = iso => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+async function api(path, body) {
+  const r = await fetch('/api/runs' + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error('You’re signed out. Reload the page to sign in.');
+  if (!r.ok) throw new Error(d.error || 'The server didn’t answer.');
+  return d;
+}
+async function past() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  let d; try { d = await api(''); if (!Array.isArray(d.runs)) return; } catch (e) { return; } // no server here, as on claude.ai
+  server = !d.missing; if ($('ask').hidden && !saved && location.hash.slice(0, 3) !== '#q=') $('own').open = false; $('ask').hidden = false; $('ask').disabled = !server; $('read').textContent = 'Fill in the query';
+  $('how').textContent = 'Describe the paths you want compared. Claude reads your words, fetches the figures, runs it and writes an answer. It takes a few minutes. To set the query yourself, fill it in, change it and press Run.';
+  if (d.missing) $('readBy').textContent = 'New runs can’t start yet. ' + d.missing;
+  $('past').innerHTML = d.runs.length ? '<h3>Past runs</h3><div class="tw"><table>' + d.runs.map(r => '<tr><td><a href="?run=' + esc(r.id) + '">' + esc(r.title) + '</a></td><td>' + ({ running: 'Running', done: 'Done', failed: 'Failed' })[r.status] + '</td><td style="white-space:nowrap">' + esc(local(r.at)) + '</td></tr>').join('') + '</table></div>' : '';
+}
+async function begin(body, msg) {
+  busy = true; $('ask').disabled = true; drawQuery(); $(msg).textContent = 'Starting…';
+  try { const d = await api('', body); history.pushState(null, '', '?run=' + d.id); $(msg).textContent = ''; scrollTo(0, 0); await openRun(d.id); past(); }
+  catch (e) { $(msg).textContent = e.message; }
+  finally { busy = false; $('ask').disabled = !server; drawQuery(); }
+}
+$('ask').onclick = () => { const t = $('text').value.trim(); if (!t) { $('readBy').textContent = 'Write something first.'; return; } begin({ text: t }, 'readBy'); };
+addEventListener('popstate', () => location.reload());
+async function openRun(id, tries = 0) {
+  clearTimeout(waiting);
+  let d; try { d = await api('?id=' + encodeURIComponent(id)); } catch (e) {
+    if (tries && tries < 5) { waiting = setTimeout(openRun, 15000, id, tries + 1); return; } // a blip while waiting
+    $('title').textContent = 'No run to show'; $('sub').textContent = e.message; $('out').innerHTML = $('told').innerHTML = ''; return;
+  }
+  if (!tries) $('text').value = d.text;
+  if (d.status === 'done') { show(d); if (tries) past(); return; }
+  const link = d.session ? ' <a href="' + esc(d.session) + '" target="_blank" rel="noopener">Watch the session</a>' : '';
+  if (!tries) { $('own').open = !!d.asked; if (d.asked) { query = d.asked; drawQuery(); } }
+  $('title').textContent = d.status === 'failed' ? 'This run failed' : 'Running…'; $('out').innerHTML = $('told').innerHTML = '';
+  $('sub').innerHTML = d.status === 'failed' ? esc(d.error) + ' The question is below if you want to try again.' + link
+    : 'Started ' + esc(local(d.at)) + '. It usually takes a few minutes, and you can close this page.' + (d.unsure ? ' The routine didn’t confirm that it started, so this one may fail.' : '') + link;
+  if (d.status === 'running') waiting = setTimeout(openRun, 8000, id, 1); else if (tries) past();
+}
+
 $('run').onclick = async () => {
-  busy = true; drawQuery(); const q = query, t = $('text').value; $('prog').textContent = 'Fetching live figures and running. This can take a minute…';
-  if (/^https?:$/.test(location.protocol)) try { // the server fetches, runs and saves
-    const r = await fetch('/api/runs?full=1', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: t, query: q }) }), d = await r.json();
-    if (r.ok && d.result) { busy = false; show(d); $('prog').textContent = 'Done.' + (d.saved ? ' Saved as run ' + d.id + '.' : '') + ' ' + d.notes.join(' '); return; }
-  } catch (e) { /* no server here: run in the page */ }
+  if (server) return begin({ text: $('text').value, query }, 'prog');
+  busy = true; drawQuery(); const q = query;
   // no server, so nothing can be fetched: use what the run on screen fetched, where it asks for the same thing
   const same = w => data.find(d => d.id !== 'postings' && d.from === w.from && d.key === w.key && d.points.length), jobs = data.find(d => d.id === 'postings');
   const used = (jobs ? [jobs] : []).concat(q.waves.map((w, i) => same(w) && { ...same(w), id: 'wave' + i, name: w.name, lane: w.lane, read: w.read }).filter(Boolean)), lost = q.waves.filter(w => !same(w)).map(w => w.name);
-  const word = 'This page can’t fetch here' + (used.length ? ', so it reused figures from ' + used[0].at.slice(0, 10) : ', so hiring is held level') + (lost.length ? ' and left out ' + lost.join(', ') : '') + '.';
+  const word = 'New figures can’t be fetched here' + (used.length ? ', so it reused figures from ' + used[0].at.slice(0, 10) : ', so hiring is held level') + (lost.length ? ' and left out ' + lost.join(', ') : '') + '.';
   const b = R.batch(I.toRun(q, used), { worlds: 80, people: 16 }); $('prog').textContent = 'Running…';
   const go = () => {
     const p = b.step(); if (p !== null) { $('prog').textContent = 'Running… ' + Math.round(p * 100) + '%'; return setTimeout(go); }
@@ -241,6 +278,7 @@ function drawResult() {
   const old = saved && saved.version !== R.VERSION; // the model moved on: single lives can't be replayed the same way
   $('sub').textContent = result.lives.toLocaleString('en-US') + ' made-up lives across ' + result.worlds + ' versions of what nobody knows for sure. Use it to compare paths. It can’t predict anyone’s life.' + (saved ? ' Saved ' + saved.at.slice(0, 10) + ', run ' + saved.id + ', seed ' + ran.seed + '.' : '');
   const v = { start: () => figStart() + figWaves(), ai: () => figShock() + figEntry(), people: () => figPeople() + figMoves(), luck: () => old ? '' : '<div id="luck">' + figLuck() + '</div>' };
+  $('told').innerHTML = saved && saved.answer ? '<section id="f-answer" style="margin-top:20px"><h2>Answer</h2><p style="max-width:70ch;white-space:pre-line">' + esc(saved.answer) + '</p>' + (saved.notes.length ? '<p class="note">' + saved.notes.map(esc).join(' ') + '</p>' : '') + (saved.pr ? '<p class="note">This run also changed the model: <a href="' + esc(saved.pr) + '" target="_blank" rel="noopener">see the pull request</a>.</p>' : '') + '</section>' : '';
   $('out').innerHTML = ['start', 'ai', 'people', 'luck'].filter(k => ran.views.includes(k)).map(k => v[k]()).join('') + claims() + assumptions();
 }
 $('out').addEventListener('change', e => { if (e.target.id !== 'pl' && e.target.id !== 'ps') return; const id = e.target.id; pickLane = $('pl').value; pickStart = +$('ps').value; $('luck').innerHTML = figLuck(); $(id).focus(); });
@@ -251,7 +289,7 @@ document.addEventListener('pointermove', e => { const t = e.target.closest && e.
 $('text').value = text; drawResult();
 // a saved run: ?run=<id>
 const runId = new URLSearchParams(location.search).get('run');
-if (runId) { $('title').textContent = 'Loading the run…'; $('out').innerHTML = ''; fetch('/api/runs?id=' + encodeURIComponent(runId)).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The run couldn’t be loaded.'); return d; }).then(d => { $('text').value = d.text; show(d); }).catch(e => { $('title').textContent = 'No run to show'; $('sub').textContent = e.message; }); }
+if (runId) { $('title').textContent = 'Loading the run…'; $('out').innerHTML = $('told').innerHTML = ''; openRun(runId); }
 if (location.hash.startsWith('#q=')) try { const q = I.norm(JSON.parse(decodeURIComponent(location.hash.slice(3))), ''); if (q.lanes.length) { query = q; $('text').value = ''; $('prog').textContent = 'Query loaded from the link. The results below are the stored run until you press Run.'; } } catch (e) { $('prog').textContent = 'The query in the link couldn’t be read.'; }
-drawQuery();
+drawQuery(); past();
 </script></body></html>
