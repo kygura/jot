@@ -8,9 +8,12 @@ import { UndoRedo } from '@tiptap/extensions';
 import { Plugin, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { closeHistory } from '@tiptap/pm/history';
-import { MONTHS, today, dayNo, noDay, readLine, sayDate, newId, cleanDoc, emptyDoc, blocks, isDay, join, split, addFindings, brief, whole, shifted } from './lines.js';
+import { MONTHS, today, readLine, sayDate, newId, cleanDoc, emptyDoc, blocks, isDay, join, split, addFindings, brief, whole, shifted } from './lines.js';
 import { guess, follow, changes, sigOf, checkFollow } from './follow.js';
 import { walked, showsOdds, odds } from './paths.js';
+import { weights, brief as short } from './shape.js';
+import { branch } from './branch.js';
+import { chain } from './chain.js';
 import { FOUND, FOUND_AT, LINKS, FIXED } from './example.js';
 
 const $ = id => document.getElementById(id), BOOK = 'lookback.v4', DOC = 'lookback.doc.v1', WEEK = 7 * 864e5;
@@ -102,13 +105,16 @@ function sourceOf(id, src, untouched) {
     h('span', { class: 'r' }, btn(more ? 'Less' : 'Why and quote', () => { more ? open.delete(id) : open.add(id); redraw(); }, { 'aria-expanded': String(more) }), r && btn('About ' + (r.words || 'this line'), () => go(about.id)), btn('Keep', () => { paint(read().map(l => (l.id === id ? { ...l, by: 'cal', src: { ...l.src, kept: true } } : l)), true); save(); }), btn('Remove', () => { paint(read().filter(l => l.id !== id), true); save(); })),
     more && h('span', { class: 'more' }, src.why && h('span', null, src.why), src.quote && h('span', null, '“' + src.quote + '”'), src.was.map(w => h('span', null, 'Until ' + when(src.at) + ': ' + w.text))));
 }
+function reason(f, c = f.by && nameOf(f.by)) {
+  const w = f.link && f.link.why, k = f.link; if (f.run) return f.why;
+  return [{ moved: 'Moved with ' + c + '.', gone: 'Wouldn’t have happened without ' + c + '.', late: 'Wouldn’t have happened yet: it would fall in ' + sayDate(f.from || today(), f.to || today()) + '.', doubt: k && k.after ? c + ' now comes after this.' : 'May have gone differently without ' + c + '.' }[f.state],
+    w ? w[0].toUpperCase() + w.slice(1) + '.' : k && 'A guess: both lines mention “' + k.on + '”.', f.shaky && 'Something else that helped it is also in doubt.'].filter(Boolean).join(' ');
+}
 // Under a line that follows from a change: what it does and why. The words above it are still the owner's.
 function because(id, f) {
   const btn = (t, fn) => h('button', { type: 'button', onclick: fn }, t);
   if (!f) return h('span', { class: 'src', contenteditable: 'false' }, h('span', { class: 'r' }, h('span', null, 'Left alone.'), btn('Let it follow', () => hold(id, false))));
-  const c = f.by && nameOf(f.by), w = f.link && f.link.why, k = f.link, say = f.run ? f.why : [
-    { moved: 'Moved with ' + c + '.', gone: 'Wouldn’t have happened without ' + c + '.', late: 'Wouldn’t have happened yet: it would fall in ' + sayDate(f.from || today(), f.to || today()) + '.', doubt: k && k.after ? c + ' now comes after this.' : 'May have gone differently without ' + c + '.' }[f.state],
-    w ? w[0].toUpperCase() + w.slice(1) + '.' : k && 'A guess: both lines mention “' + k.on + '”.', f.shaky && 'Something else that helped it is also in doubt.'].filter(Boolean).join(' ');
+  const say = reason(f);
   return h('span', { class: 'src', contenteditable: 'false' }, f.text && h('span', { class: 'alt' }, f.text),
     h('span', { class: 'r' }, h('span', null, (f.run ? 'From a run, ' + when(f.run) + '. ' : '') + say), btn('Leave this line alone', () => hold(id, true))));
 }
@@ -187,7 +193,7 @@ function told() { // the strip over the page: what changed, what it did, and wha
   const wasOpen = box.querySelector('details') ? box.querySelector('details').open : innerWidth > 860;
   box.replaceChildren(h('div', { class: 'r' },
     h('p', null, h('b', null, 'You ' + verb + (w.list.length > 1 ? ' and changed ' + (w.list.length - 1) + ' more' : '') + '.'), ' ' + (n ? n + (n === 1 ? ' later line changes' : ' later lines change') + ' with it. Your words are kept.' : 'Nothing later changes with it.')),
-    n && btn('Next changed line', () => { showing = (showing + 1) % ids.length; go(ids[showing]); }), btn('Put it back', putBack, { title: 'Undo the change, and everything that followed from it' }), btn('Change only this', () => { accept(); save(); redraw(); draw(); told(); }, { title: 'A correction: the later lines stay as they were' })),
+    n && btn('Next changed line', () => { showing = (showing + 1) % ids.length; const id = ids[showing]; if (phone() && document.querySelector('main').dataset.tab === 'line') { onId = id; redraw(); draw(); view.show(id); } else go(id); }), btn('Put it back', putBack, { title: 'Undo the change, and everything that followed from it' }), btn('Change only this', () => { accept(); save(); redraw(); draw(); told(); }, { title: 'A correction: the later lines stay as they were' })),
     paths.length ? h('details', { open: wasOpen }, h('summary', null, paths.length + (paths.length === 1 ? ' path changes' : ' paths change')), h('ul', null, paths.map(row)), showsOdds(paths) && h('p', { class: 'hint' }, 'The percentages are the run model’s odds of making a living from it by year six, for a made-up in-between person. They compare start years and predict nobody.')) : '',
     h('div', { class: 'r hint' }, h('span', null, w.ran ? 'Worked out by a run, ' + when(state.echo.at) + '.' : 'Dates, paths and odds change at once' + (w.links.some(k => k.guess) ? ', from words your lines share' : '') + '. How later lines would read takes a run, a few minutes.'),
       !w.ran && !example && btn(wait ? 'Working it out…' : 'Work it out', askFollow, { disabled: !!state.run || !server || !!server.missing || dragging }), !w.ran && example && h('span', null, 'The example can’t start one.'), !w.ran && !example && server && server.missing && h('span', null, 'Not available yet: ' + server.missing), note && h('span', null, note)));
@@ -226,7 +232,7 @@ function go(id, atEnd) {
   const n = ed.state.doc.nodeAt(p); ed.view.dispatch(ed.state.tr.setSelection(TextSelection.create(ed.state.doc, p + 1 + (atEnd ? n.content.size : 0)))); if (atEnd) ed.view.focus();
   redraw(); draw(); const el = $('ed').querySelector('[data-id="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
-function redate(id, from, to) { // a change made on the timeline is a change to the words
+function redate(id, from, to) { if (from.from) ({ from, to } = from); // a change made on the timeline is a change to the words
   const all = read(), l = all.find(x => x.id === id), r = readLine(l.text), n = { ...l, text: sayDate(from, to) + (r.from ? l.text.slice(r.end) : ': ' + l.text) };
   if (l.by === 'nb') paint(all.map(x => (x.id === id ? n : x)), true); // the notebook keeps the order it was written in
   else { const rest = all.filter(x => x.id !== id); let i = rest.findIndex(x => (readLine(x.text).from || '') > from); if (i < 0) i = rest.length; paint([...rest.slice(0, i), n, ...rest.slice(i)], true, id); }
@@ -238,64 +244,38 @@ function addAt(day) {
   paint([...lines.slice(0, i), { id, by: 'new', text }, ...lines.slice(i)], true); go(id, true);
 }
 
-// ---- the drawing
-let geo = null, drag = null, skipClick = false;
-function draw() {
-  const box = $('line'), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-  const fx = now().fx;
-  const items = read().map(l => { const r = readLine(l.text), old = state.lines[l.id] || {}; return { ...l, from: r.from || (l.by === 'cal' && old.from), to: r.to || old.to, body: r.body }; }).filter(l => l.from);
-  if (drag && drag.moved) { const l = items.find(x => x.id === drag.id); if (l) { l.from = drag.from; l.to = drag.to; } }
-  for (const l of items) { const f = fx.get(l.id); if (!f) continue; l.f = f.state; if (f.state === 'moved') { l.was = l.from; l.wasTo = l.to; l.from = f.from; l.to = f.to; } }
-  items.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-  const y0 = Math.min(2016, ...items.map(l => +l.from.slice(0, 4))), a = dayNo(y0 + '-01-01'), z = dayNo(today()) + 40, top = 14, per = (H - top - 14) / (z - a), Y = d => top + (d - a) * per;
-  geo = { day: y => Math.round(a + (y - top) / per), per };
-  const svg = sv('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Timeline, ' + y0 + ' to now' });
-  for (let y = y0; y <= +today().slice(0, 4); y++) { const v = Y(dayNo(y + '-01-01')); svg.append(sv('line', { class: 'grid', x1: 48, x2: W, y1: v, y2: v }), sv('text', { class: 'yr', x: 14, y: v + 4 }, y)); }
-  const lanes = [], X = 58; let lastLabel = -99; const labels = [];
-  for (const l of items) {
-    const u = Y(dayNo(l.from)), v = Math.max(Y(dayNo(l.to) + 1), u + 6); let k = lanes.findIndex(e => e <= u - 1); if (k < 0) k = lanes.length; lanes[k] = v; l.k = Math.min(k, 5); l.u = u; l.v = v;
-  }
-  const LX = X + Math.min(lanes.length, 6) * 11 + 12;
-  for (const l of items) { const y = Math.max(l.u + 6, lastLabel + 14); if (y - l.u < 24 && y < H - 4) { l.label = y; lastLabel = y; } }
-  for (const l of items) {
-    const found = l.by === 'found', x = X + l.k * 11, g = sv('g', { class: 'b' + (found ? ' f' : l.by === 'nb' ? ' nb' : '') + (l.id === onId ? ' on' : '') + (l.f ? ' ' + l.f : ''), tabindex: 0, role: 'button', 'data-l': l.id, 'aria-label': sayDate(l.from, l.to) + ': ' + l.body.slice(0, 80) + (l.f ? { moved: '. Moved from ' + sayDate(l.was || l.from, l.wasTo || l.to), gone: '. Wouldn’t have happened', late: '. Wouldn’t have happened yet', doubt: '. In doubt', same: '. Reads differently' }[l.f] : '') + (found ? '. Found by research.' : '. Arrow keys move it.') });
-    if (l.was) { const o = Y(dayNo(l.was)) + 3; g.append(sv('path', { class: 'trail', d: 'M' + (X - 3) + ' ' + o + 'H' + (X - 7) + 'V' + (l.u + 3) + 'H' + (x - 1) })); }
-    g.append(sv('title', {}, sayDate(l.from, l.to) + '\n' + l.body.slice(0, 140)));
-    if (l.label) g.append(sv('line', { class: 'lead', x1: x + 9, x2: LX - 3, y1: l.u + 3, y2: l.label - 4 }));
-    g.append(sv('rect', { class: 'h', x: x - 2, y: l.u - 3, width: 11, height: l.v - l.u + 6 }), sv('rect', { class: 'v', x, y: l.u, width: 7, height: l.v - l.u, rx: 2 }));
-    if (l.label) { const room = Math.floor((W - LX - 8) / 6.1); g.append(sv('text', { x: LX, y: l.label }, drag && drag.moved && drag.id === l.id ? sayDate(l.from, l.to) : l.body.length > room ? l.body.slice(0, room - 1).trimEnd() + '…' : l.body)); }
-    svg.append(g);
-  }
-  const had = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.l;
-  box.replaceChildren(svg); if (had) { const g = svg.querySelector('[data-l="' + had + '"]'); if (g) g.focus(); }
-}
+// ---- the drawing. Two versions to choose between (branch.js, chain.js); both are handed the same lines and only draw them.
+let drag = null, view = null, shown = null;
+const phone = () => innerWidth <= 860, VIEW = 'lookback.doc.view';
 const item = id => { const l = read().find(x => x.id === id), f = now().fx.get(id), r = l && (f && f.state === 'moved' ? f : readLine(l.text)), o = state.lines[id] || {}; return l && { ...l, from: r.from || o.from, to: r.to || o.to }; };
-$('line').addEventListener('pointerdown', e => {
-  const g = e.target.closest('.b'); if (!g || e.button) return; const l = item(g.dataset.l); if (!l) return;
-  const r = g.querySelector('.v').getBoundingClientRect(), grip = r.height > 18 ? 6 : 0;
-  drag = { id: l.id, l, y: e.clientY, part: e.target.classList.contains('v') || e.target.classList.contains('h') ? (grip && e.clientY - r.top < grip ? 'start' : grip && r.bottom - e.clientY < grip ? 'end' : 'all') : 'none', moved: false };
-  if (l.by === 'found') drag.part = 'none';
-});
-addEventListener('pointermove', e => {
-  if (!drag) return; const dy = e.clientY - drag.y; if (drag.part === 'none' || (!drag.moved && Math.abs(dy) < 4)) return;
-  drag.moved = true; Object.assign(drag, shifted(drag.l, Math.round(dy / geo.per), drag.part)); redraw(); draw(); told(); e.preventDefault();
-});
-addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; if (d.moved) { skipClick = true; setTimeout(() => { skipClick = false; }); if (d.from !== d.l.from || d.to !== d.l.to) redate(d.id, d.from, d.to); else redraw(); draw(); told(); } else go(d.id); });
-addEventListener('pointercancel', () => { drag = null; redraw(); draw(); told(); });
-$('line').addEventListener('click', e => { if (skipClick || e.target.closest('.b') || !geo) return; const d = geo.day(e.clientY - $('line').getBoundingClientRect().top); if (d <= dayNo(today())) addAt(noDay(d)); });
-$('line').addEventListener('pointermove', e => {
-  const svg = $('line').firstChild; if (!svg || drag || e.pointerType === 'touch') return; const old = svg.querySelector('.add'); if (old) old.remove(); if (e.target.closest('.b')) return;
-  const y = e.clientY - $('line').getBoundingClientRect().top, d = geo.day(y); if (d > dayNo(today())) return; const s = noDay(d);
-  svg.append(sv('g', { class: 'add' }, sv('line', { x1: 48, x2: 74, y1: y, y2: y }), sv('text', { x: 80, y: y - 4 }, '+ ' + MONTHS[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4))));
-});
-$('line').addEventListener('pointerleave', () => { const a = $('line').querySelector('.add'); if (a) a.remove(); });
-$('line').addEventListener('keydown', e => {
-  const g = e.target.closest('.b'); if (!g) return; const id = g.dataset.l;
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(id, true); return; }
-  const k = { ArrowUp: -1, ArrowDown: 1 }[e.key], l = item(id); if (!k || !l || l.by === 'found') return; e.preventDefault();
-  const n = shifted(l, whole(l) ? k * 31 : k, e.shiftKey ? 'end' : 'all'); redate(id, n.from, n.to);
-});
-new ResizeObserver(draw).observe($('line'));
+// `steps`: count in the line's own unit, a month for whole months and `day` days for the rest
+const shift = (l, by, part, steps, day = 1) => shifted(l, steps ? by * (whole(l) ? 31 : day) : by, part);
+// what is drawn: where each line is now, where it was, and what the change did to it
+function drawn() {
+  const w = now(), heavy = weights(w.links), mine = new Map(w.list.map(c => [c.id, c])), all = new Map(w.cur.map(l => [l.id, l])), out = [];
+  for (const l of w.cur) if (l.from) out.push({ id: l.id, by: l.by, text: l.text, from: l.from, to: l.to });
+  for (const c of w.list) if (!c.now && c.was.from) out.push({ id: c.id, by: c.was.by, text: c.was.text, from: c.was.from, to: c.was.to, out: true });
+  for (const l of out) {
+    const f = w.fx.get(l.id), c = mine.get(l.id); l.body = readLine(l.text).body || readLine(l.text).words || l.text; l.weight = heavy.get(l.id) || 0; delete l.text;
+    if (c && (w.fx.size || (drag && drag.moved))) { l.changed = true; if (c.now && c.was.from && (c.was.from !== l.from || c.was.to !== l.to)) l.was = { from: c.was.from, to: c.was.to }; }
+    if (f && !c) { l.state = f.state; l.by_ = f.by; l.why = f.state === 'moved' && !f.run && f.link && f.link.why ? f.link.why[0].toUpperCase() + f.link.why.slice(1) + '.' : reason(f, f.by && base.get(f.by) ? '“' + short(readLine(base.get(f.by).text).body, 44) + '”' : undefined); if (f.state === 'moved') { l.was = { from: l.from, to: l.to }; l.from = f.from; l.to = f.to; } }
+  }
+  return out.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+}
+function draw() {
+  const box = $('draw'); if (!view || !box.clientWidth || !box.clientHeight) return;
+  view.draw(drawn(), onId); if (onId !== shown && !drag) { shown = onId; if (onId) view.show(onId); }
+}
+function pick(v) {
+  if (view) view.stop(); localStorage.setItem(VIEW, v); $('line').dataset.v = v; $('pick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  $('draw').replaceChildren(); $('draw').scrollTop = 0; shown = null;
+  view = (v === 'chain' ? chain : branch)({ box: $('draw'), h, sv, go, phone, addAt, redate, item, shift,
+    begin: l => { drag = { id: l.id, l, from: l.from, to: l.to, moved: true }; }, drag: d => { Object.assign(drag, d); redraw(); draw(); told(); },
+    drop: ok => { const d = drag; drag = null; if (ok && (d.from !== d.l.from || d.to !== d.l.to)) redate(d.id, d.from, d.to); else redraw(); draw(); told(); } });
+  draw();
+}
+$('pick').addEventListener('click', e => { if (e.target.dataset.v) pick(e.target.dataset.v); });
+new ResizeObserver(draw).observe($('draw'));
 function tab(t) { document.querySelector('main').dataset.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t))); draw(); }
 $('tabs').addEventListener('click', e => { if (e.target.dataset.t) tab(e.target.dataset.t); });
 
@@ -338,6 +318,7 @@ async function poll() {
   } else note = 'The last look didn’t finish: ' + (d.error || 'no reason given.');
   keep(); news();
 }
+{ const v = new URLSearchParams(location.search).get('timeline') || localStorage.getItem(VIEW); pick(v === 'chain' ? v : 'branch'); }
 news(); save(true); told();
 if (example) $('saved').textContent = 'Example, not saved';
 else if (location.protocol.startsWith('http')) api('').then(d => {
