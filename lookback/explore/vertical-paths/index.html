@@ -148,7 +148,7 @@ textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
 // read live). Opening a node grows its branches there and then: /api/node asks the model, from the sheet,
 // the answers and the notebook, which paths branch from it. Generated nodes are kept in this browser.
 const CAT = window.LOOKBACK_CATALOG, PROFILES = window.LOOKBACK_PROFILES || [], SC = window.LOOKBACK_SCENE;
-const NOW = 2026.95, Y0 = 2016, Y1 = 2028;
+const NOW = (() => { const d = new Date(), y = d.getFullYear(), a = new Date(y, 0, 1); return y + (d - a) / (new Date(y + 1, 0, 1) - a); })(), Y0 = 2016, Y1 = Math.floor(NOW) + 2;
 const app = document.getElementById('app');
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

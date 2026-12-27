@@ -1,3 +1,4 @@
+// Retired 27 December 2026. The waves in here were set by hand and stop in 2026. Kept only so the old page beside it still opens; no job reads it. The live ones: api/_lib/waves.js, and next/domains.js for the bets.
 // Generated from researched JSON (see README). Waves: [decimal year, 0..1 intensity relative to that wave's own peak].
 // Shared waves run behind every lane. Bets: options that were open at a time, with evidence and outcome ranges.
 window.LOOKBACK_SHARED = [

@@ -52,6 +52,7 @@ function musicbrainz(tag, until) {
   line = job.catch(() => {}); return job;
 }
 const FROM = { fred, wikipedia, musicbrainz };
+export const series = (from, key, until) => FROM[from](key, until);
 const SAYS = { fred: 'FRED', wikipedia: 'Wikipedia page views', musicbrainz: 'MusicBrainz releases every two years' };
 
 const PAGE = { fred: k => 'https://fred.stlouisfed.org/series/' + k, wikipedia: k => 'https://en.wikipedia.org/wiki/' + encodeURIComponent(k.replace(/ /g, '_')), musicbrainz: k => 'https://musicbrainz.org/tag/' + encodeURIComponent(k) };

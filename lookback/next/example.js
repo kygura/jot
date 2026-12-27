@@ -496,5 +496,5 @@ window.LOOKBACK_EXAMPLE = (function () {
         EF("ai-literate-specialist", -0.1, "The tinkering at the bookshop paused for the holidays.")
       ] }
   };
-  return { text, spans, reading: { A: { entries, factors, values, unknown, sheet, places, extraFields, extraPaths }, paths, local, extra, closure, steps: {}, spanJ } };
+  return { text, spans, reading: { at: AT, A: { entries, factors, values, unknown, sheet, places, extraFields, extraPaths }, paths, local, extra, closure, steps: {}, spanJ } };
 })();

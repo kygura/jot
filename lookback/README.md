@@ -36,7 +36,8 @@ You rate the first two from 0 to 3. The third comes from the wave data. When a y
 - `sync.js`, `api/state.js`: syncing between devices
 - `api/runs.js`, `api/answer.js`, `api/_lib/runs.js`, `api/_lib/sim.js`, `prompts/routine.md`: simulation runs, worked out by a Claude routine
 - `doc/`: the timeline as a text; `lines.js` holds the rules, `doc.js` the page, `api/_lib/doc.js` the check on research
-- `domains.js`: shared waves, domain profiles, wave curves and bets (researched, with sources and confidence levels)
+- `next/domains.js`: domain profiles and bets (researched, with sources and confidence levels)
+- `api/waves.js`, `api/_lib/waves.js`: the waves behind the timeline, fetched and dated
 
 ## Run
 
@@ -107,4 +108,8 @@ Not covered yet: the timelines in `explore/`, and refreshing while the page is c
 
 ## Wave data
 
-Each wave is a list of `[decimal year, intensity 0–1]` points. The curves are estimates anchored on dated events, with sources and a confidence level on each wave. They are not measured series yet. Anything dated 2026 is the least verified. Several outcome figures and base rates are marked unknown, with a proxy where one exists.
+The timeline in `next/` holds no wave figures. `api/_lib/waves.js` lists where each wave is looked up: monthly Wikipedia page views for most, and a FRED unemployment series for the degree path. The page asks `/api/waves` when it opens. The server fetches each source at most once a day, keeps the copy with its date in the Blob store (`waves/latest.json`), and scales each wave to its own peak since 2016. **waves** under the timeline lists every wave with its source and dates, and says which couldn't be fetched. Those are left undrawn: there is no stand-in figure.
+
+Page views measure attention, so they stand in for a field's size only loosely. Newsroom jobs has no free monthly source and is listed as missing.
+
+`next/domains.js` still holds the researched bets, as they stood in December 2026 (`LOOKBACK_CHECKED`). A path that was open then shows "now" for a year, and "at least Dec 2026" after that. Several outcome figures and base rates are marked unknown, with a proxy where one exists. The older copies of `domains.js`, here and in `explore/`, are retired.

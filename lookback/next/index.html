@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lookback</title>
-<meta name="claude:search" content="A personal notebook beside a pannable canvas of paths. You write freely about what you did, noticed and dropped between 2016 and 2026, and a language model reads the writing, shows its evidence, and judges each of 69 researched paths, plus a few of your own, for you: how open it was, what it cost you, the odds, and what it was worth by your own values. Nothing is a form or a score you fill in.">
+<meta name="claude:search" content="A personal notebook beside a pannable canvas of paths. You write freely about what you did, noticed and dropped since 2016, and a language model reads the writing, shows its evidence, and judges each of 69 researched paths, plus a few of your own, for you: how open it was, what it cost you, the odds, and what it was worth by your own values. Nothing is a form or a score you fill in.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -136,6 +136,7 @@ svg{display:block}
 #zoomfloat{position:absolute;right:10px;bottom:10px;display:none;flex-direction:column;gap:4px}
 #zoomfloat .act{background:var(--panel);box-shadow:0 0 0 1px var(--rule);color:var(--ink)}
 #legend{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 70px);background:color-mix(in srgb,var(--bg) 90%,transparent);padding:2px 6px;border-radius:4px}
+#legend button{pointer-events:auto;font-size:inherit}
 #legend span{display:inline-flex;align-items:center;gap:5px}
 #legend svg{width:14px;height:10px;overflow:visible}
 
@@ -329,7 +330,7 @@ svg{display:block}
 <body>
 <div id="app">
   <header id="bar">
-    <nav id="crumb" aria-label="Breadcrumb"><span class="hide-s">Lookback</span><span class="sep hide-s">/</span><b class="hide-s">Notebook</b><span class="sep hide-s">/</span><span class="hide-s" id="range">2016 – 2026</span><button class="crumbbtn" id="characterBtn" aria-label="Character" aria-pressed="false">Character</button><button class="crumbbtn" id="closureBtn" aria-label="Closure" aria-pressed="false">Closure</button><button class="crumbbtn" id="nowBtn" aria-label="Now" aria-pressed="false">Now</button><button class="crumbbtn" id="calendarBtn" aria-label="Calendar" aria-pressed="false">Calendar</button><span class="tag" id="tag" hidden></span></nav>
+    <nav id="crumb" aria-label="Breadcrumb"><span class="hide-s">Lookback</span><span class="sep hide-s">/</span><b class="hide-s">Notebook</b><span class="sep hide-s">/</span><span class="hide-s" id="range">2016 –</span><button class="crumbbtn" id="characterBtn" aria-label="Character" aria-pressed="false">Character</button><button class="crumbbtn" id="closureBtn" aria-label="Closure" aria-pressed="false">Closure</button><button class="crumbbtn" id="nowBtn" aria-label="Now" aria-pressed="false">Now</button><button class="crumbbtn" id="calendarBtn" aria-label="Calendar" aria-pressed="false">Calendar</button><span class="tag" id="tag" hidden></span></nav>
     <button class="act txt" id="readBtn" hidden title="Read the notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v13h-6a3 3 0 0 0-2 1 3 3 0 0 0-2-1H4z"/><path d="M12 6v13"/></svg><span id="readLbl">Read</span></button>
     <button class="act" id="howBtn" title="How it reads you" aria-label="How it reads you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <span id="zoomgrp">
@@ -364,7 +365,7 @@ svg{display:block}
       <div id="strip" hidden><button id="stripBtn" aria-label="Life changes strip" aria-expanded="true"><span>life ▾</span></button><div id="stripTicks"></div></div>
       <div id="labels" aria-hidden="true"></div>
       <div id="note" hidden><span id="noteText"></span><button id="noteRetry" hidden>Read again</button><button id="noteX" aria-label="Dismiss"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <div id="legend" aria-hidden="true"></div>
+      <div id="legend"></div>
       <div id="zoomfloat">
         <button class="act" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
         <button class="act" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>

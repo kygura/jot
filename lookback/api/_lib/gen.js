@@ -18,7 +18,10 @@ export const TRAITS = [
   ['agreeableness', 'contrary', 'accommodating'],
   ['physical durability', 'fragile', 'durable']
 ];
-export const Y0 = 2016, NOW = 2026.95, YMAX = 2032;
+// The clock, read on every request: a warm server can outlive the day it started on. Paths may reach six years past this one.
+export const Y0 = 2016;
+export const now = () => { const d = new Date(), y = d.getUTCFullYear(), a = Date.UTC(y, 0, 1); return Math.round((y + (d - a) / (Date.UTC(y + 1, 0, 1) - a)) * 100) / 100; };
+export const ymax = () => new Date().getUTCFullYear() + 6;
 
 // ---- input limits (characters)
 const LIM = { q: 300, a: 4000, qa: 16, notebook: 12000, rewards: 6000, trail: 6, nodeText: 400 };
@@ -30,6 +33,7 @@ const flat = s => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(
 // clean what the browser sent; returns null when unusable
 export function readInput(body) {
   if (!body || typeof body !== 'object') return null;
+  const NOW = now(), YMAX = ymax();
   const kind = ['sheet', 'roots', 'children'].includes(body.kind) ? body.kind : null;
   if (!kind) return null;
   const qa = (Array.isArray(body.qa) ? body.qa : []).slice(0, LIM.qa).map(x => ({ q: str(x && x.q, LIM.q), a: str(x && x.a, LIM.a) })).filter(x => x.a);
@@ -110,9 +114,9 @@ const NodeSchema = z.object({
 });
 const RootsSchema = z.object({ did: z.array(z.object({ year: z.number(), field: z.enum(DOMAINS), quote: z.string() })), nodes: z.array(NodeSchema) });
 const ChildrenSchema = z.object({ nodes: z.array(NodeSchema) });
-const NODE_RULES = [
+const nodeRules = () => [
   '- A path is something a person could have started, or still could: a concrete project, job, practice, bet or course of study, not a trait or a vague direction.',
-  '- fields: one to three of ' + DOMAINS.join(', ') + '. opens/closes: the years it was or is open to start, between ' + Y0 + ' and ' + YMAX + ' (decimals allowed; now is ' + NOW + ').',
+  '- fields: one to three of ' + DOMAINS.join(', ') + '. opens/closes: the years it was or is open to start, between ' + Y0 + ' and ' + ymax() + ' (decimals allowed; now is ' + now() + ').',
   '- walked: whether their writing shows they did it (yes, partly, no). Don\'t invent things they did.',
   '- why: two plain sentences, second person (you), on how this path fits or fights what they have shown. Fuzzy and honest: say what the writing doesn\'t show.',
   '- quote: the few words of their own writing this rests on, copied exactly, at most 20 words, or empty.',
@@ -127,9 +131,9 @@ function rootsPrompt(inp) {
     '',
     'Return:',
     '- did: up to 10 things their writing shows they actually did, with the year, the domain and the exact words (at most 15) it rests on. Skip anything without a year you can place.',
-    '- nodes: 8 paths that matter for this person between ' + Y0 + ' and ' + YMAX + ': some they walked, some they missed, some still open. Spread them over the years and over the domains their writing gives weight to. Most should suit them; one or two may cut against them, if their writing shows the pull.',
+    '- nodes: 8 paths that matter for this person between ' + Y0 + ' and ' + ymax() + ': some they walked, some they missed, some still open. Spread them over the years and over the domains their writing gives weight to. Most should suit them; one or two may cut against them, if their writing shows the pull.',
     '',
-    'Rules for each path:', ...NODE_RULES,
+    'Rules for each path:', ...nodeRules(),
     '',
     sheetText(inp.sheet), '', writing(inp)
   ].join('\n');
@@ -143,9 +147,9 @@ function childrenPrompt(inp) {
     'THE OPENED PATH: ' + JSON.stringify(node),
     inp.avoid.length ? 'ALREADY ON THE MAP (don\'t repeat): ' + JSON.stringify(inp.avoid) : '',
     '',
-    'Return nodes: 4 paths that branch from the opened path. Each opens at or after ' + node.a + ' and no later than ' + Math.min(YMAX, Math.max(node.z, NOW) + 2).toFixed(1) + '. Make them differ from each other: a deeper version of the same thing, a crossing into another domain they have shown, a way to make it pay, and one that cuts against their grain if their writing shows the pull.',
+    'Return nodes: 4 paths that branch from the opened path. Each opens at or after ' + node.a + ' and no later than ' + Math.min(ymax(), Math.max(node.z, now()) + 2).toFixed(1) + '. Make them differ from each other: a deeper version of the same thing, a crossing into another domain they have shown, a way to make it pay, and one that cuts against their grain if their writing shows the pull.',
     '',
-    'Rules for each path:', ...NODE_RULES,
+    'Rules for each path:', ...nodeRules(),
     '',
     sheetText(inp.sheet), '', writing(inp)
   ].join('\n');
@@ -154,7 +158,7 @@ const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, 
 function normNode(n, inp, hay, minA, maxA, used) {
   const t = str(n.title, 120); if (!t) return null;
   const fs = [...new Set(n.fields)].slice(0, 3); if (!fs.length) return null;
-  let a = clamp(num(n.opens, minA), minA, maxA), zz = clamp(num(n.closes, a + 2), a, YMAX);
+  let a = clamp(num(n.opens, minA), minA, maxA), zz = clamp(num(n.closes, a + 2), a, ymax());
   const q = str(n.quote, 200).replace(/^["“]|["”]$/g, '');
   const pair = (r, lo, hi) => Array.isArray(r) && r.length >= 2 ? [clamp(num(r[0], lo), lo, hi), clamp(num(r[1], lo), lo, hi)].sort((x, y) => x - y) : null;
   let id = 'g-' + slug(t); while (used.has(id)) id += '-x'; used.add(id);
@@ -178,6 +182,7 @@ export function finish(inp, parsed) {
   const hay = flat(inp.qa.map(x => x.a).join('\n') + '\n' + inp.notebook);
   const used = new Set();
   const avoid = new Set(inp.avoid.concat(inp.trail.map(n => n.t)).map(t => t.toLowerCase()));
+  const NOW = now(), YMAX = ymax();
   let minA = Y0, maxA = YMAX;
   if (inp.kind === 'children') { const p = inp.trail[inp.trail.length - 1]; minA = p.a; maxA = Math.min(YMAX, Math.max(p.z, NOW) + 2); }
   const nodes = parsed.nodes.map(n => normNode(n, inp, hay, minA, maxA, used)).filter(n => n && !avoid.has(n.t.toLowerCase())).slice(0, inp.kind === 'roots' ? 10 : 6);
