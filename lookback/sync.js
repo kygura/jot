@@ -5,7 +5,7 @@
 // Last write wins: an edit made offline on two devices keeps only the later one.
 (function () {
   var me = document.currentScript, app = me && me.getAttribute('data-app');
-  var KEYS = { calendar: ['lookback.v4', 'lookback.v3', 'lookback.strip', 'lookback.theme'], paths: ['lookback.scene.v2', 'lookback.gen.v1', 'lookback.notebook.v1'] }[app];
+  var KEYS = { calendar: ['lookback.v4', 'lookback.v3', 'lookback.doc.v1', 'lookback.strip', 'lookback.theme'], paths: ['lookback.scene.v2', 'lookback.gen.v1', 'lookback.notebook.v1'] }[app];
   if (!KEYS || location.protocol === 'file:') return;
   var META = 'lookback.sync.' + app, API = '/api/state?app=' + app, ls = window.localStorage;
   var raw = { set: Storage.prototype.setItem, del: Storage.prototype.removeItem, get: Storage.prototype.getItem };
