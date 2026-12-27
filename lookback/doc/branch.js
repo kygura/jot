@@ -1,4 +1,4 @@
-// Version 1: one line down the page. Every event sits level with its own words. A change splits off a second line,
+// The Branch view: one line down the page. Every event sits level with its own words. A change splits off a second line,
 // and what it moves sits on that one, with the first place still marked on the old line.
 import { dayNo, noDay, today, sayDate, MONTHS } from './lines.js';
 import { short, brief, gap } from './shape.js';

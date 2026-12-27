@@ -1,4 +1,4 @@
-// Version 2: a list by year until something changes. Then the change comes first, with what it caused nested under it,
+// The Chain view: a list by year until something changes. Then the change comes first, with what it caused nested under it,
 // each thing under the one it rests on, and every line it leaves alone folds away.
 import { dayNo, today, sayDate } from './lines.js';
 import { short, brief, gap } from './shape.js';

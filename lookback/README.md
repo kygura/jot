@@ -101,7 +101,7 @@ A query can add to the model for its own run: `ranges` change a figure, `fields`
 
 **What follows from a change.** Move, edit or take out an early line and the lines that rest on it change with it, while you type or drag. A later line keeps its distance from the last thing it needed. If that thing is gone, the later line is marked as not having happened; if it only helped, as in doubt. A line tied to a public date, such as a lockdown, stays put.
 
-The timeline beside the text has two versions to choose between, switched at its top. Both show the same lines and take the same edits; the one not chosen will be deleted.
+The timeline beside the text has two views, switched at its top. Both show the same lines and take the same edits. It opens on Branch, and remembers the last one used in this browser.
 
 - **Branch** (`doc/branch.js`): the whole life down one line, scrolling, each event level with its words. A change splits off a second line that carries what it moved, and the first places stay marked. Drag a dot to move it.
 - **Chain** (`doc/chain.js`): a list by year. After a change, the change comes first with what it caused nested under it, and lines it leaves alone fold away. Drag a date sideways to move it.

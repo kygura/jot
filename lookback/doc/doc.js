@@ -244,7 +244,7 @@ function addAt(day) {
   paint([...lines.slice(0, i), { id, by: 'new', text }, ...lines.slice(i)], true); go(id, true);
 }
 
-// ---- the drawing. Two versions to choose between (branch.js, chain.js); both are handed the same lines and only draw them.
+// ---- the drawing. It has two views (branch.js, chain.js); both are handed the same lines and only draw them.
 let drag = null, view = null, shown = null;
 const phone = () => innerWidth <= 860, VIEW = 'lookback.doc.view';
 const item = id => { const l = read().find(x => x.id === id), f = now().fx.get(id), r = l && (f && f.state === 'moved' ? f : readLine(l.text)), o = state.lines[id] || {}; return l && { ...l, from: r.from || o.from, to: r.to || o.to }; };
