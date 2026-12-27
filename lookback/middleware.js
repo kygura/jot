@@ -1,8 +1,8 @@
 // Routing Middleware: the whole site is behind one password. Runs before every request except the
-// login page and its endpoint. Pages without a session go to /login; API calls get a 401.
+// login page, its endpoint, and the two run endpoints, which check their own key or the session. Pages without a session go to /login; API calls get a 401.
 import { password, readCookie, validToken } from './api/_lib/session.js';
 
-export const config = { matcher: '/((?!login|api/login|favicon).*)' };
+export const config = { matcher: '/((?!login|api/login|api/mcp$|api/runs$|favicon).*)' };
 
 export default async function middleware(req) {
   const secret = password();

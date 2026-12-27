@@ -115,7 +115,7 @@
     { id: 'athlete', path: 'athletics', name: 'Athlete', kind: 'crowd', live: 'liveAthlete', sign: 'signAthlete', tail: 'tailMedia', ai: null, plain: true }
   ];
   const LANE = Object.fromEntries(LANES.map(l => [l.id, l]));
-  const PATHS = { arts: 'The arts', science: 'The sciences', athletics: 'Athletics' };
+  const PATHS = { arts: 'The arts', science: 'The sciences', athletics: 'Athletics', other: 'Other paths' };
 
   // ---- made-up people, on the same trait scales as the character sheet
   const T = (obscurity, patience, steadiness, risk, conscientiousness, novelty, openness) => ({ obscurity, patience, steadiness, risk, conscientiousness, novelty, openness });
@@ -164,9 +164,27 @@
   }
   const gauss = (s, q, c) => Math.sqrt(-2 * Math.log(u(s, q, c))) * Math.cos(6.283185307 * u(s, q, c + 101));
 
-  function world(seed, w) {
+  // What a query adds to the model for its own run: changed ranges, new fields and new shocks. New ranges go
+  // after the built-in ones, so the built-in draws, and every run without additions, stay the same.
+  function setup(query) {
+    const over = Object.fromEntries((query.ranges || []).map(r => [r.id, r]));
+    const own = (r, basis) => ({ basis: basis || 'assumption', src: [], source: r.source || '' });
+    const params = PARAMS.map(p => (over[p.id] ? Object.assign({}, p, own(over[p.id], over[p.id].basis), { lo: over[p.id].lo, hi: over[p.id].hi, what: p.what + ' Changed for this run' + (over[p.id].why ? ': ' + over[p.id].why : '.') }) : p));
+    const add = (id, r, what, f, log) => { params.push(Object.assign(P(id, f.name, r[0], r[1], f.name + ': ' + what + (f.why ? ' ' + f.why : ''), 'assumption', [], log), own(f, f.basis))); return id; };
+    const lanes = LANES.concat((query.fields || []).map(f => {
+      const k = x => f.id + '.' + x, l = { id: f.id, path: f.path, name: f.name, kind: f.kind, plain: f.path !== 'arts', custom: true };
+      if (f.kind === 'crowd') return Object.assign(l, { live: add(k('live'), f.live, 'makes a living by year six if they never quit.', f, true), sign: add(k('sign'), f.sign, 'some money within two years.', f), tail: 'tailMedia', ai: add(k('ai'), f.ai, 'what AI leaves of the odds by mid-2026.', f), aiFrom: 2022.9 });
+      return Object.assign(l, { learn: Math.max(1, Math.round(f.learnYears * 4) - 1), degree: f.degree, pay: f.pay, drop: add(k('drop'), f.drop, 'never finishes learning.', f), hire: add(k('hire'), f.hire, 'chance per quarter of a job.', f), swing: add(k('swing'), f.swing, 'how much hiring follows software postings.', f), aiShare: add(k('aiShare'), f.aiShare, 'its share of AI’s cut to junior software hiring.', f) });
+    }));
+    const shocks = (query.shocks || []).map((s, i) => ({ name: s.name, from: s.from, full: s.full, on: Object.fromEntries(s.effects.map(e => [e.lane, add('shock' + i + '.' + e.lane, [e.lo, e.hi], 'what it leaves of the odds for ' + (lanes.find(l => l.id === e.lane) || {}).name + '.', s)])) }));
+    return { params, lanes, lane: Object.fromEntries(lanes.map(l => [l.id, l])), shocks };
+  }
+  // what a query's own shocks leave of the odds at a time
+  const shocked = (shocks, lane, v, t) => shocks.reduce((m, s) => (s.on[lane.id] && t > s.from ? m * (1 + (v[s.on[lane.id]] - 1) * Math.min(1, (t - s.from) / Math.max(0.01, s.full - s.from))) : m), 1);
+
+  function world(seed, w, params) {
     const v = {};
-    PARAMS.forEach((p, i) => { const x = u(seed * 7919 + w, i, 900); v[p.id] = p.log ? Math.exp(Math.log(p.lo) + (Math.log(p.hi) - Math.log(p.lo)) * x) : p.lo + (p.hi - p.lo) * x; });
+    (params || PARAMS).forEach((p, i) => { const x = u(seed * 7919 + w, i, 900); v[p.id] = p.log ? Math.exp(Math.log(p.lo) + (Math.log(p.hi) - Math.log(p.lo)) * x) : p.lo + (p.hi - p.lo) * x; });
     return v;
   }
   // one made-up person of a type: the type's sheet with some scatter, plus an ability nobody can see
@@ -202,6 +220,7 @@
           let h = v[lane.hire] * Math.pow(postings(t, v.hireNext) / 100, v[lane.swing]) * Math.exp(0.35 * v.ability * who.ability);
           if (worked) h *= 1.3; // experienced workers show no AI gap in the payroll data
           else if (opt.ai) h *= Math.max(0.1, 1 - v.aiJunior * (lane.aiShare ? v[lane.aiShare] : 1) * ramp(t - late, v.aiStart, next));
+          if (opt.shocks) h *= shocked(opt.shocks, lane, v, t);
           if (u(seed, q, 2) < h) {
             st = S.living; if (!worked) { r.hired = q - r.finished; annual = lane.pay * Math.exp(0.35 * (0.5 * who.ability + 0.87 * gauss(seed, 0, 3))); worked = true; }
           } else if (!opt.stay && u(seed, q, 4) < v.giveUp * tm * (1.5 - who.patience)) { st = S.left; r.leftAt = q; }
@@ -236,6 +255,7 @@
             m *= Math.max(0.1, 1 + (full - 1) * k);
             if (opt.volume && lane.vol) m *= Math.max(0.02, 1 + (v.volume * v[lane.vol] - 1) * Math.min(1, k));
           }
+          if (opt.shocks) m *= shocked(opt.shocks, lane, v, t);
           if (st !== S.living && u(seed, q, 11) < hLive * m) {
             st = S.living; annual = Math.min(3e6, LIVING * Math.pow(1 - u(seed, q, 12), -1 / v[lane.tail]));
           } else if (st === S.trying && u(seed, q, 13) < hSign * m) {
@@ -281,8 +301,9 @@
   // Runs the query lane by lane so a page can show progress: call step() until it returns null, then result().
   function batch(query, size) {
     const W = (size && size.worlds) || 100, K = (size && size.people) || 30, seed = query.seed || 1, N = query.years, shift = query.shift || 0;
-    const lanes = query.lanes.map(id => LANE[id]).filter(Boolean), starts = query.starts, people = query.people.map(id => PERSON[id]).filter(Boolean);
-    const worlds = Array.from({ length: W }, (_, w) => world(seed, w));
+    const cfg = setup(query), shocks = cfg.shocks.length ? cfg.shocks : null, both = query.ai || shocks;
+    const lanes = query.lanes.map(id => cfg.lane[id]).filter(Boolean), starts = query.starts, people = query.people.map(id => PERSON[id]).filter(Boolean);
+    const worlds = Array.from({ length: W }, (_, w) => world(seed, w, cfg.params));
     const cells = {}, spare = {};
     const M = ['live', 'liveOff', 'ever', 'stay', 'lost', 'fin', 'h1', 'h1Off', 'vol', 'left'];
     let li = 0, lives = 0;
@@ -292,14 +313,14 @@
       starts.forEach((start, si) => people.forEach((type, ti) => {
         const c = { w: Object.fromEntries(M.map(k => [k, new Float32Array(W)])), money: [], mean: new Float32Array(W), cash: new Float32Array(W), last: new Float32Array(W), end: new Int32Array(6), sign: [] };
         for (let w = 0; w < W; w++) for (let k = 0; k < K; k++) {
-          const ps = seed * 1000003 + w * 1009 + k * 9176 + ti * 77, who = person(type, ps), ls = ps * 31 + LANES.indexOf(lane) * 131 + 7;
-          const on = life(lane, start, who, worlds[w], ls, N, { ai: query.ai, shift }), off = query.ai ? life(lane, start, who, worlds[w], ls, N, { ai: false }) : on;
-          const stay = life(lane, start, who, worlds[w], ls, N, { ai: query.ai, shift, stay: true });
+          const ps = seed * 1000003 + w * 1009 + k * 9176 + ti * 77, who = person(type, ps), ls = ps * 31 + cfg.lanes.indexOf(lane) * 131 + 7;
+          const on = life(lane, start, who, worlds[w], ls, N, { ai: query.ai, shift, shocks }), off = both ? life(lane, start, who, worlds[w], ls, N, { ai: false }) : on;
+          const stay = life(lane, start, who, worlds[w], ls, N, { ai: query.ai, shift, shocks, stay: true });
           const m = c.w; lives += 3;
           m.live[w] += on.living; m.liveOff[w] += off.living; m.ever[w] += on.first >= 0; m.stay[w] += stay.first >= 0; m.left[w] += on.leftAt >= 0;
           m.lost[w] += stay.first >= 0 && on.first < 0;
           if (on.finished >= 0 && on.finished + 4 <= N * 4) { m.fin[w]++; m.h1[w] += on.hired >= 0 && on.hired <= 4; m.h1Off[w] += off.hired >= 0 && off.hired <= 4; }
-          if (lane.vol && query.ai) { m.vol[w] += life(lane, start, who, worlds[w], ls, N, { ai: true, shift, volume: true }).living; lives++; }
+          if (lane.vol && query.ai) { m.vol[w] += life(lane, start, who, worlds[w], ls, N, { ai: true, shift, shocks, volume: true }).living; lives++; }
           c.end[on.state]++; c.mean[w] += on.mean / K; c.cash[w] += on.money / K; c.last[w] += on.last / K;
           if (k < 6) c.money.push(on.money); if (on.sign >= 0) c.sign.push(on.sign);
           big.push(on.laneMoney);
@@ -434,13 +455,15 @@
 
   // a handful of single lives, to look at one by one
   function singles(query, laneId, start, count) {
-    const lane = LANE[laneId], out = [];
+    const cfg = setup(query), lane = cfg.lane[laneId], out = [];
     for (let i = 0; i < count; i++) {
-      const type = PERSON[query.people[i % query.people.length]], ps = (query.seed || 1) * 1000003 + i * 1009 + (i % query.people.length) * 77 + 5, v = world(query.seed || 1, i);
-      out.push(Object.assign({ who: type.name }, life(lane, start, person(type, ps), v, ps * 31 + LANES.indexOf(lane) * 131 + 7, query.years, { ai: query.ai, shift: query.shift || 0, trace: true })));
+      const type = PERSON[query.people[i % query.people.length]], ps = (query.seed || 1) * 1000003 + i * 1009 + (i % query.people.length) * 77 + 5, v = world(query.seed || 1, i, cfg.params);
+      out.push(Object.assign({ who: type.name }, life(lane, start, person(type, ps), v, ps * 31 + cfg.lanes.indexOf(lane) * 131 + 7, query.years, { ai: query.ai, shift: query.shift || 0, shocks: cfg.shocks.length ? cfg.shocks : null, trace: true })));
     }
     return out;
   }
 
-  globalThis.LOOKBACK_RUNS = { NOW, SHOCK, LIVING, SRC, PARAMS, LANES, LANE, PATHS, PEOPLE, PERSON, TESTS, POSTINGS, S, batch, singles, life, person, world, postings, shockAt, verdict };
+  // raise it when a change here would give the same query a different result
+  const VERSION = 1;
+  globalThis.LOOKBACK_RUNS = { VERSION, setup, NOW, SHOCK, LIVING, SRC, PARAMS, LANES, LANE, PATHS, PEOPLE, PERSON, TESTS, POSTINGS, S, batch, singles, life, person, world, postings, shockAt, verdict };
 })();

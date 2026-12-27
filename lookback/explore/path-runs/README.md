@@ -16,6 +16,8 @@ Three readers return the same shape, and the page takes the first it can reach:
 - Claude through `/api/node` with `kind: "intent"`. It needs `ANTHROPIC_API_KEY`, like the rest of that endpoint.
 - Plain word matching. It finds what is named and misses what is implied.
 
+New runs don't belong in this folder. Send them to `/api/mcp` or `/api/runs` (see the main README) and open them with `?run=<id>`. The stored example is only what the page shows before you ask for anything.
+
 ## The model (`model.js`)
 
 One person walks one lane, quarter by quarter. In the audience lanes (music, following, writing, own software, athletics) they keep trying until a living arrives or they stop. In the job lanes they learn, look, then work. The same person meets the same luck with and without AI, so the gap between the two is AI alone.
@@ -30,6 +32,8 @@ What to keep in mind:
 - Starts from 2021 run past today, on guesses.
 - Leaving a degree counts as leaving the path, even if the next thing goes well.
 - Hiring data is American and before 2020 it is taken as level.
+
+Raise `VERSION` when a change would give the same query a different result. Saved runs keep their own ranges and results.
 
 ## Tools
 

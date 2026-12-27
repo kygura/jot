@@ -63,19 +63,22 @@ svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:11px var
 const R = LOOKBACK_RUNS, I = LOOKBACK_INTENT, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pc = x => { const y = x * 100; return (y === 0 ? '0' : y < 0.05 ? '<0.1' : y < 9.95 ? y.toFixed(1) : Math.round(y)) + '%'; };
-let text = LOOKBACK_STORED.text, query = LOOKBACK_STORED.query, ran = query, result = LOOKBACK_STORED.result, pickLane = null, pickStart = null, busy = false;
+let text = LOOKBACK_STORED.text, query = LOOKBACK_STORED.query, ran = query, result = LOOKBACK_STORED.result, pickLane = null, pickStart = null, busy = false, saved = null; // saved: a run loaded from the server
+const laneList = q => R.setup(I.toRun(q)).lanes, off = () => ran.ai.on && !(ran.shocks || []).length ? 'Without AI' : 'Without ' + (ran.ai.on ? 'AI or ' : '') + 'the added shocks', cmp = () => ran.ai.on || (ran.shocks || []).length > 0;
 
 // ---- the query
 const say = q => q ? ' <q>' + esc(q) + '</q>' : '';
 function drawQuery() {
   const chip = (g, id, name, on, tip) => '<button class="chip" data-g="' + g + '" data-id="' + esc(id) + '" aria-pressed="' + !!on + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(name) + '</button>';
   const has = (a, k, v) => a.find(x => x[k] === v), opt = (a, v) => a.map(([x, t]) => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + t + '</option>').join('');
+  const all = laneList(query), extra = [['fields', 'Added fields', x => x.name], ['ranges', 'Changed figures', x => R.PARAMS.find(p => p.id === x.id).what.split(/[:.]/)[0] + ', ' + x.lo + ' to ' + x.hi], ['shocks', 'Added shocks', x => x.name + ', from ' + Math.floor(x.from)]].filter(([k]) => (query[k] || []).length);
   $('query').innerHTML = '<dl class="q">' +
-    Object.entries(R.PATHS).map(([p, n]) => '<dt>' + n + '</dt><dd>' + R.LANES.filter(l => l.path === p).map(l => { const h = has(query.lanes, 'lane', l.id); return chip('lane', l.id, l.name, h, h && h.quote && '“' + h.quote + '”'); }).join('') + '</dd>').join('') +
+    Object.entries(R.PATHS).filter(([p]) => all.some(l => l.path === p)).map(([p, n]) => '<dt>' + n + '</dt><dd>' + all.filter(l => l.path === p).map(l => { const h = has(query.lanes, 'lane', l.id); return chip('lane', l.id, l.name, h, h && h.quote && '“' + h.quote + '”'); }).join('') + '</dd>').join('') +
     '<dt>Start years</dt><dd>' + Array.from({ length: I.YMAX - I.YMIN }, (_, i) => I.YMIN + i).map(y => chip('start', y, y, query.starts.includes(y))).join('') + '</dd>' +
     '<dt>Made-up people</dt><dd>' + R.PEOPLE.map(p => chip('person', p.id, p.name, has(query.people, 'person', p.id), p.note)).join('') + '</dd>' +
     '<dt>AI</dt><dd><select data-s="shift" aria-label="When AI arrives">' + opt([['off', 'Never arrives'], [-3, '3 years earlier'], [-2, '2 years earlier'], [-1, '1 year earlier'], [0, 'As it happened (November 2022)'], [1, '1 year later'], [2, '2 years later'], [3, '3 years later']], query.ai.on ? query.ai.shift : 'off') + '</select></dd>' +
     '<dt>Each run lasts</dt><dd><select data-s="length" aria-label="Years per run">' + opt([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' years']), query.length) + '</select></dd>' +
+    extra.map(([k, n, f]) => '<dt>' + n + '</dt><dd class="t">' + query[k].map(x => '<div>' + esc(f(x)) + '. ' + esc(x.why || '') + '</div>').join('') + '</dd>').join('') +
     (query.leftOut.length ? '<dt>Left out</dt><dd class="t">' + query.leftOut.map(x => '<div>' + esc(x.what) + '. ' + esc(x.why) + say(x.quote) + '</div>').join('') + '</dd>' : '') +
     (query.unsure.length ? '<dt>Unsure</dt><dd class="t">' + query.unsure.map(x => '<div>' + esc(x.what) + ' Taken as: ' + esc(x.took) + '</div>').join('') + '</dd>' : '') + '</dl>';
   $('json').value = JSON.stringify(query, null, 1);
@@ -85,7 +88,7 @@ $('query').onclick = e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const g = b.dataset.g, id = b.dataset.id;
   if (g === 'start') { const y = +id; query = { ...query, starts: query.starts.includes(y) ? query.starts.filter(x => x !== y) : [...query.starts, y].sort() }; }
-  else { const k = g === 'lane' ? 'lanes' : 'people', a = query[k], order = g === 'lane' ? I.LANES : I.PEOPLE; query = { ...query, [k]: a.some(x => x[g] === id) ? a.filter(x => x[g] !== id) : [...a, { [g]: id, quote: '' }].sort((x, y) => order.indexOf(x[g]) - order.indexOf(y[g])) }; }
+  else { const k = g === 'lane' ? 'lanes' : 'people', a = query[k], order = g === 'lane' ? laneList(query).map(l => l.id) : I.PEOPLE; query = { ...query, [k]: a.some(x => x[g] === id) ? a.filter(x => x[g] !== id) : [...a, { [g]: id, quote: '' }].sort((x, y) => order.indexOf(x[g]) - order.indexOf(y[g])) }; }
   drawQuery(); const again = $('query').querySelector('[data-g="' + g + '"][data-id="' + id + '"]'); if (again) again.focus();
 };
 $('query').onchange = e => {
@@ -121,7 +124,7 @@ $('run').onclick = () => {
   busy = true; drawQuery(); const q = query, b = R.batch(I.toRun(q), { worlds: 80, people: 24 }); $('prog').textContent = 'Running…';
   const go = () => {
     const p = b.step(); if (p !== null) { $('prog').textContent = 'Running… ' + Math.round(p * 100) + '%'; return setTimeout(go); }
-    result = b.result(); ran = q; busy = false; pickLane = pickStart = null; $('prog').textContent = 'Done. Results are below.'; drawQuery(); drawResult();
+    result = b.result(); ran = q; saved = null; busy = false; pickLane = pickStart = null; $('prog').textContent = 'Done. Results are below.'; drawQuery(); drawResult();
   };
   setTimeout(go, 20);
 };
@@ -139,19 +142,19 @@ function lines(pts, max, last) {
   if (over !== undefined) { const x = Math.max(L, X(over) - half); s += '<rect x="' + x + '" y="' + T + '" width="' + (W - RR - x + 4) + '" height="' + (H - B - T) + '" fill="var(--past)"/>'; }
   for (const f of [0, 0.5, 1]) s += '<line x1="' + L + '" x2="' + (W - RR + 4) + '" y1="' + Y(max * f) + '" y2="' + Y(max * f) + '" stroke="var(--faint)"/><text x="' + (L - 6) + '" y="' + (Y(max * f) + 4) + '" text-anchor="end">' + tick(max * f) + '</text>';
   if (pts[0].lo !== undefined && pts.length > 1) s += '<path d="' + pts.map((p, i) => (i ? 'L' : 'M') + X(p.y) + ' ' + Y(p.hi)).join('') + pts.slice().reverse().map(p => 'L' + X(p.y) + ' ' + Y(p.lo)).join('') + 'Z" fill="var(--s1)" opacity=".13"/>';
-  if (ran.ai.on) s += '<path d="' + path('off') + '" fill="none" stroke="var(--off)" stroke-width="2" stroke-linejoin="round"/>';
+  if (cmp()) s += '<path d="' + path('off') + '" fill="none" stroke="var(--off)" stroke-width="2" stroke-linejoin="round"/>';
   s += '<path d="' + path('on') + '" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>';
   pts.forEach((p, i) => { if (i === 0 || i === pts.length - 1) s += '<circle cx="' + X(p.y) + '" cy="' + Y(p.on) + '" r="4" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"/><text x="' + X(p.y) + '" y="' + (H - 4) + '" text-anchor="' + (z === a ? 'middle' : i ? 'end' : 'start') + '">' + p.y + '</text>'; });
-  pts.forEach(p => { s += '<rect x="' + (X(p.y) - half) + '" y="0" width="' + half * 2 + '" height="' + H + '" fill="transparent" data-tip="' + esc('Start ' + p.y + (p.note ? ' (AI: ' + p.note + ')' : '') + '\n' + pc(p.on) + (p.lo !== undefined ? ', range ' + pc(p.lo) + ' to ' + pc(p.hi) : '') + (ran.ai.on ? '\nWithout AI: ' + pc(p.off) : '')) + '"/>'; });
+  pts.forEach(p => { s += '<rect x="' + (X(p.y) - half) + '" y="0" width="' + half * 2 + '" height="' + H + '" fill="transparent" data-tip="' + esc('Start ' + p.y + (p.note ? ' (AI: ' + p.note + ')' : '') + '\n' + pc(p.on) + (p.lo !== undefined ? ', range ' + pc(p.lo) + ' to ' + pc(p.hi) : '') + (cmp() ? '\n' + off() + ': ' + pc(p.off) : '')) + '"/>'; });
   return s + '</svg>';
 }
 const groups = () => [['An audience decides', result.lanes.filter(l => l.kind === 'crowd')], ['Study, then a job', result.lanes.filter(l => l.kind === 'job')]].filter(g => g[1].length);
-const legend = band => '<div class="lg"><span><i class="l" style="background:var(--s1)"></i>' + (ran.ai.on ? 'With AI' : 'No AI in this run') + '</span>' + (ran.ai.on ? '<span><i class="l" style="background:var(--off)"></i>Without AI</span>' : '') + (band ? '<span><i style="background:var(--s1);opacity:.2"></i>What the unknowns leave open (8 in 10 versions)</span>' : '') + (ran.starts.some(y => y + 0.7 + ran.length > R.NOW) ? '<span><i style="background:var(--past);box-shadow:0 0 0 1px var(--rule)"></i>Runs past today, on guesses</span>' : '') + '</div>';
+const legend = band => '<div class="lg"><span><i class="l" style="background:var(--s1)"></i>' + (ran.ai.on ? 'With AI' : 'No AI in this run') + ((ran.shocks || []).length ? ', with ' + esc(ran.shocks.map(s => s.name).join(', ')) : '') + '</span>' + (cmp() ? '<span><i class="l" style="background:var(--off)"></i>' + off() + '</span>' : '') + (band ? '<span><i style="background:var(--s1);opacity:.2"></i>What the unknowns leave open (8 in 10 versions)</span>' : '') + (ran.starts.some(y => y + 0.7 + ran.length > R.NOW) ? '<span><i style="background:var(--past);box-shadow:0 0 0 1px var(--rule)"></i>Runs past today, on guesses</span>' : '') + '</div>';
 
 function figStart() {
   return '<section id="f-start"><h2>Start years: the odds of a living after ' + ran.length + ' years</h2><p class="note">A living is $44,000 a year from the path itself. The two groups have different scales.</p>' + legend(true) +
     groups().map(([name, ls]) => { const max = nice(Math.max(...ls.flatMap(l => l.byStart.map(b => Math.max(b.live[2], b.off))))); return '<h3>' + name + ' <span class="note">scale to ' + tick(max) + '</span></h3><div class="grid">' + ls.map(l => '<div><p class="cap">' + esc(l.name) + '</p>' + lines(l.byStart.map((b, i) => ({ y: ran.starts[i], on: b.mid, off: b.off, lo: b.live[0], hi: b.live[2], note: ran.ai.on ? b.at : '' })), max, ran.length) + '</div>').join('') + '</div>'; }).join('') +
-    '<details><summary>Numbers</summary><div class="tw"><table><tr><th>Lane</th>' + ran.starts.map(y => '<th>' + y + '</th>').join('') + '<th>All, with AI</th><th>All, without</th></tr>' + result.lanes.map(l => '<tr><td>' + esc(l.name) + '</td>' + l.byStart.map(b => '<td>' + pc(b.mid) + '</td>').join('') + '<td>' + pc(l.all.mid) + '</td><td>' + pc(l.all.off) + '</td></tr>').join('') + '</table></div></details></section>';
+    '<details><summary>Numbers</summary><div class="tw"><table><tr><th>Lane</th>' + ran.starts.map(y => '<th>' + y + '</th>').join('') + '<th>All</th><th>' + off() + '</th></tr>' + result.lanes.map(l => '<tr><td>' + esc(l.name) + '</td>' + l.byStart.map(b => '<td>' + pc(b.mid) + '</td>').join('') + '<td>' + pc(l.all.mid) + '</td><td>' + pc(l.all.off) + '</td></tr>').join('') + '</table></div></details></section>';
 }
 function figShock() {
   if (!ran.ai.on) return '';
@@ -168,12 +171,12 @@ function figShock() {
     for (let y = Math.ceil(y0); y <= y1; y += 2) s += '<text x="' + X(y) + '" y="' + (h - 2) + '" text-anchor="middle">' + y + '</text>';
     return '<div><p class="cap">' + esc(l.name) + '</p>' + s + '</svg></div>';
   };
-  const ls = [result.lanes.find(l => l.kind === 'job'), result.lanes.find(l => l.kind === 'crowd')].filter(Boolean).map(l => R.LANE[l.id]);
+  const ls = [result.lanes.find(l => l.kind === 'job'), result.lanes.find(l => l.kind === 'crowd')].filter(Boolean).map(l => R.setup(I.toRun(ran)).lane[l.id]);
   return '<section id="f-shock"><h2>Where AI arrived in each run</h2><p class="note">Each row is one start year. ChatGPT came out in November 2022' + (ran.ai.shift ? '; this run moves it ' + Math.abs(ran.ai.shift) + (Math.abs(ran.ai.shift) === 1 ? ' year ' : ' years ') + (ran.ai.shift < 0 ? 'earlier' : 'later') : '') + '.</p><div class="lg"><span><i style="background:var(--idle)"></i>Studying, or making work for an audience</span>' + (ls.some(l => l.kind === 'job') ? '<span><i style="background:var(--lite)"></i>Looking for work or working</span>' : '') + '</div><div class="two">' + ls.map(one).join('') + '</div></section>';
 }
 function figEntry() {
   const ls = result.lanes.filter(l => l.byStart.some(b => b.entry)); if (!ls.length) return '';
-  return '<section id="f-entry"><h2>The job hunt: hired within a year of finishing</h2><p class="note">Only people who finished the course or the self-teaching.' + (ran.ai.on ? ' The grey line moves with software job postings, which fell hard after 2022. The gap between the lines is AI.' : '') + '</p>' + legend(false) + '<div class="grid">' +
+  return '<section id="f-entry"><h2>The job hunt: hired within a year of finishing</h2><p class="note">Only people who finished the course or the self-teaching.' + (ran.ai.on ? ' The grey line moves with software job postings, which fell hard after 2022. The gap between the lines is ' + ((ran.shocks || []).length ? 'AI and the added shocks' : 'AI') + '.' : '') + '</p>' + legend(false) + '<div class="grid">' +
     ls.map(l => '<div><p class="cap">' + esc(l.name) + '</p>' + lines(l.byStart.map((b, i) => b.entry && { y: ran.starts[i], on: b.entry.on, off: b.entry.off, note: b.at }).filter(Boolean), 1, ran.length) + '</div>').join('') + '</div></section>';
 }
 const SHAPE = [(x, y) => '<circle cx="' + x + '" cy="' + y + '" r="5"', (x, y) => '<rect x="' + (x - 4.5) + '" y="' + (y - 4.5) + '" width="9" height="9"', (x, y) => '<path d="M' + x + ' ' + (y - 6) + 'l6 6-6 6-6-6z"', (x, y) => '<path d="M' + x + ' ' + (y - 5.5) + 'l6 10.5h-12z"', (x, y) => '<path d="M' + x + ' ' + (y + 5.5) + 'l6-10.5h-12z"'];
@@ -194,7 +197,7 @@ function figMoves() {
 }
 const ST = [['idle', 'Studying, or no money from it yet'], ['look', 'Looking for a job'], ['idle', ''], ['lite', 'Some money from it'], ['s1', 'A living from it'], ['faint', 'Left']];
 function figLuck() {
-  const lane = R.LANE[pickLane] && ran.lanes.some(l => l.lane === pickLane) ? pickLane : (pickLane = ran.lanes[0].lane), start = ran.starts.includes(pickStart) ? pickStart : (pickStart = ran.starts[0]);
+  const lane = ran.lanes.some(l => l.lane === pickLane) ? pickLane : (pickLane = ran.lanes[0].lane), start = ran.starts.includes(pickStart) ? pickStart : (pickStart = ran.starts[0]);
   const n = 40, runs = R.singles(I.toRun(ran), lane, start, n), Q = ran.length * 4, w = 440, l0 = 0, rh = 9, X = q => l0 + q / Q * (w - l0);
   runs.sort((a, b) => (b.state === 4) - (a.state === 4) || b.onPath - a.onPath);
   const strip = runs.map((r, i) => { let s = '', a = 0; for (let q = 1; q <= Q; q++) if (q === Q || r.trace[q] !== r.trace[a]) { s += '<rect x="' + X(a) + '" y="' + i * rh + '" width="' + (X(q) - X(a) - 1) + '" height="7" fill="var(--' + ST[r.trace[a]][0] + ')"/>'; a = q; } return '<g data-tip="' + esc(r.who + '\n' + (r.first >= 0 ? 'First living after ' + (r.first / 4).toFixed(1) + ' years' : 'Never reached a living') + (r.leftAt >= 0 ? '\nLeft after ' + (r.leftAt / 4).toFixed(1) + ' years' : '')) + '">' + s + '</g>'; }).join('');
@@ -208,13 +211,14 @@ function claims() {
   return '<section id="f-claims"><h2>The claims, tested</h2><p class="note">Open: some versions of the unknowns say yes, others no. Built in: the answer mostly follows from a range the model was given, so it isn’t evidence.</p>' + ids.map(id => { const t = result.tests[id], v = VD[t.verdict]; return '<div class="cl"><div class="vd">' + v[0] + ' ' + v[1] + (t.holds !== null ? '<small>true in ' + Math.round(t.holds * 100) + '% of versions</small>' : '') + '</div><div><b>' + esc(t.title) + '</b>' + (said[id] ? ' <span class="note">“' + esc(said[id]) + '”</span>' : '') + '<p>' + esc(t.text) + '</p>' + (t.rests ? '<p class="note">' + esc(t.rests) + '</p>' : '') + '</div></div>'; }).join('') + '</section>';
 }
 function assumptions() {
-  const c = k => R.PARAMS.filter(p => p.basis === k).length, f = (p, x) => (p.what.includes('Yearly') ? Math.round(x).toLocaleString('en-US') : x);
-  return '<section id="f-basis"><h2>What the runs rest on</h2><p class="note">' + R.PARAMS.length + ' ranges: ' + c('sourced') + ' come straight from a source, ' + c('leaning') + ' are judgements a source points towards, and ' + c('assumption') + ' are guesses. Money is US dollars and the job data is American.</p><details><summary>Every range and source</summary><div class="tw"><table><tr><th>What</th><th>Range</th><th>Basis</th><th>Source</th></tr>' + R.PARAMS.map(p => '<tr><td>' + esc(p.what) + '</td><td style="white-space:nowrap">' + f(p, p.lo) + ' to ' + f(p, p.hi) + '</td><td>' + ({ sourced: 'Sourced', leaning: 'Judgement', assumption: 'Guess' })[p.basis] + '</td><td>' + p.src.map(s => R.SRC[s][1] ? '<a href="' + esc(R.SRC[s][1]) + '" rel="noopener" target="_blank">' + esc(R.SRC[s][0]) + '</a>' : esc(R.SRC[s][0])).join('; ') + '</td></tr>').join('') + '</table></div></details></section>';
+  const PS = saved ? saved.basis : R.setup(I.toRun(ran)).params, c = k => PS.filter(p => p.basis === k).length, f = (p, x) => (p.what.includes('Yearly') ? Math.round(x).toLocaleString('en-US') : x);
+  return '<section id="f-basis"><h2>What the runs rest on</h2><p class="note">' + PS.length + ' ranges: ' + c('sourced') + ' come straight from a source, ' + c('leaning') + ' are judgements a source points towards, and ' + c('assumption') + ' are guesses. Money is US dollars and the job data is American.</p><details><summary>Every range and source</summary><div class="tw"><table><tr><th>What</th><th>Range</th><th>Basis</th><th>Source</th></tr>' + PS.map(p => '<tr><td>' + esc(p.what) + '</td><td style="white-space:nowrap">' + f(p, p.lo) + ' to ' + f(p, p.hi) + '</td><td>' + ({ sourced: 'Sourced', leaning: 'Judgement', assumption: 'Guess' })[p.basis] + '</td><td>' + (/^https:\/\//.test(p.source || '') ? '<a href="' + esc(p.source) + '" rel="noopener" target="_blank">' + esc(p.source.split('/')[2]) + '</a>' : '') + (p.src || []).filter(s => R.SRC[s]).map(s => R.SRC[s][1] ? '<a href="' + esc(R.SRC[s][1]) + '" rel="noopener" target="_blank">' + esc(R.SRC[s][0]) + '</a>' : esc(R.SRC[s][0])).join('; ') + '</td></tr>').join('') + '</table></div></details></section>';
 }
 function drawResult() {
   $('title').textContent = ran.title;
-  $('sub').textContent = result.lives.toLocaleString('en-US') + ' made-up lives across ' + result.worlds + ' versions of what nobody knows for sure. Use it to compare paths. It can’t predict anyone’s life.';
-  const v = { start: figStart, ai: () => figShock() + figEntry(), people: () => figPeople() + figMoves(), luck: () => '<div id="luck">' + figLuck() + '</div>' };
+  const old = saved && saved.version !== R.VERSION; // the model moved on: single lives can't be replayed the same way
+  $('sub').textContent = result.lives.toLocaleString('en-US') + ' made-up lives across ' + result.worlds + ' versions of what nobody knows for sure. Use it to compare paths. It can’t predict anyone’s life.' + (saved ? ' Saved ' + saved.at.slice(0, 10) + ', run ' + saved.id + ', seed ' + ran.seed + '.' : '');
+  const v = { start: figStart, ai: () => figShock() + figEntry(), people: () => figPeople() + figMoves(), luck: () => old ? '' : '<div id="luck">' + figLuck() + '</div>' };
   $('out').innerHTML = ['start', 'ai', 'people', 'luck'].filter(k => ran.views.includes(k)).map(k => v[k]()).join('') + claims() + assumptions();
 }
 $('out').addEventListener('change', e => { if (e.target.id !== 'pl' && e.target.id !== 'ps') return; const id = e.target.id; pickLane = $('pl').value; pickStart = +$('ps').value; $('luck').innerHTML = figLuck(); $(id).focus(); });
@@ -223,6 +227,9 @@ document.addEventListener('pointermove', e => { const t = e.target.closest && e.
 
 // a query can also arrive in the address: #q=<url-encoded JSON>
 $('text').value = text; drawResult();
+// a saved run: ?run=<id>
+const runId = new URLSearchParams(location.search).get('run');
+if (runId) { $('title').textContent = 'Loading the run…'; $('out').innerHTML = ''; fetch('/api/runs?id=' + encodeURIComponent(runId)).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The run couldn’t be loaded.'); return d; }).then(d => { saved = d; ran = query = d.query; result = d.result; pickLane = pickStart = null; $('text').value = d.text; drawQuery(); drawResult(); }).catch(e => { $('title').textContent = 'No run to show'; $('sub').textContent = e.message; }); }
 if (location.hash.startsWith('#q=')) try { const q = I.norm(JSON.parse(decodeURIComponent(location.hash.slice(3))), ''); if (q.lanes.length) { query = q; $('text').value = ''; $('prog').textContent = 'Query loaded from the link. The results below are the stored run until you press Run.'; } } catch (e) { $('prog').textContent = 'The query in the link couldn’t be read.'; }
 drawQuery();
 </script></body></html>

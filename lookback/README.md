@@ -32,6 +32,7 @@ You rate the first two from 0 to 3. The third comes from the wave data. When a y
 - `lookback.js`: rendering, scoring, local storage, import/export
 - `middleware.js`, `login/`, `api/login.js`, `api/_lib/session.js`: the password gate
 - `sync.js`, `api/state.js`: syncing between devices
+- `api/runs.js`, `api/mcp.js`, `api/_lib/runs.js`: simulation runs over an API
 - `domains.js`: shared waves, domain profiles, wave curves and bets (researched, with sources and confidence levels)
 
 ## Run
@@ -46,6 +47,21 @@ On Vercel the whole site sits behind one owner password (`middleware.js`). Witho
 - A Blob store connected to the project (Storage → Create → Blob), which sets `BLOB_READ_WRITE_TOKEN`. Without it the site still works, but nothing syncs.
 
 `sync.js` keeps each app's localStorage keys (calendar in `next/`, vertical paths) in step with one private blob per app through `/api/state`: changes go up two seconds later, and a newer copy on the server replaces the local one when a page opens. Last write wins, so if two devices are edited offline, only the later edit is kept. `npm run dev` runs no middleware, but the API functions still check the session themselves.
+
+## Runs API
+
+Simulations (`explore/path-runs/`) run through an API, so a new one is a request, not a commit. Each run is stored whole in the Blob store under `runs/`: the words, the query, every range used, the seed and the results. It gets a page at `/explore/path-runs/?run=<id>`, behind the site password.
+
+- `/api/mcp`: a connector for Claude, with `describe_model`, `run_simulation`, `get_run` and `list_runs`.
+- `/api/runs`: the same over HTTP. `POST {text, query}` runs one, `GET` lists them, `GET ?id=` returns one, `GET ?model` lists the lanes and ranges.
+
+Setup, once:
+
+1. In the Vercel project, set `LOOKBACK_API_KEY` to a long random string (at least 24 characters; `openssl rand -hex 32`), then redeploy. Without it, key access answers 503. The key opens runs and nothing else. Changing it cuts off whoever had it.
+2. Connect a Blob store, as above. Without one, runs still answer but aren't saved.
+3. On claude.ai, add a custom connector with the URL `https://<your site>/api/mcp`. Choose request headers for sign-in and add `Authorization` with the value `Bearer <the key>`, or `x-api-key` with the key alone.
+
+A query can add to the model for its own run: `ranges` change a figure, `fields` describe a new lane, `shocks` describe an event that moves the odds. `notes` in the answer says what was dropped or changed on the way in. There is no rate limit beyond the key, and one request is capped at about 6 million lives.
 
 ## Wave data
 

@@ -16,6 +16,32 @@
   const list = v => (Array.isArray(v) ? v : []);
   const range = (a, b) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
 
+  // ---- additions to the model for one run
+  const num = v => typeof v === 'number' && isFinite(v);
+  const BASIS = { sourced: 'sourced', judgement: 'leaning', leaning: 'leaning', guess: 'assumption', assumption: 'assumption' };
+  const about = x => ({ why: str(x.why, 300), source: /^https:\/\//.test(x.source || '') ? str(x.source, 300) : '', basis: x.basis === 'sourced' && !/^https:\/\//.test(x.source || '') ? 'assumption' : BASIS[x.basis] || 'assumption' });
+  const pair = (v, d, lo, hi) => (Array.isArray(v) && num(v[0]) && num(v[1]) ? [clamp(Math.min(v[0], v[1]), lo, hi), clamp(Math.max(v[0], v[1]), lo, hi)] : d);
+  function field(f, i) {
+    if (!f || typeof f !== 'object' || !str(f.name, 60) || !['crowd', 'job'].includes(f.kind)) return null;
+    const id = 'x-' + (str(f.id, 30).replace(/^x-/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'field' + (i + 1));
+    const o = Object.assign({ id, name: str(f.name, 60), kind: f.kind, path: R.PATHS[f.path] ? f.path : 'other' }, about(f));
+    if (f.kind === 'crowd') { o.live = pair(f.live, null, 0.0001, 0.9); o.sign = pair(f.sign, null, 0.001, 0.95); o.ai = pair(f.ai, [1, 1], 0.05, 3); return o.live && o.sign ? o : null; }
+    o.learnYears = clamp(num(f.learnYears) ? f.learnYears : 3, 0.5, 6); o.degree = f.degree === true; o.pay = clamp(num(f.pay) ? f.pay : 0, 0, 1e6);
+    o.drop = pair(f.drop, null, 0, 0.95); o.hire = pair(f.hire, null, 0.001, 0.95); o.swing = pair(f.swing, [0, 0], 0, 1); o.aiShare = pair(f.aiShare, [0, 0], 0, 2);
+    return o.pay && o.drop && o.hire ? o : null;
+  }
+  function range1(r) {
+    const p = r && R.PARAMS.find(x => x.id === r.id); if (!p || !num(r.lo) || !num(r.hi)) return null;
+    const small = p.lo > 0 ? p.lo / 100 : -Math.abs(p.hi - p.lo) * 10, big = p.id === 'aiStart' ? 2035 : p.lo >= 0 && p.hi <= 1 ? 1 : Math.abs(p.hi) * 10;
+    return Object.assign({ id: p.id, lo: clamp(Math.min(r.lo, r.hi), p.id === 'aiStart' ? 2015 : small, big), hi: clamp(Math.max(r.lo, r.hi), p.id === 'aiStart' ? 2015 : small, big) }, about(r));
+  }
+  function shock(s, ids) {
+    if (!s || !str(s.name, 60) || !num(s.from)) return null;
+    const from = clamp(s.from, 2010, 2034), effects = list(s.effects).filter(e => e && ids.includes(e.lane) && num(e.lo) && num(e.hi)).map(e => ({ lane: e.lane, lo: clamp(Math.min(e.lo, e.hi), 0.02, 5), hi: clamp(Math.max(e.lo, e.hi), 0.02, 5) }));
+    return effects.length ? Object.assign({ name: str(s.name, 60), from, full: clamp(num(s.full) ? s.full : from + 1, from, 2036), effects }, about(s)) : null;
+  }
+  const uniq = (a, k) => a.filter((x, i) => x && a.findIndex(y => y && y[k] === x[k]) === i);
+
   function norm(raw, text) {
     raw = raw && typeof raw === 'object' ? raw : {}; text = str(text, LIM.text);
     const hay = flat(text), q = s => { s = str(s, LIM.quote).replace(/^["“]+|["”]+$/g, ''); return s && hay.includes(flat(s)) ? s : ''; };
@@ -23,7 +49,10 @@
     let from = clamp(int(raw.yearsFrom, YMIN), YMIN, YMAX - 1), to = clamp(int(raw.yearsTo, YMAX), from + 1, YMAX);
     let starts = [...new Set(list(raw.starts).map(n => int(n, 0)).filter(n => n >= YMIN && n < YMAX))].sort((a, b) => a - b);
     if (!starts.length) starts = range(from, Math.min(to, YMAX - 1));
-    const lanes = once(raw.lanes, 'lane', LANES).sort((a, b) => LANES.indexOf(a.lane) - LANES.indexOf(b.lane));
+    const fields = uniq(list(raw.fields).slice(0, 8).map(field), 'id'), ids = LANES.concat(fields.map(f => f.id));
+    const lanes = once(raw.lanes, 'lane', ids).sort((a, b) => ids.indexOf(a.lane) - ids.indexOf(b.lane));
+    fields.forEach(f => { if (!lanes.some(l => l.lane === f.id)) lanes.push({ lane: f.id, quote: '' }); }); // a field that is described is meant to run
+    const ranges = uniq(list(raw.ranges).slice(0, 40).map(range1), 'id'), shocks = list(raw.shocks).slice(0, 4).map(s => shock(s, ids)).filter(Boolean);
     const people = once(raw.people, 'person', PEOPLE);
     const ai = raw.ai && typeof raw.ai === 'object' ? raw.ai : {};
     return {
@@ -35,11 +64,11 @@
       claims: once(raw.claims, 'test', TESTS),
       leftOut: list(raw.leftOut).slice(0, 6).map(x => ({ what: str(x && x.what, 80), quote: q(x && x.quote), why: str(x && x.why, 200) })).filter(x => x.what),
       unsure: list(raw.unsure).slice(0, 6).map(x => ({ what: str(x && x.what, 220), took: str(x && x.took, 220) })).filter(x => x.what),
-      seed: clamp(int(raw.seed, 1), 1, 9999)
+      seed: clamp(int(raw.seed, 1), 1, 9999), fields, ranges, shocks
     };
   }
   // what the model runs on
-  const toRun = q => ({ lanes: q.lanes.map(l => l.lane), starts: q.starts, people: q.people.map(p => p.person), years: q.length, ai: q.ai.on, shift: q.ai.on ? q.ai.shift : 0, seed: q.seed });
+  const toRun = q => ({ lanes: q.lanes.map(l => l.lane), starts: q.starts, people: q.people.map(p => p.person), years: q.length, ai: q.ai.on, shift: q.ai.on ? q.ai.shift : 0, seed: q.seed, fields: q.fields || [], ranges: q.ranges || [], shocks: q.shocks || [] });
 
   function prompt(text) {
     return [
