@@ -6,5 +6,5 @@ const at = p => new URL(p, import.meta.url), b = await chromium.launch(), pg = a
 await pg.goto(at('../index.html').href);
 await pg.evaluate(() => document.fonts.ready);
 await pg.addStyleTag({ content: 'section{margin:0;padding:20px}.top{display:none!important}' });
-for (const n of ['start', 'shock', 'entry', 'people', 'moves', 'luck', 'claims']) await pg.locator('#f-' + n).screenshot({ path: at('../pictures/' + n + '.png').pathname });
+for (const n of ['start', 'waves', 'shock', 'entry', 'people', 'moves', 'luck', 'claims']) await pg.locator('#f-' + n).screenshot({ path: at('../pictures/' + n + '.png').pathname });
 await b.close();

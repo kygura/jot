@@ -20,7 +20,15 @@ New runs don't belong in this folder. Send them to `/api/mcp` or `/api/runs` (se
 
 ## The model (`model.js`)
 
-One person walks one lane, quarter by quarter. In the audience lanes (music, following, writing, own software, athletics) they keep trying until a living arrives or they stop. In the job lanes they learn, look, then work. The same person meets the same luck with and without AI, so the gap between the two is AI alone.
+One person walks one lane, quarter by quarter. In the audience lanes (music, following, writing, own software, athletics, crypto trading) they keep trying until a living arrives or they stop. In the job lanes they learn, look, then work. The same person meets the same luck with and without AI, so the gap between the two is AI alone.
+
+## Waves
+
+No wave is written into the model. A query names where to look and `api/_lib/live.js` fetches it for that run: Wikipedia page views (attention, from mid-2015), MusicBrainz releases by genre tag (how crowded it got) or a FRED series such as Bitcoin's price. Hiring demand is fetched the same way. The curve's shape and dates come from the source. How much a wave helps someone riding it is a guess, with its range in `PARAMS`.
+
+The browser can't reach these sources itself, so a page opened as a file runs new waves only from figures already stored.
+
+## Ranges and verdicts
 
 Every number is a low to high range in `PARAMS`, marked as sourced, a judgement a source points towards (`leaning`), or a guess (`assumption`). Most are not sourced. Each batch draws many versions from those ranges, so results come out as a spread.
 
@@ -37,5 +45,5 @@ Raise `VERSION` when a change would give the same query a different result. Save
 
 ## Tools
 
-- `node tools/run.mjs runs/two-paths.json` reruns the stored batch (about 30 seconds) and writes `runs/two-paths.js`.
+- `node tools/run.mjs runs/two-paths.json` reruns the stored batch (about a minute, and it fetches fresh figures, so results can shift a little) and writes `runs/two-paths.js`.
 - `node tools/pictures.mjs` retakes `pictures/` from the page. Needs Playwright.

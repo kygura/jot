@@ -11,11 +11,12 @@ const quote = S('Copied word for word from text, or empty.');
 const QUERY = obj({
   title: S('Under 8 words, plain.'),
   lanes: arr(obj({ lane: S('One of: ' + ENUM.lanes.join(', ') + ', or the id of an added field.'), quote }, ['lane']), 'Built-in lanes to run. Added fields run without being listed.'),
-  starts: arr({ type: 'integer' }, 'Start years, 2018 to 2025. All of them if left out.'), length: N('Years per run, 2 to 8. 6 if left out.'),
+  starts: arr({ type: 'integer' }, 'Start years, 2008 to 2025. 2018 to 2025 if left out. Go back further to reach an older wave.'), length: N('Years per run, 2 to 8. 6 if left out.'),
   people: arr(obj({ person: S('', { enum: ENUM.people }), quote }, ['person']), 'Made-up people. Free spirit, in between and methodical if left out.'),
   ai: obj({ on: { type: 'boolean' }, shift: N('Move AI’s arrival by whole years, -3 to 3.'), quote }),
   views: arr(S('', { enum: ENUM.views })), claims: arr(obj({ test: S('', { enum: ENUM.tests }), quote }, ['test']), 'Claims in the text to test.'),
   leftOut: arr(obj({ what: S(), quote, why: S() }, ['what'])), unsure: arr(obj({ what: S(), took: S() }, ['what'])), seed: N('1 to 9999. Same query and seed, same result.'),
+  waves: arr(obj({ name: S(), lane: S('The lane it belongs to.'), from: S('', { enum: ['wikipedia', 'musicbrainz', 'fred'] }), key: S('Article title, genre tag or series id. See waveSources in describe_model.'), read: S('growth for prices, level for the rest.', { enum: ['level', 'growth'] }), quote }, ['name', 'lane', 'from', 'key']), 'Waves to fetch for this run, at most 6. Send where to look, never figures.'),
   ranges: arr(obj({ id: S('A range id from describe_model.'), lo: N('Low end.'), hi: N('High end.'), ...basis }, ['id', 'lo', 'hi']), 'Changes to the model’s figures, for this run only.'),
   fields: arr(obj({
     id: S('Short id, saved as x-<id>.'), name: S(), path: S('arts and science count towards those sides; other stands alone.', { enum: ENUM.paths }), kind: S('crowd: an audience decides. job: learn, look, work.', { enum: ['crowd', 'job'] }),
@@ -28,7 +29,7 @@ const QUERY = obj({
 const RO = { readOnlyHint: true, openWorldHint: false };
 const TOOLS = [
   { name: 'describe_model', title: 'Describe the model', description: 'Lists the lanes, made-up people, claims it can test, and every range with its basis and sources. Read it before changing ranges or adding fields.', inputSchema: obj({}), annotations: RO },
-  { name: 'run_simulation', title: 'Run a simulation', description: 'Runs thousands of made-up lives through life paths and saves the run. Returns odds by lane, start year and temperament, a verdict per claim, and a page to open. Put the person’s own words in text and your structured reading in query. Leave names and private details out of both. Report what notes says was changed, and don’t present guesses as findings.', inputSchema: obj({ text: S('The request in the person’s own words.'), query: QUERY, worlds: N('Versions of the unknowns, 20 to 200. 100 if left out.'), people: N('Lives per version, 10 to 100. 40 if left out.') }, ['text', 'query']), annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
+  { name: 'run_simulation', title: 'Run a simulation', description: 'Runs thousands of made-up lives through life paths and saves the run. Fetches hiring demand and the named waves live, so it can take a minute or more. Returns odds by lane, start year, most active years, wave and temperament, a verdict per claim, and a page to open. Put the person’s own words in text and your structured reading in query. Leave names and private details out of both. Report what notes says was changed, and don’t present guesses as findings.', inputSchema: obj({ text: S('The request in the person’s own words.'), query: QUERY, worlds: N('Versions of the unknowns, 20 to 200. 100 if left out.'), people: N('Lives per version, 10 to 100. 40 if left out.') }, ['text', 'query']), annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
   { name: 'get_run', title: 'Get a run', description: 'Reads a saved run by id: its text, query and results in brief. Pass basis: true for every range it used.', inputSchema: obj({ id: S(), basis: { type: 'boolean' } }, ['id']), annotations: RO },
   { name: 'list_runs', title: 'List runs', description: 'The most recent saved runs, newest day first.', inputSchema: obj({ limit: N('1 to 30. 10 if left out.') }), annotations: RO }
 ];

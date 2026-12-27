@@ -178,6 +178,7 @@ const IntentSchema = z.object({
   title: z.string(), lanes: quoted('lane', INTENT.LANES), yearsFrom: z.number(), yearsTo: z.number(), yearsQuote: z.string(),
   starts: z.array(z.number()), length: z.number(), people: quoted('person', INTENT.PEOPLE),
   ai: z.object({ on: z.boolean(), shift: z.number(), quote: z.string() }), views: z.array(z.enum(Object.keys(INTENT.VIEWS))),
+  waves: z.array(z.object({ name: z.string(), lane: z.enum(INTENT.LANES), from: z.enum(INTENT.FROM), key: z.string(), read: z.enum(['level', 'growth']), quote: z.string() })),
   claims: quoted('test', INTENT.TESTS), leftOut: z.array(z.object({ what: z.string(), quote: z.string(), why: z.string() })),
   unsure: z.array(z.object({ what: z.string(), took: z.string() }))
 });

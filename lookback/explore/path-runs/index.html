@@ -63,7 +63,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:11px var
 const R = LOOKBACK_RUNS, I = LOOKBACK_INTENT, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pc = x => { const y = x * 100; return (y === 0 ? '0' : y < 0.05 ? '<0.1' : y < 9.95 ? y.toFixed(1) : Math.round(y)) + '%'; };
-let text = LOOKBACK_STORED.text, query = LOOKBACK_STORED.query, ran = query, result = LOOKBACK_STORED.result, pickLane = null, pickStart = null, busy = false, saved = null; // saved: a run loaded from the server
+let text = LOOKBACK_STORED.text, query = LOOKBACK_STORED.query, ran = query, result = LOOKBACK_STORED.result, pickLane = null, pickStart = null, busy = false, saved = null, data = LOOKBACK_STORED.data; // saved: a run the server ran or loaded. data: what the run on screen fetched
 const laneList = q => R.setup(I.toRun(q)).lanes, off = () => ran.ai.on && !(ran.shocks || []).length ? 'Without AI' : 'Without ' + (ran.ai.on ? 'AI or ' : '') + 'the added shocks', cmp = () => ran.ai.on || (ran.shocks || []).length > 0;
 
 // ---- the query
@@ -71,10 +71,10 @@ const say = q => q ? ' <q>' + esc(q) + '</q>' : '';
 function drawQuery() {
   const chip = (g, id, name, on, tip) => '<button class="chip" data-g="' + g + '" data-id="' + esc(id) + '" aria-pressed="' + !!on + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(name) + '</button>';
   const has = (a, k, v) => a.find(x => x[k] === v), opt = (a, v) => a.map(([x, t]) => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + t + '</option>').join('');
-  const all = laneList(query), extra = [['fields', 'Added fields', x => x.name], ['ranges', 'Changed figures', x => R.PARAMS.find(p => p.id === x.id).what.split(/\.(?: |$)/)[0] + ', ' + x.lo + ' to ' + x.hi], ['shocks', 'Added shocks', x => x.name + ', from ' + Math.floor(x.from)]].filter(([k]) => (query[k] || []).length);
+  const all = laneList(query), extra = [['waves', 'Waves', x => x.name + ' for ' + (all.find(l => l.id === x.lane) || {}).name + ', looked up on ' + ({ wikipedia: 'Wikipedia', musicbrainz: 'MusicBrainz', fred: 'FRED' })[x.from]], ['fields', 'Added fields', x => x.name], ['ranges', 'Changed figures', x => R.PARAMS.find(p => p.id === x.id).what.split(/\.(?: |$)/)[0] + ', ' + x.lo + ' to ' + x.hi], ['shocks', 'Added shocks', x => x.name + ', from ' + Math.floor(x.from)]].filter(([k]) => (query[k] || []).length);
   $('query').innerHTML = '<dl class="q">' +
     Object.entries(R.PATHS).filter(([p]) => all.some(l => l.path === p)).map(([p, n]) => '<dt>' + n + '</dt><dd>' + all.filter(l => l.path === p).map(l => { const h = has(query.lanes, 'lane', l.id); return chip('lane', l.id, l.name, h, h && h.quote && '“' + h.quote + '”'); }).join('') + '</dd>').join('') +
-    '<dt>Start years</dt><dd>' + Array.from({ length: I.YMAX - I.YMIN }, (_, i) => I.YMIN + i).map(y => chip('start', y, y, query.starts.includes(y))).join('') + '</dd>' +
+    '<dt>Start years</dt><dd>' + Array.from({ length: I.YMAX - Math.min(I.FIRST, ...query.starts) }, (_, i) => Math.min(I.FIRST, ...query.starts) + i).map(y => chip('start', y, y, query.starts.includes(y))).join('') + '</dd>' +
     '<dt>Made-up people</dt><dd>' + R.PEOPLE.map(p => chip('person', p.id, p.name, has(query.people, 'person', p.id), p.note)).join('') + '</dd>' +
     '<dt>AI</dt><dd><select data-s="shift" aria-label="When AI arrives">' + opt([['off', 'Never arrives'], [-3, '3 years earlier'], [-2, '2 years earlier'], [-1, '1 year earlier'], [0, 'As it happened (November 2022)'], [1, '1 year later'], [2, '2 years later'], [3, '3 years later']], query.ai.on ? query.ai.shift : 'off') + '</select></dd>' +
     '<dt>Each run lasts</dt><dd><select data-s="length" aria-label="Years per run">' + opt([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' years']), query.length) + '</select></dd>' +
@@ -120,11 +120,21 @@ $('read').onclick = async () => {
   try { const { q, by } = await readText(t); if (!q.lanes.length) $('readBy').textContent = by + ' No lane was recognised, so the query below is unchanged.'; else { query = q; $('readBy').textContent = by; } drawQuery(); }
   finally { $('read').disabled = false; }
 };
-$('run').onclick = () => {
-  busy = true; drawQuery(); const q = query, b = R.batch(I.toRun(q), { worlds: 80, people: 24 }); $('prog').textContent = 'Running…';
+function show(d) { saved = d; ran = query = d.query; result = d.result; data = d.data || []; pickLane = pickStart = null; drawQuery(); drawResult(); }
+$('run').onclick = async () => {
+  busy = true; drawQuery(); const q = query, t = $('text').value; $('prog').textContent = 'Fetching live figures and running. This can take a minute…';
+  if (/^https?:$/.test(location.protocol)) try { // the server fetches, runs and saves
+    const r = await fetch('/api/runs?full=1', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: t, query: q }) }), d = await r.json();
+    if (r.ok && d.result) { busy = false; show(d); $('prog').textContent = 'Done.' + (d.saved ? ' Saved as run ' + d.id + '.' : '') + ' ' + d.notes.join(' '); return; }
+  } catch (e) { /* no server here: run in the page */ }
+  // no server, so nothing can be fetched: use what the run on screen fetched, where it asks for the same thing
+  const same = w => data.find(d => d.id !== 'postings' && d.from === w.from && d.key === w.key && d.points.length), jobs = data.find(d => d.id === 'postings');
+  const used = (jobs ? [jobs] : []).concat(q.waves.map((w, i) => same(w) && { ...same(w), id: 'wave' + i, name: w.name, lane: w.lane, read: w.read }).filter(Boolean)), lost = q.waves.filter(w => !same(w)).map(w => w.name);
+  const word = 'This page can’t fetch here' + (used.length ? ', so it reused figures from ' + used[0].at.slice(0, 10) : ', so hiring is held level') + (lost.length ? ' and left out ' + lost.join(', ') : '') + '.';
+  const b = R.batch(I.toRun(q, used), { worlds: 80, people: 16 }); $('prog').textContent = 'Running…';
   const go = () => {
     const p = b.step(); if (p !== null) { $('prog').textContent = 'Running… ' + Math.round(p * 100) + '%'; return setTimeout(go); }
-    result = b.result(); ran = q; saved = null; busy = false; pickLane = pickStart = null; $('prog').textContent = 'Done. Results are below.'; drawQuery(); drawResult();
+    result = b.result(); ran = q; data = used; saved = null; busy = false; pickLane = pickStart = null; $('prog').textContent = 'Done. ' + word; drawQuery(); drawResult();
   };
   setTimeout(go, 20);
 };
@@ -171,7 +181,7 @@ function figShock() {
     for (let y = Math.ceil(y0); y <= y1; y += 2) s += '<text x="' + X(y) + '" y="' + (h - 2) + '" text-anchor="middle">' + y + '</text>';
     return '<div><p class="cap">' + esc(l.name) + '</p>' + s + '</svg></div>';
   };
-  const ls = [result.lanes.find(l => l.kind === 'job'), result.lanes.find(l => l.kind === 'crowd')].filter(Boolean).map(l => R.setup(I.toRun(ran)).lane[l.id]);
+  const ls = [result.lanes.find(l => l.kind === 'job'), result.lanes.find(l => l.kind === 'crowd')].filter(Boolean).map(l => R.setup(I.toRun(ran, data)).lane[l.id]);
   return '<section id="f-shock"><h2>Where AI arrived in each run</h2><p class="note">Each row is one start year. ChatGPT came out in November 2022' + (ran.ai.shift ? '; this run moves it ' + Math.abs(ran.ai.shift) + (Math.abs(ran.ai.shift) === 1 ? ' year ' : ' years ') + (ran.ai.shift < 0 ? 'earlier' : 'later') : '') + '.</p><div class="lg"><span><i style="background:var(--idle)"></i>Studying, or making work for an audience</span>' + (ls.some(l => l.kind === 'job') ? '<span><i style="background:var(--lite)"></i>Looking for work or working</span>' : '') + '</div><div class="two">' + ls.map(one).join('') + '</div></section>';
 }
 function figEntry() {
@@ -193,12 +203,24 @@ function figPeople() {
 function figMoves() {
   if (!result.split || !result.split.length || !result.split[0].startX) return '';
   const max = Math.max(...result.split.flatMap(s => [s.startX, s.temperX, s.laneX || 1])), w = 440, l0 = 120, X = v => (v - 1) / (max - 1 || 1) * (w - l0 - 50);
-  return '<section id="f-moves"><h2>What moves the odds most</h2><p class="note">The best choice against the worst, as a multiple. 1× means the choice changes nothing.</p><div class="two">' + result.split.map(s => { const r = [['Start year', s.startX], ['Temperament', s.temperX], ['Which lane', s.laneX]].filter(x => x[1]); return '<div><p class="cap">' + R.PATHS[s.path] + '</p><svg viewBox="0 0 ' + w + ' ' + r.length * 28 + '" role="img" aria-label="' + r.map(x => x[0] + ' ' + x[1].toFixed(1) + '×').join(', ') + '"><line x1="' + l0 + '" x2="' + l0 + '" y1="0" y2="' + r.length * 28 + '" stroke="var(--rule)"/>' + r.map(([n, v], i) => '<text x="0" y="' + (i * 28 + 18) + '" style="font-size:12px;fill:var(--ink)">' + n + '</text><path d="M' + l0 + ' ' + (i * 28 + 6) + 'h' + Math.max(0, X(v) - 4) + 'q4 0 4 4v8q0 4-4 4h-' + Math.max(0, X(v) - 4) + 'z" fill="var(--s1)"/><text class="v" x="' + (l0 + X(v) + 10) + '" y="' + (i * 28 + 18) + '">' + v.toFixed(1) + '×</text>').join('') + '</svg></div>'; }).join('') + '</div></section>';
+  return '<section id="f-moves"><h2>What moves the odds most</h2><p class="note">The best choice against the worst, as a multiple. 1× means the choice changes nothing. The wave bar is catching one against not, and its size rests on a guess.</p><div class="two">' + result.split.map(s => { const r = [['Start year', s.startX], ['Busiest years', s.activeX], ['Catching a wave', s.waveX], ['Temperament', s.temperX], ['Which lane', s.laneX]].filter(x => x[1]); return '<div><p class="cap">' + R.PATHS[s.path] + '</p><svg viewBox="0 0 ' + w + ' ' + r.length * 28 + '" role="img" aria-label="' + r.map(x => x[0] + ' ' + x[1].toFixed(1) + '×').join(', ') + '"><line x1="' + l0 + '" x2="' + l0 + '" y1="0" y2="' + r.length * 28 + '" stroke="var(--rule)"/>' + r.map(([n, v], i) => '<text x="0" y="' + (i * 28 + 18) + '" style="font-size:12px;fill:var(--ink)">' + n + '</text><path d="M' + l0 + ' ' + (i * 28 + 6) + 'h' + Math.max(0, X(v) - 4) + 'q4 0 4 4v8q0 4-4 4h-' + Math.max(0, X(v) - 4) + 'z" fill="var(--s1)"/><text class="v" x="' + (l0 + X(v) + 10) + '" y="' + (i * 28 + 18) + '">' + v.toFixed(1) + '×</text>').join('') + '</svg></div>'; }).join('') + '</div></section>';
+}
+// the waves a run fetched, and what catching one did
+function figWaves() {
+  const ws = data.filter(d => d.lane); if (!ws.length) return '';
+  const w = 280, h = 130, y0 = Math.min(2015, ran.starts[0]), y1 = new Date(data[0].at).getUTCFullYear() + 1, X = t => (t - y0) / (y1 - y0) * w;
+  const one = d => {
+    const l = result.lanes.find(z => z.id === d.lane), z = l && l.caught, head = '<p class="cap">' + esc(d.name) + ' <span class="note">' + esc(l ? l.name : d.lane) + '</span></p>'; if (!d.points.length) return '<div>' + head + '<p class="note">Couldn’t be fetched: ' + esc(d.missing) + ' Nobody rides it in this run.</p></div>';
+    const hs = R.height(d).filter(p => p[0] >= y0), Y = v => 104 - v * 90, bars = z ? [['Caught early', z.early], ['Joined late', z.late], ['No wave', z.none]].filter(b => b[1] !== null) : [], m = Math.max(...bars.map(b => b[1]), 1e-9);
+    return '<div>' + head + '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(d.name + ' over time, highest in ' + Math.floor(hs.reduce((a, b) => (b[1] > a[1] ? b : a))[0])) + '"><rect x="' + X(ran.starts[0] + 0.7) + '" y="110" width="' + (X(ran.starts[ran.starts.length - 1] + 0.7) - X(ran.starts[0] + 0.7) + 2) + '" height="4" rx="2" fill="var(--idle)" data-tip="Start years tried"/><line x1="0" x2="' + w + '" y1="104" y2="104" stroke="var(--rule)"/><path d="' + hs.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('') + '" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round"/>' + [y0, Math.round((y0 + y1) / 2), y1 - 1].map((y, i) => '<text x="' + X(y) + '" y="' + (h - 3) + '" text-anchor="' + (i ? 'middle' : 'start') + '">' + y + '</text>').join('') + '</svg>' +
+      (z ? '<svg viewBox="0 0 280 ' + bars.length * 22 + '" style="margin-top:8px" role="img" aria-label="' + bars.map(b => b[0] + ' ' + pc(b[1])).join(', ') + '">' + bars.map((b, i) => '<text x="0" y="' + (i * 22 + 14) + '" style="fill:var(--ink)">' + b[0] + '</text><rect x="86" y="' + (i * 22 + 4) + '" width="' + Math.max(2, b[1] / m * 145) + '" height="12" rx="3" fill="var(--' + (i === bars.length - 1 ? 'off' : 's1') + ')"/><text class="v" x="' + (92 + Math.max(2, b[1] / m * 145)) + '" y="' + (i * 22 + 14) + '">' + pc(b[1]) + '</text>').join('') + '</svg><p class="note">' + (z.starts.length ? (z.starts.length === ran.starts.length ? 'Still ahead for every start year tried.' : 'Still ahead for starts in ' + z.starts.join(', ') + '. Already past its top for the rest.') : 'Already past its top for every start year tried, so nobody could catch it early.') + '</p>' : '') + '</div>';
+  };
+  return '<section id="f-waves"><h2>Catching a wave</h2><p class="note">Each wave as fetched for this run, against its own highest point. The bars are the odds of a living. The dates are data. How much a wave lifts anyone is a guess, because no source gives it. The grey strip marks the start years.</p><div class="grid">' + ws.map(one).join('') + '</div></section>';
 }
 const ST = [['idle', 'Studying, or no money from it yet'], ['look', 'Looking for a job'], ['idle', ''], ['lite', 'Some money from it'], ['s1', 'A living from it'], ['faint', 'Left']];
 function figLuck() {
   const lane = ran.lanes.some(l => l.lane === pickLane) ? pickLane : (pickLane = ran.lanes[0].lane), start = ran.starts.includes(pickStart) ? pickStart : (pickStart = ran.starts[0]);
-  const n = 40, runs = R.singles(I.toRun(ran), lane, start, n), Q = ran.length * 4, w = 440, l0 = 0, rh = 9, X = q => l0 + q / Q * (w - l0);
+  const n = 40, runs = R.singles(I.toRun(ran, data), lane, start, n), Q = ran.length * 4, w = 440, l0 = 0, rh = 9, X = q => l0 + q / Q * (w - l0);
   runs.sort((a, b) => (b.state === 4) - (a.state === 4) || b.onPath - a.onPath);
   const strip = runs.map((r, i) => { let s = '', a = 0; for (let q = 1; q <= Q; q++) if (q === Q || r.trace[q] !== r.trace[a]) { s += '<rect x="' + X(a) + '" y="' + i * rh + '" width="' + (X(q) - X(a) - 1) + '" height="7" fill="var(--' + ST[r.trace[a]][0] + ')"/>'; a = q; } return '<g data-tip="' + esc(r.who + '\n' + (r.first >= 0 ? 'First living after ' + (r.first / 4).toFixed(1) + ' years' : 'Never reached a living') + (r.leftAt >= 0 ? '\nLeft after ' + (r.leftAt / 4).toFixed(1) + ' years' : '')) + '">' + s + '</g>'; }).join('');
   const got = runs.filter(r => r.state === 4).length;
@@ -211,14 +233,14 @@ function claims() {
   return '<section id="f-claims"><h2>The claims, tested</h2><p class="note">Open: some versions of the unknowns say yes, others no. Built in: the answer mostly follows from a range the model was given, so it isn’t evidence.</p>' + ids.map(id => { const t = result.tests[id], v = VD[t.verdict]; return '<div class="cl"><div class="vd">' + v[0] + ' ' + v[1] + (t.holds !== null ? '<small>true in ' + Math.round(t.holds * 100) + '% of versions</small>' : '') + '</div><div><b>' + esc(t.title) + '</b>' + (said[id] ? ' <span class="note">“' + esc(said[id]) + '”</span>' : '') + '<p>' + esc(t.text) + '</p>' + (t.rests ? '<p class="note">' + esc(t.rests) + '</p>' : '') + '</div></div>'; }).join('') + '</section>';
 }
 function assumptions() {
-  const PS = saved ? saved.basis : R.setup(I.toRun(ran)).params, c = k => PS.filter(p => p.basis === k).length, f = (p, x) => (p.what.includes('Yearly') ? Math.round(x).toLocaleString('en-US') : x);
-  return '<section id="f-basis"><h2>What the runs rest on</h2><p class="note">' + PS.length + ' ranges: ' + c('sourced') + ' come straight from a source, ' + c('leaning') + ' are judgements a source points towards, and ' + c('assumption') + ' are guesses. Money is US dollars and the job data is American.</p><details><summary>Every range and source</summary><div class="tw"><table><tr><th>What</th><th>Range</th><th>Basis</th><th>Source</th></tr>' + PS.map(p => '<tr><td>' + esc(p.what) + '</td><td style="white-space:nowrap">' + f(p, p.lo) + ' to ' + f(p, p.hi) + '</td><td>' + ({ sourced: 'Sourced', leaning: 'Judgement', assumption: 'Guess' })[p.basis] + '</td><td>' + (/^https:\/\//.test(p.source || '') ? '<a href="' + esc(p.source) + '" rel="noopener" target="_blank">' + esc(p.source.split('/')[2]) + '</a>' : '') + (p.src || []).filter(s => R.SRC[s]).map(s => R.SRC[s][1] ? '<a href="' + esc(R.SRC[s][1]) + '" rel="noopener" target="_blank">' + esc(R.SRC[s][0]) + '</a>' : esc(R.SRC[s][0])).join('; ') + '</td></tr>').join('') + '</table></div></details></section>';
+  const PS = saved ? saved.basis : R.setup(I.toRun(ran, data)).params, c = k => PS.filter(p => p.basis === k).length, f = (p, x) => (p.what.includes('Yearly') ? Math.round(x).toLocaleString('en-US') : x);
+  return '<section id="f-basis"><h2>What the runs rest on</h2><p class="note">' + PS.length + ' ranges: ' + c('sourced') + ' come straight from a source, ' + c('leaning') + ' are judgements a source points towards, and ' + c('assumption') + ' are guesses. Money is US dollars and the job data is American.</p>' + (data.length ? '<h3>Fetched for this run</h3><div class="tw"><table><tr><th>What</th><th>From</th><th>When</th><th>Covers</th></tr>' + data.map(d => '<tr><td>' + esc(d.name) + '</td><td>' + (/^https:\/\//.test(d.page || '') ? '<a href="' + esc(d.page) + '" rel="noopener" target="_blank">' + esc(d.source) + '</a>' : esc(d.source)) + '</td><td>' + esc(d.at.slice(0, 16).replace('T', ' ')) + ' UTC</td><td>' + (d.points.length ? Math.floor(d.points[0][0]) + ' to ' + Math.floor(d.points[d.points.length - 1][0]) : 'Not fetched: ' + esc(d.missing)) + '</td></tr>').join('') + '</table></div>' : '') + '<details><summary>Every range and source</summary><div class="tw"><table><tr><th>What</th><th>Range</th><th>Basis</th><th>Source</th></tr>' + PS.map(p => '<tr><td>' + esc(p.what) + '</td><td style="white-space:nowrap">' + f(p, p.lo) + ' to ' + f(p, p.hi) + '</td><td>' + ({ sourced: 'Sourced', leaning: 'Judgement', assumption: 'Guess' })[p.basis] + '</td><td>' + (/^https:\/\//.test(p.source || '') ? '<a href="' + esc(p.source) + '" rel="noopener" target="_blank">' + esc(p.source.split('/')[2]) + '</a>' : '') + (p.src || []).filter(s => R.SRC[s]).map(s => R.SRC[s][1] ? '<a href="' + esc(R.SRC[s][1]) + '" rel="noopener" target="_blank">' + esc(R.SRC[s][0]) + '</a>' : esc(R.SRC[s][0])).join('; ') + '</td></tr>').join('') + '</table></div></details></section>';
 }
 function drawResult() {
   $('title').textContent = ran.title;
   const old = saved && saved.version !== R.VERSION; // the model moved on: single lives can't be replayed the same way
   $('sub').textContent = result.lives.toLocaleString('en-US') + ' made-up lives across ' + result.worlds + ' versions of what nobody knows for sure. Use it to compare paths. It can’t predict anyone’s life.' + (saved ? ' Saved ' + saved.at.slice(0, 10) + ', run ' + saved.id + ', seed ' + ran.seed + '.' : '');
-  const v = { start: figStart, ai: () => figShock() + figEntry(), people: () => figPeople() + figMoves(), luck: () => old ? '' : '<div id="luck">' + figLuck() + '</div>' };
+  const v = { start: () => figStart() + figWaves(), ai: () => figShock() + figEntry(), people: () => figPeople() + figMoves(), luck: () => old ? '' : '<div id="luck">' + figLuck() + '</div>' };
   $('out').innerHTML = ['start', 'ai', 'people', 'luck'].filter(k => ran.views.includes(k)).map(k => v[k]()).join('') + claims() + assumptions();
 }
 $('out').addEventListener('change', e => { if (e.target.id !== 'pl' && e.target.id !== 'ps') return; const id = e.target.id; pickLane = $('pl').value; pickStart = +$('ps').value; $('luck').innerHTML = figLuck(); $(id).focus(); });
@@ -229,7 +251,7 @@ document.addEventListener('pointermove', e => { const t = e.target.closest && e.
 $('text').value = text; drawResult();
 // a saved run: ?run=<id>
 const runId = new URLSearchParams(location.search).get('run');
-if (runId) { $('title').textContent = 'Loading the run…'; $('out').innerHTML = ''; fetch('/api/runs?id=' + encodeURIComponent(runId)).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The run couldn’t be loaded.'); return d; }).then(d => { saved = d; ran = query = d.query; result = d.result; pickLane = pickStart = null; $('text').value = d.text; drawQuery(); drawResult(); }).catch(e => { $('title').textContent = 'No run to show'; $('sub').textContent = e.message; }); }
+if (runId) { $('title').textContent = 'Loading the run…'; $('out').innerHTML = ''; fetch('/api/runs?id=' + encodeURIComponent(runId)).then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'The run couldn’t be loaded.'); return d; }).then(d => { $('text').value = d.text; show(d); }).catch(e => { $('title').textContent = 'No run to show'; $('sub').textContent = e.message; }); }
 if (location.hash.startsWith('#q=')) try { const q = I.norm(JSON.parse(decodeURIComponent(location.hash.slice(3))), ''); if (q.lanes.length) { query = q; $('text').value = ''; $('prog').textContent = 'Query loaded from the link. The results below are the stored run until you press Run.'; } } catch (e) { $('prog').textContent = 'The query in the link couldn’t be read.'; }
 drawQuery();
 </script></body></html>

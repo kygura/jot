@@ -1,6 +1,6 @@
 {
  "readBy": "Claude, in the session that built this page",
- "text": "Compare two life paths over the last 8 years: the arts and the sciences. The arts means trying to make it on your own as a music producer, as a rapper or musician, by building an online following, or as a writer. The sciences means computer science, mathematics and other work that rewards strong logic, including software engineers who taught themselves. Show how AI has affected each one. Add athletics as an extra lane.\n\nClaims to test. Music is high risk with slow feedback. It takes more discipline than the sciences, though they need some too. Some temperaments aren't made for it, but it is more satisfying for a free spirit. Luck makes the slow feedback harsher. AI either drains artists or empowers the ones who care less about the craft. AI has closed the job market to new software engineers. People who build their own software now ship much faster. The gains go mostly to the few who hold the keys. Timing matters most. AI has replaced structured intellectual work, while creative, self-directed work resists capture.\n\nLeave out high-risk investing, that is a separate thing.",
+ "text": "Compare two life paths over the last 8 years: the arts and the sciences. The arts means trying to make it on your own as a music producer, as a rapper or musician, by building an online following, or as a writer. The sciences means computer science, mathematics and other work that rewards strong logic, including software engineers who taught themselves. Show how AI has affected each one. Add athletics as an extra lane, and crypto trading as another, counted in neither path.\n\nClaims to test. Music is high risk with slow feedback. It takes more discipline than the sciences, though they need some too. Some temperaments aren't made for it, but it is more satisfying for a free spirit. Luck makes the slow feedback harsher. AI either drains artists or empowers the ones who care less about the craft. AI has closed the job market to new software engineers. People who build their own software now ship much faster. The gains go mostly to the few who hold the keys. Timing matters most, in three ways: the year you start, the leverage you have in your most active years, and catching a wave, like the cloud rap era, the phonk wave or a crypto bull run. AI has replaced structured intellectual work, while creative, self-directed work resists capture.",
  "reading": {
   "title": "The arts or the sciences, 2018 to 2026",
   "lanes": [
@@ -39,6 +39,10 @@
    {
     "lane": "athlete",
     "quote": "Add athletics as an extra lane"
+   },
+   {
+    "lane": "trader",
+    "quote": "crypto trading as another, counted in neither path"
    }
   ],
   "yearsFrom": 2018,
@@ -83,7 +87,15 @@
   "claims": [
    {
     "test": "timing",
-    "quote": "Timing matters most"
+    "quote": "the year you start"
+   },
+   {
+    "test": "active",
+    "quote": "the leverage you have in your most active years"
+   },
+   {
+    "test": "wave",
+    "quote": "catching a wave"
    },
    {
     "test": "slow",
@@ -122,21 +134,45 @@
     "quote": "AI has replaced structured intellectual work, while creative, self-directed work resists capture"
    }
   ],
-  "leftOut": [
-   {
-    "what": "High-risk investing",
-    "quote": "Leave out high-risk investing, that is a separate thing",
-    "why": "Set aside in the text, so it isn’t in any lane."
-   }
-  ],
+  "leftOut": [],
   "unsure": [
    {
+    "what": "“Leverage in your most active years” could mean several things.",
+    "took": "Everyone gets two busier years with the same total effort. Leverage is how much further those years go depending on when they fall."
+   },
+   {
     "what": "“Timing matters most” doesn’t say more than what.",
-    "took": "More than temperament, tested on the odds of a living."
+    "took": "More than temperament, for each of the three."
    },
    {
     "what": "How long each run should last isn’t said.",
     "took": "Six years, so a four-year degree still leaves two for work. Starts from 2021 run past today, on assumptions."
+   }
+  ],
+  "waves": [
+   {
+    "name": "Cloud rap",
+    "lane": "artist",
+    "from": "wikipedia",
+    "key": "Cloud rap",
+    "read": "level",
+    "quote": "the cloud rap era"
+   },
+   {
+    "name": "Phonk",
+    "lane": "producer",
+    "from": "wikipedia",
+    "key": "Phonk",
+    "read": "level",
+    "quote": "the phonk wave"
+   },
+   {
+    "name": "Bitcoin bull runs",
+    "lane": "trader",
+    "from": "fred",
+    "key": "CBBTCUSD",
+    "read": "growth",
+    "quote": "a crypto bull run"
    }
   ]
  }

@@ -61,7 +61,9 @@ Setup, once:
 2. Connect a Blob store, as above. Without one, runs still answer but aren't saved.
 3. On claude.ai, add a custom connector with the URL `https://<your site>/api/mcp`. Choose request headers for sign-in and add `Authorization` with the value `Bearer <the key>`, or `x-api-key` with the key alone.
 
-A query can add to the model for its own run: `ranges` change a figure, `fields` describe a new lane, `shocks` describe an event that moves the odds. `notes` in the answer says what was dropped or changed on the way in. There is no rate limit beyond the key, and one request is capped at about 6 million lives.
+A query can add to the model for its own run: `ranges` change a figure, `fields` describe a new lane, `shocks` describe an event that moves the odds. `notes` in the answer says what was dropped or changed on the way in. There is no rate limit beyond the key, and one request is capped at about 5 million lives.
+
+A query can also name `waves`: a lane, a source (Wikipedia page views, MusicBrainz releases by genre tag, or a FRED series) and what to look up. `api/_lib/live.js` fetches them when the run starts, along with software job postings, and the figures are saved with the run. If a source doesn't answer, the run goes ahead and `notes` says what was missing. Allow a minute or more.
 
 ## Wave data
 
