@@ -73,13 +73,20 @@ const SUIT_DOMAINS = ['writing', 'music', 'markets', 'athletics', 'ai', 'crypto'
 const VALUE_KEYS = ['money', 'freedom', 'craft', 'standing', 'health', 'people'];
 const KINDS = ['did', 'noticed', 'dropped', 'considered'];
 const CONF = ['low', 'medium', 'high'];
-const NOW = clamp((() => { const d = new Date(); return d.getFullYear() + (d.getMonth() + (d.getDate() - 1) / 31) / 12; })(), 2026.5, 2027.2);
+const yearOf = ms => { const d = new Date(ms); return d.getFullYear() + (d.getMonth() + (d.getDate() - 1) / 31) / 12; };
+// today, as a year with a fraction. Everything that says "now", and every span of years on the page, follows it.
+const NOW = yearOf(Date.now()), YEAR = Math.floor(NOW), FAR = YEAR + 9;
+// A window with no end yet was open when somebody last looked: the research, a reading, a refresh. `seen` is that day.
+const CHECKED = yearOf(Date.parse(window.LOOKBACK_CHECKED));
+const openAt = (z, seen) => z >= seen - 0.1;
+const upTo = seen => (NOW - seen <= 1 ? 'now' : 'at least ' + MON[Math.min(11, Math.floor((seen % 1) * 12))] + ' ' + Math.floor(seen));
 
 const STATIC_BETS = [];
 let BETS = [];
 let BYID = {};
 function mkBet(b, kind, home, fields, extra, path, more) {
-  return Object.assign({ id: b.id, title: b.title, a: b.open[0], z: b.open[1], kind, home, fields, extra: extra || [], bet: b, path: path || null, upd: null, row: 0, x0: 0, y: 0, ruleY: 0 }, more || {});
+  const seen = more && more.exAt ? yearOf(more.exAt) : CHECKED, on = openAt(b.open[1], seen);
+  return Object.assign({ id: b.id, title: b.title, a: b.open[0], z: on ? Math.max(b.open[1], NOW) : b.open[1], on, seen, kind, home, fields, extra: extra || [], bet: b, path: path || null, upd: null, row: 0, x0: 0, y: 0, ruleY: 0 }, more || {});
 }
 SH.forEach(s => (s.bets || []).forEach(b => STATIC_BETS.push(mkBet(b, 'shared', s.id, [s.id], [], PA[b.id]))));
 DM.forEach(d => (d.bets || []).forEach(b => STATIC_BETS.push(mkBet(b, 'domain', d.id, [d.id], [], PA[b.id]))));
@@ -88,9 +95,12 @@ const IDS = STATIC_BETS.map(b => b.id);
 const IDSET = new Set(IDS);
 BETS = STATIC_BETS.slice(); STATIC_BETS.forEach(b => { BYID[b.id] = b; });
 
-// waves -> lane intensity
+// waves -> lane intensity. The figures are fetched when the page opens (/api/waves); until then, or where a source
+// didn't answer, a lane is a plain line.
+let WAVES = null, wavesErr = '';
 function interp(points, t) {
-  if (!points || !points.length) return 0;
+  if (!points || !points.length || t < points[0][0] - 0.1) return 0;
+  const end = points[points.length - 1][0]; if (t > Math.min(NOW, end + 0.35)) return 0; // nothing is known after the last figure
   if (t <= points[0][0]) return points[0][1];
   for (let i = 1; i < points.length; i++) {
     if (t <= points[i][0]) { const p = points[i - 1], q = points[i]; return p[1] + (q[1] - p[1]) * ((t - p[0]) / (q[0] - p[0] || 1)); }
@@ -98,14 +108,12 @@ function interp(points, t) {
   return points[points.length - 1][1];
 }
 function laneWave(id) {
-  const d = DM.find(x => x.id === id);
-  const ws = (d && d.waves) || [];
+  const ws = (WAVES || []).filter(w => w.lane === id);
   return t => ws.reduce((m, w) => Math.max(m, interp(w.points, t)), 0);
 }
-function tideWave(id) { const s = SH.find(x => x.id === id); return t => interp(s && s.points, t); }
 
 // ---------------------------------------------------------------- layout (world units)
-const Y0 = 2016, Y1 = 2028.3, XS = 118, X0 = 60, ROW = 5.5, ROWE = 32;
+const Y0 = 2016, Y1 = YEAR + 2.3, XS = 118, X0 = 60, ROW = 5.5, ROWE = 32;
 const tx = y => X0 + (y - Y0) * XS;
 const WW = tx(Y1) + 24;
 const LAYOUT = { lanes: {}, tides: {}, H: 0, bandTop: 0 };
@@ -162,7 +170,7 @@ function idxYear(i) {
 }
 const dowMon = i => (idxDate(i).getUTCDay() + 6) % 7;
 const TODAY_I = (() => { const n = new Date(); return dayIdx(n.getFullYear(), n.getMonth(), n.getDate()); })();
-const CAL_Y0 = 2016, CAL_Y1 = Math.max(2026, new Date().getFullYear());
+const CAL_Y0 = 2016, CAL_Y1 = YEAR;
 const monthStartI = (y, m) => dayIdx(y, m, 1), monthEndI = (y, m) => dayIdx(y, m + 1, 1) - 1;
 const dayText = (i, yr) => { const d = idxDate(i); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (yr ? ' ' + d.getUTCFullYear() : ''); };
 function rangeText(a, b) {
@@ -265,7 +273,7 @@ function normPeriods(arr, ok) {
     if (!p || typeof p !== 'object') return null;
     const from = num(p.from, NaN), to = num(p.to, NaN), lean = num(p.lean, NaN);
     if (!Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(lean) || to <= from) return null;
-    return { from: clamp(from, 2000, 2035), to: clamp(to, 2000, 2035), lean: clamp(lean, -1, 1), label: str(p.label, 18), read: str(p.read, 260), quotes: normQuotes(p.quotes, ok, 2) };
+    return { from: clamp(from, 2000, FAR), to: clamp(to, 2000, FAR), lean: clamp(lean, -1, 1), label: str(p.label, 18), read: str(p.read, 260), quotes: normQuotes(p.quotes, ok, 2) };
   }).filter(Boolean).sort((a, b) => a.from - b.from).slice(0, 6);
 }
 function normPlaces(arr, ok) {
@@ -273,7 +281,7 @@ function normPlaces(arr, ok) {
     if (!p || typeof p !== 'object') return null;
     const where = str(p.where, 80), from = num(p.from, NaN), to = num(p.to, NaN);
     if (!where || !Number.isFinite(from) || !Number.isFinite(to)) return null;
-    const f = clamp(from, 2000, 2035), t = clamp(Math.max(to, from + 0.1), 2000, 2035), q = normQuotes(p.quotes, ok, 3);
+    const f = clamp(from, 2000, FAR), t = clamp(Math.max(to, from + 0.1), 2000, FAR), q = normQuotes(p.quotes, ok, 3);
     return { from: f, to: t, where, key: slug(where) || 'place', kind: oneOf(p.kind, PLACE_KINDS, null), quotes: q, confidence: q.length ? oneOf(p.confidence, CONF, 'low') : 'low' };
   }).filter(Boolean).sort((a, b) => a.from - b.from).slice(0, 6);
 }
@@ -291,13 +299,14 @@ function normResearched(x) {
     takes: normTakes(x.takes), leaves: str(x.leaves, 300), for: str(x.for, 340), sources: urls(x.sources, 6), confidence: oneOf(x.confidence, CONF, 'low') };
   return r.who || r.cost || r.evidenceThen || r.baseRate || r.leaves ? r : null;
 }
-function normWindow(open, minA) {
+// `at` is when the window was read, in ms: one that ran to that day had no end yet, whatever the date is now
+function normWindow(open, at) {
   const a = num(Array.isArray(open) ? open[0] : NaN, NaN), z = num(Array.isArray(open) ? open[1] : NaN, NaN);
   if (!Number.isFinite(a) || !Number.isFinite(z)) return null;
-  const A0 = clamp(a, Y0, 2027.5), Z0 = clamp(Math.max(z, A0 + 0.3), A0 + 0.3, 2027.9);
-  return [A0, z >= 2026.9 ? Math.max(Z0, 2026.95) : Z0];
+  const seen = yearOf(at || Date.now()), A0 = clamp(a, Y0, seen + 0.55), Z0 = clamp(Math.max(z, A0 + 0.3), A0 + 0.3, seen + 0.95);
+  return [A0, openAt(z, seen) ? Math.max(Z0, seen) : Z0];
 }
-function normA(raw, text) {
+function normA(raw, text, at) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('The reader sent back something I could not use.');
   const ok = quoteChecker(text), miss = [];
   // fields outside the researched seven, each with the person's own words
@@ -313,7 +322,7 @@ function normA(raw, text) {
   const xp = [];
   (Array.isArray(raw.extraPaths) ? raw.extraPaths : []).forEach(p => {
     if (!p || typeof p !== 'object') return;
-    const title = str(p.title, 90), win = normWindow(p.open), q = normQuotes(p.quotes, ok, 3);
+    const title = str(p.title, 90), win = normWindow(p.open, at), q = normQuotes(p.quotes, ok, 3);
     if (!title || !fieldOk(p.field) || !win || !q.length) return;
     let id = /^x-[a-z0-9-]{2,40}$/.test(p.id || '') ? p.id : 'x-' + (slug(title) || 'path');
     for (let n = 2; IDSET.has(id) || xp.some(x => x.id === id); n++) id = id.replace(/-\d+$/, '') + '-' + n;
@@ -326,7 +335,7 @@ function normA(raw, text) {
     const year = num(e.year, NaN); const kind = oneOf(e.kind, KINDS, null);
     if (!Number.isFinite(year) || !kind) return null;
     const q = str(e.quote, 240);
-    return { year: clamp(year, 2000, 2035), field: fieldOk(e.field) ? e.field : 'other', kind, pathId: pathOk(e.pathId) ? e.pathId : null, quote: q && ok(q) ? q : '' };
+    return { year: clamp(year, 2000, FAR), field: fieldOk(e.field) ? e.field : 'other', kind, pathId: pathOk(e.pathId) ? e.pathId : null, quote: q && ok(q) ? q : '' };
   }).filter(Boolean).slice(0, 140);
   const factors = {}, rf = raw.factors && typeof raw.factors === 'object' ? raw.factors : null;
   FACTORS.forEach(f => {
@@ -400,7 +409,7 @@ function normL(raw, pl, wanted) {
     const yr = Array.isArray(x.years) ? [num(x.years[0], pl.from), num(x.years[1], pl.to)] : [pl.from, pl.to];
     fields[f] = {
       years: yr[1] > yr[0] ? yr : [pl.from, pl.to], scene: sc, market: mk, reach: re, access: ac, read: read || 'Not much to say.',
-      events: (Array.isArray(x.events) ? x.events : []).map(e => { const t = num(e && e.t, NaN), tt = str(e && e.text, 220); return Number.isFinite(t) && tt ? { t: clamp(t, 1990, 2035), text: tt } : null; }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 5),
+      events: (Array.isArray(x.events) ? x.events : []).map(e => { const t = num(e && e.t, NaN), tt = str(e && e.text, 220); return Number.isFinite(t) && tt ? { t: clamp(t, 1990, FAR), text: tt } : null; }).filter(Boolean).sort((a, b) => a.t - b.t).slice(0, 5),
       sources: urls(x.sources, 5), confidence: oneOf(x.confidence, CONF, 'low')
     };
   });
@@ -433,14 +442,14 @@ function normResearch(raw) {
   if (raw.items && typeof raw.items === 'object') for (const id in raw.items) {
     const x = raw.items[id]; if (!x || typeof x !== 'object') continue;
     const o = x.outcomes && typeof x.outcomes === 'object' ? x.outcomes : {};
-    const it = { evidence: str(x.evidence, 460), baseRate: str(x.baseRate, 320), outcomes: { low: str(o.low, 220), typical: str(o.typical, 220), high: str(o.high, 220) }, sources: urls(x.sources, 6), confidence: oneOf(x.confidence, CONF, 'low') };
+    const it = { evidence: str(x.evidence, 460), baseRate: str(x.baseRate, 320), outcomes: { low: str(o.low, 220), typical: str(o.typical, 220), high: str(o.high, 220) }, sources: urls(x.sources, 6), confidence: oneOf(x.confidence, CONF, 'low'), at: num(x.at, num(raw.at, NaN)) };
     if (it.evidence || it.baseRate || it.outcomes.typical) items[id] = it;
   }
   const newPaths = (Array.isArray(raw.newPaths) ? raw.newPaths : []).map(x => {
     if (!x || typeof x !== 'object') return null;
-    const title = str(x.title, 90), win = normWindow(x.open), r = normResearched(x), id = /^n-[a-z0-9-]{2,40}$/.test(x.id || '') ? x.id : null;
+    const title = str(x.title, 90), win = normWindow(x.open, x.at || raw.at), r = normResearched(x), id = /^n-[a-z0-9-]{2,40}$/.test(x.id || '') ? x.id : null;
     if (!title || !win || !r || !id || !/^[a-z0-9-]{2,24}$/.test(x.field || '') || x.field === 'other') return null;
-    return Object.assign({ id, title, field: x.field, open: win }, r);
+    return Object.assign({ id, title, field: x.field, open: win, at: num(x.at, num(raw.at, NaN)) }, r);
   }).filter(Boolean).slice(0, 6);
   const at = num(raw.at, NaN);
   return Number.isFinite(at) ? { at, items, newPaths, sources: urls(raw.sources, 8) } : null;
@@ -493,18 +502,18 @@ function normSteps(st) {
 function normReading(raw, text) {
   try {
     if (!raw || typeof raw !== 'object' || !raw.A) return null;
-    const A = normA(raw.A, text);
+    const A = normA(raw.A, text, num(raw.at, 0));
     const local = {};
     if (raw.local && typeof raw.local === 'object') for (const k in raw.local) {
       const v = raw.local[k]; if (!v || typeof v !== 'object' || !v.fields) continue;
-      try { local[k] = normL(v, { where: str(v.where, 80), key: k, from: num(v.from, 2016), to: num(v.to, 2027), spans: Array.isArray(v.spans) ? v.spans : null }, Object.keys(v.fields)); } catch (e) { /* skip */ }
+      try { local[k] = normL(v, { where: str(v.where, 80), key: k, from: num(v.from, 2016), to: num(v.to, NOW), spans: Array.isArray(v.spans) ? v.spans : null }, Object.keys(v.fields)); } catch (e) { /* skip */ }
     }
     const extra = {};
     if (raw.extra && typeof raw.extra === 'object') for (const id in raw.extra) {
       const x = raw.extra[id]; if (!x || typeof x !== 'object') continue;
       const r = normResearched(x); if (!r) continue;
       const e = Object.assign({ at: num(x.at, Date.now()) }, r);
-      if (x.sib) { const win = normWindow(x.open), title = str(x.title, 90); if (!win || !title || !fieldKnown(A, x.field)) continue; Object.assign(e, { sib: true, title, field: x.field, open: win }); }
+      if (x.sib) { const win = normWindow(x.open, e.at), title = str(x.title, 90); if (!win || !title || !fieldKnown(A, x.field)) continue; Object.assign(e, { sib: true, title, field: x.field, open: win }); }
       extra[id] = e;
     }
     const paths = finishRegret(normPaths(raw.paths, null), A);
@@ -548,11 +557,16 @@ const searchTool = {
 };
 const callOpts = (ctl, researching) => researching ? Object.assign({ modelTier: 'complex', signal: ctl.signal }, mcp ? { tools: [searchTool] } : {}) : { modelTier: 'default', signal: ctl.signal };
 const fieldsOf = b => b.fields.concat(b.extra).filter((f, i, a) => a.indexOf(f) === i);
-const windowText = b => b.a.toFixed(1).replace(/\.0$/, '') + ' to ' + (b.z >= 2026.9 ? 'now' : b.z.toFixed(1).replace(/\.0$/, ''));
+const lastSeen = b => (b.upd ? yearOf(b.upd.at) : b.seen);
+// how far a path is drawn solid: to today, or to the day it was last looked at when that is over a year ago
+const knownTo = b => (b.on && NOW - lastSeen(b) > 1 ? Math.max(lastSeen(b), b.a) : Math.min(b.z, NOW));
+const windowText = b => b.a.toFixed(1).replace(/\.0$/, '') + ' to ' + (b.on ? upTo(lastSeen(b)) : b.z.toFixed(1).replace(/\.0$/, ''));
 const clip = (s, n) => (typeof s === 'string' ? (s.length > n ? s.slice(0, n - 1) + '…' : s) : s);
 const r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100;
-const yrText = t => (t >= 2026.9 ? 'now' : String(r1(t)).replace(/\.0$/, ''));
-const stillOpen = b => b.z >= NOW - 0.1;
+// years in a reading: the ones that ran to the day it was made
+const readAt = () => (view && view.reading ? yearOf(view.reading.at) : NOW);
+const yrText = t => (openAt(t, readAt()) ? upTo(readAt()) : String(r1(t)).replace(/\.0$/, ''));
+const stillOpen = b => b.on || b.z >= NOW - 0.1;
 
 function mkExtra(x) {
   const bet = { id: x.id, title: x.title, open: x.open, who: x.who || '', cost: x.cost || '', evidenceThen: x.evidenceThen || '', baseRate: x.baseRate || '', outcomes: x.outcomes || null, sources: x.sources || [], confidence: x.confidence || 'low' };
@@ -564,14 +578,14 @@ function mkExtra(x) {
 function setCtx(rd) {
   const A = rd && rd.A, R = store.research;
   XL = A ? A.extraFields.map(f => ({ id: f.id, name: f.name })) : [];
-  STATIC_BETS.forEach(b => { b.upd = R && R.items[b.id] ? R.items[b.id] : null; b.updAt = R ? R.at : null; });
+  STATIC_BETS.forEach(b => { b.upd = R && R.items[b.id] ? R.items[b.id] : null; b.updAt = b.upd ? b.upd.at : null; });
   BETS = STATIC_BETS.slice();
   const ex = [];
   if (A) {
     A.extraPaths.forEach(p => ex.push(Object.assign({ at: rd.at }, p, rd.extra[p.id] || {})));
     Object.keys(rd.extra).forEach(id => { const e = rd.extra[id]; if (e.sib && !ex.some(x => x.id === id)) ex.push(Object.assign({ id }, e)); });
   }
-  if (R) R.newPaths.forEach(p => { if (laneIds().indexOf(p.field) >= 0 || TIDES.indexOf(p.field) >= 0) ex.push(Object.assign({ nw: true, at: R.at }, p)); });
+  if (R) R.newPaths.forEach(p => { if (laneIds().indexOf(p.field) >= 0 || TIDES.indexOf(p.field) >= 0) ex.push(Object.assign({ at: R.at }, p, { nw: true })); });
   ex.forEach(x => { if (!IDSET.has(x.id) && !BETS.some(b => b.id === x.id)) BETS.push(mkExtra(x)); });
   BYID = {}; BETS.forEach(b => { BYID[b.id] = b; });
 }
@@ -599,7 +613,7 @@ function localFor(rd, key, b) {
   const f = [b.home].concat(b.fields).find(x => L.fields[x]);
   return f ? { L, f, F: L.fields[f] } : null;
 }
-function nowPlace(rd) { const p = rd && rd.A.places.slice().sort((x, y) => y.to - x.to || y.from - x.from)[0]; return p && p.to >= NOW - 1.5 ? p : null; }
+function nowPlace(rd) { const p = rd && rd.A.places.slice().sort((x, y) => y.to - x.to || y.from - x.from)[0]; return p && p.to >= yearOf(rd.at || Date.now()) - 1.5 ? p : null; }
 // factor leans in effect during a window: periods weighted by overlap, the overall lean where no period covers
 function leansIn(A, a, z) {
   const zz = Math.max(a + 0.05, Math.min(z, NOW)), out = {};
@@ -632,7 +646,7 @@ function promptA(text) {
     ' "sheet":{"traits":[{"name":"<trait>","level":0..1,"confidence":"low|medium|high","quotes":["..."],"read":"one plain sentence"}],"suits":[{"domain":"writing|music|markets|athletics|ai|crypto|conventional","fit":0..1,"why":"one sentence"}],"archetype":"short plain label, not flattering","temperament":"two to four plain words","profile":"three or four plain sentences"}}',
     '',
     'Rules:',
-    '- You are reading one person\'s private notebook (2016 to 2026). Later, each of many life paths is judged for this person alone, not for the online average.',
+    '- You are reading one person\'s private notebook (' + Y0 + ' to ' + YEAR + '). Later, each of many life paths is judged for this person alone, not for the online average.',
     '- Everything is fuzzy; nothing is a hard gate. Use only what the writing says or clearly implies. Where it is silent say so, lower the confidence, lean 0. Never invent facts, flatter, or advise.',
     '- Every quote is copied exactly from the notebook, under 25 words, the person\'s own words.',
     '- Judge by process and by the person\'s own values, not by results or what most people want.',
@@ -642,7 +656,7 @@ function promptA(text) {
     '- periods (optional): only when the writing shows a factor really changed over time (moved city, money got tight, a child, an injury). Then split that factor into periods that cover the years, each with its own lean, a one or two word label, and a quote. Otherwise leave periods out.',
     '- places: where they actually lived, over time, from the writing. Use "where" as city or town, region, country. If the writing never says, leave places out; do not guess.',
     '- extraFields: only fields they wrote about that are NOT writing, music, markets, athletics, ai, crypto or conventional (for example cooking, teaching). id is a short lowercase slug. Needs a quote. At most 6.',
-    '- extraPaths: concrete paths in their writing that are not already in PATHS (something they did, noticed, considered or dropped). field must be a listed field id or an extraFields id. open = the years it was open to them, 2027 if still open. At most 8. Needs a quote.',
+    '- extraPaths: concrete paths in their writing that are not already in PATHS (something they did, noticed, considered or dropped). field must be a listed field id or an extraFields id. open = the years it was open to them, ' + (YEAR + 1) + ' if still open. At most 8. Needs a quote.',
     '- values: how much money, freedom, craft (getting good at something), standing, health and people seem to matter, 0..1, from what they keep or drop. Not a quiz. If unclear, low confidence.',
     '- sheet.traits: one entry for each of: ' + TRAITS.join(', ') + '. level 0..1 (0.5 middle), inferred from what they kept doing and dropped more than from how they describe themselves. If silent: read "Can\'t tell", confidence low, level near 0.5. No trait is good or bad.',
     '- sheet.temperament: the overall disposition the traits add up to, in two to four plain words (e.g. \"steady, slow-burning\"). sheet.profile: three or four sentences on how they tend to behave: under pressure, when feedback is slow, around risk, with other people. Each sentence rests on two or more traits taken together, not one. Hedge where the traits are low confidence. No flattery, no advice.',
@@ -697,7 +711,7 @@ function promptR(A, group, quota, search) {
     '',
     'Rules:',
     '- Research life paths in the field "' + f.name + '" the way a careful researcher would: honest base rates and ranges, outcomes are mostly luck, no promises, no hype, no advice.',
-    '- paths: one entry for every id listed below, filling every field of the shape. siblings: ' + (quota > 0 ? 'between 1 and ' + quota + ' other concrete paths in the same field that were open in the same years and that the person did not mention (the options they could have seen), each with open = [fromYear, toYear], toYear 2027 if still open.' : 'leave this list empty.'),
+    '- paths: one entry for every id listed below, filling every field of the shape. siblings: ' + (quota > 0 ? 'between 1 and ' + quota + ' other concrete paths in the same field that were open in the same years and that the person did not mention (the options they could have seen), each with open = [fromYear, toYear], toYear ' + (YEAR + 1) + ' if still open.' : 'leave this list empty.'),
     '- takes: hoursWeek and years are ranges; money is the total cost range in US dollars; body, ties: 0 none, 1 light, 2 real, 3 heavy; reversible: 0 no way back, 1 hard to undo, 2 mostly undoable, 3 easy to undo.',
     '- Ground claims in dated facts. sources: only https URLs you actually saw, never invent one. ' + (search ? 'Use web_search several times.' : 'No web search is available: answer from what you know and set every confidence to "low".'),
     '',
@@ -771,7 +785,7 @@ function promptB(rd, chunk) {
     '- Use leansInWindow (the factor leans in effect during that path\'s own years) instead of the overall lean when present. Use traits and suits to move odds and cost (low patience lowers odds on slow crafts; low durability raises the cost of body-heavy paths). leans names up to 4 factors or traits that moved it most.',
     '- where: the place(s) the person lived during the path\'s window and, when given, the local read for this field there (scene, market, reach, access, 0..1). Let it move open, cost and odds by degree: a field with no local market but wide global reach is still open, only differently; a field needing local access they lacked costs more.',
     '- regret, only meaningful when walked is "no". real = open to them, worth a lot to them, decent odds, affordable for them, and they could have known (they noticed it, or it was visible in their world). felt = looks like a miss but was not: low odds for them, the cost would have eaten what they value, it was not knowable from where they stood, or the outcome they imagine is the high tail. none = not a miss. regretWhy: one plain sentence for real or felt, naming their own situation.',
-    '- firstMonth: only for a path whose open window reaches now (second number of open >= 2026.9). One plain sentence describing what the first month would look like for this person (hours, money, what they would do). Describe; do not urge.',
+    '- firstMonth: only for a path whose open window reaches now (second number of open >= ' + r1(NOW - 0.1) + '). One plain sentence describing what the first month would look like for this person (hours, money, what they would do). Describe; do not urge.',
     '- why names the person\'s own situation. No flattery, no advice voice. Quote only their own words.',
     '- Names allowed in leans: ' + FACTORS.concat(TRAITS).join(', ') + '.',
     '',
@@ -784,7 +798,7 @@ function promptB(rd, chunk) {
   ].join('\n');
 }
 const weight = r => r.worth * r.open * (0.5 + 0.5 * r.odds);
-const pathLine = (b, r) => b.title + ' | ' + fname(b.home) + ' | ' + yrText(b.a) + ' to ' + yrText(b.z) + ' | ' + clip(r.regretWhy || r.why, 140);
+const pathLine = (b, r) => b.title + ' | ' + fname(b.home) + ' | ' + windowText(b) + ' | ' + clip(r.regretWhy || r.why, 140);
 function lists(rd) {
   const out = { real: [], felt: [], good: [] };
   BETS.forEach(b => {
@@ -875,18 +889,18 @@ function promptResearch(rd, list, search) {
   const fields = touchedFields(A).map(f => f + ' (' + fname(f) + ')');
   return [
     'Return JSON only: no prose, no code fences. Shape:',
-    '{"updates":{"<pathId>":{"evidence":"what is new since 2024, dated","baseRate":"updated honest base rate, or unknown","outcomes":{"low":"","typical":"","high":""},"sources":["https://..."],"confidence":"low|medium|high"}},',
-    ' "newPaths":[{"id":"n-short-slug","title":"...","field":"<a field id listed below>","open":[2026,2028],' + RES_SHAPE + '}]}',
+    '{"updates":{"<pathId>":{"evidence":"what is new since ' + (YEAR - 2) + ', dated","baseRate":"updated honest base rate, or unknown","outcomes":{"low":"","typical":"","high":""},"sources":["https://..."],"confidence":"low|medium|high"}},',
+    ' "newPaths":[{"id":"n-short-slug","title":"...","field":"<a field id listed below>","open":[' + YEAR + ',' + (YEAR + 2) + '],' + RES_SHAPE + '}]}',
     '',
     'Rules:',
     '- Today is ' + new Date().toISOString().slice(0, 10) + '. These are life paths still open today for one person. Update what is known about each from what is new (dated facts, figures), honestly: base rates and ranges, outcomes mostly luck, no promises, no advice, no hype.',
-    '- updates: only for paths where you found something new; skip the rest. newPaths: up to 6 paths that opened or became reachable recently, in the person\'s fields and place, not already in the list. open = [fromYear, 2027]. Fill every field of the shape.',
+    '- updates: only for paths where you found something new; skip the rest. newPaths: up to 6 paths that opened or became reachable recently, in the person\'s fields and place, not already in the list. open = [fromYear, ' + (YEAR + 1) + ']. Fill every field of the shape.',
     '- sources: only https URLs you actually saw; never invent one. ' + (search ? 'Use web_search several times.' : 'No web search is available: answer from what you know and set every confidence to "low".'),
     '',
     'WHERE THEY LIVE NOW: ' + (pl ? pl.where : 'not stated in the writing'),
     'FIELDS: ' + fields.join(', '),
     'PATHS STILL OPEN (id | title | field | open | base rate we have):',
-    list.map(b => b.id + ' | ' + clip(b.title, 80) + ' | ' + b.home + ' | ' + yrText(b.a) + ' to now | ' + clip(b.bet.baseRate, 120)).join('\n'),
+    list.map(b => b.id + ' | ' + clip(b.title, 80) + ' | ' + b.home + ' | ' + windowText(b) + ' | ' + clip(b.bet.baseRate, 120)).join('\n'),
     'Return JSON only.'
   ].join('\n');
 }
@@ -1106,6 +1120,7 @@ async function runResearch() {
       const np = normResearch({ at: now, newPaths: [Object.assign({}, x, { id, field: f || 'zz', title })] }).newPaths[0];
       if (np && f) fresh.push(Object.assign(np, mcp ? {} : { confidence: 'low' }));
     });
+    if (!fresh.length && !Object.keys(upd).length) { say('Nothing new.', 3000); return; } // no news changes nothing
     store.research = { at: now, items, newPaths: old.newPaths.concat(fresh).slice(-12), sources: urls([].concat(...Object.values(upd).map(u => u.sources)), 8) };
     saveNow(); setCtx(rd);
     if (fresh.length) { say('Judging ' + fresh.length + ' new path' + (fresh.length === 1 ? '' : 's') + '…'); await judgePending(s, ctl, rd); rd.partial = failedKeys(rd).length > 0; }
@@ -1180,7 +1195,7 @@ function branchD(b, x1) {
 function ribbon(wave, x0, x1, y, base, amp) {
   const top = [], bot = [];
   for (let t = Y0; t <= Y1 - 0.2 + 1e-6; t += 0.1) {
-    const w = base + amp * Math.min(1, wave(Math.min(t, 2026.9))); const x = tx(t);
+    const w = base + amp * Math.min(1, wave(t)); const x = tx(t);
     top.push(x.toFixed(1) + ',' + (y - w).toFixed(1)); bot.unshift(x.toFixed(1) + ',' + (y + w).toFixed(1));
   }
   return 'M' + top.join(' L') + ' L' + bot.join(' L') + ' Z';
@@ -1204,7 +1219,7 @@ function buildCanvas() {
   // grid + forward zone
   const grid = sv('g');
   grid.append(sv('rect', { class: 'ahead', x: tx(NOW), y: 0, width: WW - tx(NOW), height: LAYOUT.H }));
-  for (let y = 2016; y <= 2027; y++) grid.append(sv('line', { class: 'grid', x1: tx(y), x2: tx(y), y1: 0, y2: LAYOUT.H, opacity: y % 5 === 0 ? 1 : 0.55 }));
+  for (let y = Y0; y <= YEAR + 1; y++) grid.append(sv('line', { class: 'grid', x1: tx(y), x2: tx(y), y1: 0, y2: LAYOUT.H, opacity: y % 5 === 0 ? 1 : 0.55 }));
   grid.append(sv('line', { class: 'nowline', x1: tx(NOW), x2: tx(NOW), y1: 0, y2: LAYOUT.H }));
   world.append(grid);
   // ribbons
@@ -1214,7 +1229,7 @@ function buildCanvas() {
   });
   TIDES.forEach(id => {
     const L = LAYOUT.tides[id];
-    world.append(sv('path', { class: 'rib tide', d: ribbon(tideWave(id), 0, 0, L.ruleY, 0.35, 1.5), style: 'fill:var(--' + id + ')' }));
+    world.append(sv('path', { class: 'rib tide', d: ribbon(laneWave(id), 0, 0, L.ruleY, 0.35, 1.5), style: 'fill:var(--' + id + ')' }));
   });
   // crossing connectors
   BETS.filter(b => b.kind === 'cross' && b.fields.length > 1).forEach(b => {
@@ -1253,7 +1268,7 @@ function buildCanvas() {
   order.forEach(b => {
     const r = rec(b.id);
     const open = r ? r.open : 0.5, worth = r ? r.worth : 0.45, cost = r ? r.cost : 0.2;
-    const endNow = Math.min(b.z, NOW);
+    const endNow = knownTo(b);
     const x1 = tx(endNow);
     const d = branchD(b, x1);
     const dash = cost >= 0.7 ? '7 3' : cost >= 0.45 ? '14 2.5' : null;
@@ -1265,7 +1280,7 @@ function buildCanvas() {
     if (omit.has(b.id)) g.append(sv('path', { class: 'halo', d, 'stroke-width': sw + 6 }));
     g.append(sv('title', null, b.title));
     g.append(sv('path', { class: 'ln', d, 'stroke-width': sw.toFixed(2), opacity: op.toFixed(2), 'stroke-dasharray': key || !r ? dash : null }));
-    if (b.z > NOW + 0.02) g.append(sv('line', { class: 'fut', x1: x1, x2: tx(Math.min(b.z, Y1 - 0.2)), y1: b.y, y2: b.y }));
+    if (b.z > endNow + 0.02) g.append(sv('line', { class: 'fut', x1: x1, x2: tx(Math.min(b.z, Y1 - 0.2)), y1: b.y, y2: b.y }));
     g.append(sv('path', { class: 'hit', d }));
     const lab = sv('text', { class: 'lab', x: 0, y: -7 }, b.title);
     lab._b = b; lab._full = label; lab._w = Math.max(x1, b.x0 + 34) - (b.x0 + 30); lab._key = key;
@@ -1301,7 +1316,7 @@ function buildCanvas() {
       const dids = mine.filter(e => e.kind === 'did').map(e => e.year);
       const xs = dids.length ? tx(Math.max(bt.a, Math.min.apply(null, dids))) : bt.x0;
       const cuts = mine.filter(e => e.kind === 'dropped' && tx(e.year) >= xs).map(e => e.year);
-      let xe = cuts.length ? tx(Math.min.apply(null, cuts)) : tx(Math.min(bt.z, NOW));
+      let xe = cuts.length ? tx(Math.min.apply(null, cuts)) : tx(knownTo(bt));
       xe = Math.max(xe, xs + 8);
       world.append(sv('path', { class: 'walk', d: xs <= bt.x0 + 30 ? branchD(bt, xe) : 'M' + xs + ',' + bt.y + ' L' + xe + ',' + bt.y }));
     });
@@ -1344,10 +1359,10 @@ function buildChrome() {
   TIDES.forEach(id => L.append(h('span', { class: 'tide', 'data-y': LAYOUT.tides[id].ruleY, style: '--c:' + fcol(id) }, h('i'), fname(id), fitDot(id))));
   buildStrip();
   const R = $('#ruler'); R.textContent = '';
-  for (let y = 2016; y <= 2026; y++) R.append(h('span', { 'data-t': y }, String(y)));
+  for (let y = Y0; y <= YEAR; y++) R.append(h('span', { 'data-t': y }, String(y)));
   R.append(h('span', { class: 'now', 'data-t': NOW }, 'now'));
   const lg = $('#legend'); lg.textContent = '';
-  lg.append(h('span', null, '● did'), h('span', null, '━ walked'), h('span', null, '○ noticed'), h('span', null, '╱ dropped'), h('span', { class: 'hide-s' }, 'thicker = more open for you'), h('span', { class: 'hide-s' }, 'darker = worth more to you'), h('span', { class: 'hide-s' }, 'broken = costly for you'));
+  lg.append(h('span', null, '● did'), h('span', null, '━ walked'), h('span', null, '○ noticed'), h('span', null, '╱ dropped'), h('span', { class: 'hide-s' }, 'thicker = more open for you'), h('span', { class: 'hide-s' }, 'darker = worth more to you'), h('span', { class: 'hide-s' }, 'broken = costly for you'), h('button', { type: 'button', id: 'wavesBtn', class: 'linkbtn quiet', title: 'Where the thickness of the lanes comes from, and when it was fetched', onclick: () => { if (peekState && peekState.kind === 'waves') closePeek(); else openPeek('waves'); } }, wavesLine()));
 }
 // ---- life strip: one quiet row under the year ruler, a tick wherever a factor or the place changed
 let stripOn = false, stripTicks = [], stripShut = false;
@@ -1588,7 +1603,7 @@ function srcLink(u) {
 function quoteBlock(q) { return h('blockquote', null, '“' + q + '”'); }
 const retryBtn = (key, text) => h('button', { class: 'linkbtn quiet', onclick: () => (key === 'all' ? retryAll() : retryStep(key)) }, text || 'Read again');
 const canRetry = () => !!(view && view.reading && (view.kind === 'own' || view.kind === 'earlier') && sample && !notGranted);
-const yrPlain = t => (t >= 2026.9 ? 'now' : String(Math.floor(t + 0.001)));
+const yrPlain = t => (openAt(t, readAt()) ? upTo(readAt()) : String(Math.floor(t + 0.001)));
 const SCENEW = ['hardly any', 'thin', 'some', 'lively', 'strong'], MARKETW = ['hardly any', 'thin', 'small', 'fair', 'strong'], REACHW = ['shut', 'narrow', 'partial', 'wide', 'wide open'], ACCESSW = ['shut', 'hard', 'partial', 'fair', 'open'];
 const lw = (v, list) => (v == null ? 'can’t tell' : pick(v, list));
 const peekDate = t => dateText(t);
@@ -1934,15 +1949,50 @@ function show(nodes, keep) {
   const top = keep ? peekBody.scrollTop : 0;
   peekBody.textContent = ''; peekBody.append.apply(peekBody, nodes.filter(Boolean)); peekBody.scrollTop = top;
 }
+// ---------------------------------------------------------------- waves: fetched, with where from and when
+const unfetched = () => (WAVES || []).filter(w => !w.points.length);
+function wavesLine() {
+  if (wavesErr) return 'waves missing';
+  if (!WAVES) return 'waves…';
+  const n = unfetched().length, got = WAVES.filter(w => w.at).map(w => Date.parse(w.at));
+  return !got.length ? 'waves missing' : n ? 'waves, ' + n + ' missing' : 'waves, ' + dateText(Math.min(...got)).replace(/,.*/, '');
+}
+function peekWaves(keep) {
+  const nodes = [h('h2', null, 'Waves')];
+  nodes.push(h('p', { class: 'muted' }, 'A lane’s line is thick when its busiest wave was near its own peak since ' + Y0 + '. Page views show attention, not money or jobs. After the last month fetched, the line goes plain.'));
+  if (wavesErr) nodes.push(h('p', null, wavesErr + ' The lanes are plain lines until then. '), h('p', null, h('button', { type: 'button', class: 'linkbtn', onclick: () => { asks = 0; getWaves(); } }, 'Fetch again')));
+  else if (!WAVES) nodes.push(h('p', { class: 'muted' }, 'Fetching…'));
+  else LANES.concat(TIDES).forEach(id => {
+    const ws = WAVES.filter(w => w.lane === id); if (!ws.length) return;
+    nodes.push(h('h3', null, fname(id)));
+    ws.forEach(w => nodes.push(h('div', { class: 'fac', 'data-w': w.id }, h('div', null, h('b', { style: 'font-weight:500' }, w.name)),
+      w.says ? h('div', null, w.says + '.') : null,
+      w.points.length ? h('div', { class: 'muted' }, h('a', { href: w.page, target: '_blank', rel: 'noopener noreferrer' }, w.source), ' · to ' + w.to + ' · fetched ' + dateText(Date.parse(w.at))) : null,
+      w.points.length ? (w.late ? h('div', { class: 'muted' }, w.late + ' This is the last copy.') : null) : h('div', { class: 'muted' }, 'Not drawn. ' + w.missing + ' ', w.page ? h('a', { href: w.page, target: '_blank', rel: 'noopener noreferrer' }, w.source) : null))));
+  });
+  show(nodes, keep);
+}
+let asks = 0;
+async function getWaves() {
+  try {
+    const r = await fetch('../api/waves', { cache: 'no-store' }); if (!r.ok) throw new Error();
+    const j = await r.json(); if (!Array.isArray(j.waves)) throw new Error();
+    WAVES = j.waves.filter(w => w && Array.isArray(w.points)); wavesErr = '';
+  } catch (e) { if (!WAVES) wavesErr = 'The waves couldn’t be fetched.'; }
+  buildCanvas(); if (peekState && peekState.kind === 'waves') peekWaves(true);
+  // a busy source is asked again while the page is open, a few times
+  if (WAVES && WAVES.some(w => /busy/.test(w.missing || w.late || '')) && ++asks < 6) setTimeout(getWaves, 60000);
+}
+
 function openPeek(kind, id, keep) {
   if (!keep) lastFocus = document.activeElement;
   peekState = { kind, id };
   peek.hidden = false;
   peek.classList.toggle('wide', kind === 'calendar');
   if (kind !== 'span') { cal.edit = null; cal.arm = null; }
-  if (kind === 'path') peekPath(id, keep); else if (kind === 'calendar') peekCalendar(keep); else if (kind === 'span') peekSpan(id, keep); else if (kind === 'character') peekCharacter(keep); else if (kind === 'closure') peekClosure(keep); else if (kind === 'now') peekNow(keep); else peekReading(keep, kind === 'how' ? id : null);
+  if (kind === 'path') peekPath(id, keep); else if (kind === 'waves') peekWaves(keep); else if (kind === 'calendar') peekCalendar(keep); else if (kind === 'span') peekSpan(id, keep); else if (kind === 'character') peekCharacter(keep); else if (kind === 'closure') peekClosure(keep); else if (kind === 'now') peekNow(keep); else peekReading(keep, kind === 'how' ? id : null);
   peek.hidden = false;
-  peek.setAttribute('aria-label', kind === 'path' ? (BYID[id] || {}).title || 'Path' : { character: 'Character', closure: 'Closure', now: 'Now', calendar: 'Calendar', span: 'A span' }[kind] || 'How it reads you');
+  peek.setAttribute('aria-label', kind === 'path' ? (BYID[id] || {}).title || 'Path' : { character: 'Character', closure: 'Closure', now: 'Now', calendar: 'Calendar', span: 'A span', waves: 'Waves' }[kind] || 'How it reads you');
   $('#howBtn').setAttribute('aria-pressed', String(kind === 'how'));
   ['character', 'closure', 'now', 'calendar'].forEach(k => { const bt = $('#' + k + 'Btn'); if (bt) bt.setAttribute('aria-pressed', String(kind === k)); });
   selId = kind === 'path' ? id : null;
@@ -2328,8 +2378,11 @@ applyTheme();
 paintText();
 view = computeView();
 setCtx(view.reading);
+$('#range').textContent = Y0 + ' – ' + YEAR;
+cv.setAttribute('aria-label', cv.getAttribute('aria-label').replace('2016 to 2026', Y0 + ' to ' + YEAR));
 buildCanvas();
 refreshView(true);
+getWaves();
 getSample().then(s => {
   updateChrome();
   if (s && !autoTried && store.text.trim() && !store.readings[hash(store.text.trim())]) { autoTried = true; runRead(true); }
