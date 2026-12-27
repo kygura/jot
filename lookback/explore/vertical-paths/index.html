@@ -269,7 +269,7 @@ function overview(trail) {
   if (trail[0] && !KEYS.has(trail[0].id)) KEYS.add(trail[0].id);
   const W = document.documentElement.clientWidth;
   app.innerHTML = '<div class="top"><div class="bar"><b>Paths</b><div class="seg">' + PROFILES.map(p => '<button data-p="' + esc(p.id) + '" class="' + (p === PF ? 'on' : '') + '">' + esc(p.name) + '</button>').join('') + '</div></div>' +
-    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + ' · ' + (PF.live ? '<a href="#create">Your character</a>' : PF.scene ? '<a href="#' + esc(PF.id) + '/scene">Character</a>' : '') + (PF.live ? ' · <a href="#notebook">Notebook</a>' : PF.notebook ? ' · <a href="#' + esc(PF.id) + '/notebook">Notebook</a>' : '') + (PF.live ? '' : ' · <a href="#create">Create yours</a>') + '</div></div><div id="tl"></div>';
+    '<div class="sub">' + esc(PF.archetype) + (PF.temperament ? ' · ' + esc(PF.temperament) : '') + ' · ' + (PF.live ? '<a href="#create">Your character</a>' : PF.scene ? '<a href="#' + esc(PF.id) + '/scene">Character</a>' : '') + (PF.live ? ' · <a href="#notebook">Notebook</a>' : PF.notebook ? ' · <a href="#' + esc(PF.id) + '/notebook">Notebook</a>' : '') + (PF.live ? '' : ' · <a href="#create">Create yours</a>') + ' · <a href="../path-runs/index.html">Path runs</a></div></div><div id="tl"></div>';
   app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { overviewY = 0; location.hash = '#' + b.dataset.p; });
   const tl = document.getElementById('tl');
   if (PF.live && !genOf(PF.id).roots) { growRoots(tl); return; }
