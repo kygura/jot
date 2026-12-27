@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lookback · as a text</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfbfa;--ink:#37352f;--dim:#6b6a67;--faint:#e9e9e7;--rule:#dcdcd9;--hover:rgba(55,53,47,.06);--accent:#1f74cc;--wash:rgba(35,131,226,.07);--bar:#8f8d88;--font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#191919;--ink:#e3e2e0;--dim:#9b9a97;--faint:#2b2b2b;--rule:#3a3a39;--hover:rgba(255,255,255,.07);--accent:#6aaede;--wash:rgba(82,156,202,.12);--bar:#7d7c78;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#191919;--ink:#e3e2e0;--dim:#9b9a97;--faint:#2b2b2b;--rule:#3a3a39;--hover:rgba(255,255,255,.07);--accent:#6aaede;--wash:rgba(82,156,202,.12);--bar:#7d7c78;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.top{flex:none;display:flex;gap:14px;align-items:center;min-height:48px;padding:0 20px;border-bottom:1px solid var(--faint);font-size:14px}
+.top b{font-weight:600}.top a{color:var(--dim)}#saved{margin-left:auto;color:var(--dim);font-size:13px}
+#tabs{display:none;flex:none;border-bottom:1px solid var(--faint)}
+#tabs button{flex:1;height:44px;font-size:14px;color:var(--dim);border-bottom:2px solid transparent}#tabs [aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:500}
+main{flex:1;min-height:0;display:flex}
+#line{flex:none;width:340px;border-right:1px solid var(--faint);position:relative;overflow:hidden}
+#line svg{display:block;position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#line text{font:11.5px var(--font);fill:var(--dim)}#line .yr{font-variant-numeric:tabular-nums}
+#line .grid{stroke:var(--faint)}#line .b{cursor:grab;outline:0}#line .b.f{cursor:pointer}
+#line .b rect.v{fill:var(--bar)}#line .b.nb rect.v{fill:var(--ink)}#line .b.f rect.v{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
+#line .b rect.h{fill:transparent}#line .b:hover text,#line .b.on text{fill:var(--ink)}#line .b.on text{font-weight:600}
+#line .b.on rect.v{fill:var(--accent)}#line .b:focus-visible rect.h{stroke:var(--accent);stroke-width:2}
+#line .lead{stroke:var(--rule)}#line .add{pointer-events:none}#line .add line{stroke:var(--accent)}#line .add text{fill:var(--accent)}
+#text{flex:1;min-width:0;overflow-y:auto;padding:30px 40px 40vh}
+.col{max-width:660px;margin:0 auto}
+#news{font-size:13.5px;line-height:1.5;color:var(--dim);border-bottom:1px solid var(--faint);padding:0 0 14px;margin:0 0 20px}
+#news p{margin:0}#news .r{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin-top:4px}
+#news button,.src button{color:var(--ink);font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:32px}#news button:disabled{opacity:.45;cursor:default}
+#news label{display:inline-flex;gap:7px;align-items:center;min-height:32px;cursor:pointer}#news .hint{margin-top:8px}
+.tiptap{outline:0;white-space:pre-wrap;overflow-wrap:break-word}
+.tiptap p{margin:0 0 18px;scroll-margin:80px}
+.tiptap .d{font-weight:600}
+.tiptap p.on .d{color:var(--accent)}
+.tiptap p.found{background:var(--wash);border-radius:8px;padding:10px 14px 8px;margin-left:-14px;margin-right:-14px}
+.tiptap p.empty::before{content:attr(data-hint);color:var(--dim);float:left;height:0;pointer-events:none}
+.src{display:block;font-size:13px;line-height:1.5;color:var(--dim);white-space:normal;user-select:none;-webkit-user-select:none;margin-top:3px}
+.src~br,.src~img{display:none}
+.src .r{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}.src .more{display:block;padding:4px 0 6px}.src .more>span{display:block;margin-bottom:4px}
+.src .n{color:var(--accent);font-weight:600}
+@media(max-width:860px){#tabs{display:flex}#line{width:100%;border:0}main[data-tab=text] #line,main[data-tab=line] #text{display:none}#text{padding:22px 20px 40vh}.top{padding:0 16px}.src button,#news button,#news label{min-height:44px}}
+</style></head><body>
+<div class="top"><a href="../next/">Lookback</a><b id="what">As a text</b><span id="saved" role="status"></span></div>
+<div id="tabs" role="tablist"><button role="tab" data-t="text" aria-selected="true">Text</button><button role="tab" data-t="line" aria-selected="false">Timeline</button></div>
+<main data-tab="text"><div id="line" aria-label="Timeline"></div><div id="text"><div class="col"><div id="news"></div><div id="ed"></div></div></div></main>
+<script src="../sync.js" data-app="calendar"></script><script src="../next/example.js"></script>
+<script type="module" src="./doc.js"></script></body></html>

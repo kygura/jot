@@ -206,7 +206,7 @@ function normSpans(arr) {
   const out = [];
   (Array.isArray(arr) ? arr : []).forEach(x => {
     if (!x || typeof x !== 'object' || out.length >= 300) return;
-    const a = isoIdx(x.from), b = isoIdx(x.to), text = str(x.text, 600), id = typeof x.id === 'string' && /^[\w.-]{1,40}$/.test(x.id) ? x.id : null;
+    const a = isoIdx(x.from), b = isoIdx(x.to), text = str(x.text, 4000), id = typeof x.id === 'string' && /^[\w.-]{1,40}$/.test(x.id) ? x.id : null;
     if (!id || !text || !Number.isFinite(a) || !Number.isFinite(b) || b < a || out.some(o => o.id === id)) return;
     out.push({ id, from: idxIso(a), to: idxIso(b), text, at: num(x.at, 0) });
   });
@@ -2102,7 +2102,7 @@ document.addEventListener('pointerup', () => {
 function saveSpans() {
   const text = cal.draft.trim(), sel = curSel(); if (!text || !sel.length) return;
   const at = Date.now(), ids = [];
-  sel.forEach((r, i) => { const id = 's' + at.toString(36) + i; store.spans.push({ id, from: idxIso(r.a), to: idxIso(Math.min(r.b, TODAY_I)), text: text.slice(0, 600), at }); ids.push(id); });
+  sel.forEach((r, i) => { const id = 's' + at.toString(36) + i; store.spans.push({ id, from: idxIso(r.a), to: idxIso(Math.min(r.b, TODAY_I)), text: text.slice(0, 4000), at }); ids.push(id); });
   store.spans = normSpans(store.spans);
   cal.sel = []; cal.pend = null; cal.draft = '';
   saveNow(); say('Saved.', 1500); refreshView(true); judgeAfterSave(ids);
@@ -2143,7 +2143,7 @@ function peekCalendar(keep) {
   const sel = curSel();
   if (sel.length) {
     const save = h('button', { type: 'button', class: 'calsave', disabled: !cal.draft.trim(), onclick: saveSpans }, 'Save');
-    const inp = h('input', { id: 'calText', type: 'text', maxlength: 600, autocomplete: 'off', value: cal.draft, 'aria-label': 'What were you doing?', oninput: e => { cal.draft = e.target.value; save.disabled = !cal.draft.trim(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveSpans(); } } });
+    const inp = h('input', { id: 'calText', type: 'text', maxlength: 4000, autocomplete: 'off', value: cal.draft, 'aria-label': 'What were you doing?', oninput: e => { cal.draft = e.target.value; save.disabled = !cal.draft.trim(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveSpans(); } } });
     nodes.push(h('div', { class: 'calsel' },
       h('div', { class: 'calsum' }, h('span', null, sel.map(r => lengthText(r.a, Math.min(r.b, TODAY_I))).join(' · ')), h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { cal.sel = []; cal.pend = null; peekCalendar(true); } }, 'Clear')),
       h('label', { for: 'calText' }, 'What were you doing?'),
@@ -2195,9 +2195,9 @@ function peekSpan(id, keep) {
   nodes.push(h('p', { class: 'muted', style: 'margin:0 0 4px' }, h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => openPeek('calendar') }, 'Back to the calendar')));
   nodes.push(h('h3', null, 'In your words'));
   if (cal.edit === id && own) {
-    const ta2 = h('textarea', { id: 'spanText', rows: 3, maxlength: 600, 'aria-label': 'What were you doing?' }, sp.text);
+    const ta2 = h('textarea', { id: 'spanText', rows: 3, maxlength: 4000, 'aria-label': 'What were you doing?' }, sp.text);
     nodes.push(ta2, h('p', null,
-      h('button', { type: 'button', class: 'linkbtn', onclick: () => { const t = ta2.value.trim(); if (!t) return; const x = store.spans.find(y => y.id === id); x.text = t.slice(0, 600); forgetSpan(id); cal.edit = null; saveNow(); refreshView(true); judgeAfterSave([id]); } }, 'Save'),
+      h('button', { type: 'button', class: 'linkbtn', onclick: () => { const t = ta2.value.trim(); if (!t) return; const x = store.spans.find(y => y.id === id); x.text = t.slice(0, 4000); forgetSpan(id); cal.edit = null; saveNow(); refreshView(true); judgeAfterSave([id]); } }, 'Save'),
       ' ', h('button', { type: 'button', class: 'linkbtn quiet', onclick: () => { cal.edit = null; openPeek('span', id, true); } }, 'Cancel')));
   } else nodes.push(h('blockquote', null, j ? marked(sp.text, j.quotes) : sp.text));
   if (j) {
@@ -2276,6 +2276,7 @@ function applyTheme() {
 menu.addEventListener('click', e => {
   const m = e.target.closest('button') && e.target.closest('button').dataset.m; if (!m) return;
   if (m === 'theme') { themeMode = themeMode === 'auto' ? 'light' : themeMode === 'light' ? 'dark' : 'auto'; try { localStorage.setItem('lookback.theme', themeMode); } catch (x) { /* ignore */ } applyTheme(); return; }
+  if (m === 'doc') { saveNow(); location.href = '../doc/'; return; }
   if (m === 'export') {
     const blob = new Blob([JSON.stringify(store, null, 1)], { type: 'application/json' });
     const a = h('a', { href: URL.createObjectURL(blob), download: 'lookback-v4.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -2285,7 +2286,7 @@ menu.addEventListener('click', e => {
   if (m === 'research') { setMenu(false); runResearch(); return; }
   if (m === 'clear') {
     if (!clearArmed) { clearArmed = true; e.target.textContent = 'Really clear everything?'; return; }
-    store = { v: 4, text: '', readings: {}, lastKey: null, research: null, spans: [] }; saveNow(); state.showExample = true; paintText(); setMenu(false); refreshView(true); say('Cleared.', 1800);
+    store = { v: 4, text: '', readings: {}, lastKey: null, research: null, spans: [] }; saveNow(); try { localStorage.removeItem('lookback.doc.v1'); } catch (x) { /* ignore */ } state.showExample = true; paintText(); setMenu(false); refreshView(true); say('Cleared.', 1800);
   }
 });
 $('#file').addEventListener('change', e => {
@@ -2309,6 +2310,17 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!menu.hidden) { setMenu(false); more.focus(); return; }
   if (!peek.hidden) { e.preventDefault(); closePeek(); }
+});
+
+// The text page (doc/) edits the same notebook and calendar. When it saves in another tab, take its copy, or the
+// next save here would put the old one back.
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || !e.newValue) return;
+  try {
+    const o = JSON.parse(e.newValue); if (typeof o.text !== 'string') return;
+    clearTimeout(saveT); store.text = o.text; store.spans = normSpans(o.spans);
+    state.showExample = !store.text.trim(); paintText(); refreshView(true);
+  } catch (x) { /* ignore */ }
 });
 
 // ---------------------------------------------------------------- start

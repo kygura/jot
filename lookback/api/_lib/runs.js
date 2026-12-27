@@ -3,6 +3,7 @@
 import { get, put, list } from '@vercel/blob';
 import { same } from './session.js';
 import { Bad, TEXT, VERSION, whole, check, figures, simulate } from './sim.js';
+import { outgoing, findings } from './doc.js';
 
 const ID = /^\d{8}-[a-z0-9]{10}$/, MINUTES = 45;
 const enc = new TextEncoder();
@@ -65,13 +66,17 @@ const view = d => (d.status === 'running' && Date.now() > d.ends ? { ...d, statu
 
 export async function start(body) {
   const why = missing(); if (why) throw new Bad(503, why);
+  if (body.kind === 'doc') { const job = outgoing(body); return launch({ kind: 'doc', text: '', job }, 'refresh', job); }
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, TEXT) : '';
   const asked = body.query ? check(body.query, text).query : null; // a query the owner set by hand is run as it stands
   if (!text && !asked) throw new Bad(400, 'Write a question first.');
+  return launch({ text, asked }, 'run', { question: text, query: asked });
+}
+async function launch(what, verb, job) {
   const now = Date.now(), at = new Date(now).toISOString(), rnd = [...crypto.getRandomValues(new Uint8Array(10))].map(x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
-  const doc = { id: at.slice(0, 10).replace(/-/g, '') + '-' + rnd, at, ends: now + MINUTES * 60000, status: 'running', text, asked, session: '' };
+  const doc = { id: at.slice(0, 10).replace(/-/g, '') + '-' + rnd, at, ends: now + MINUTES * 60000, status: 'running', ...what, session: '' };
   const etag = await store.write(doc);
-  const f = await fire('lookback run ' + doc.id + '\n\n' + JSON.stringify({ id: doc.id, token: await ticket(doc.id, doc.ends), at, ends: new Date(doc.ends).toISOString(), question: text, query: asked }));
+  const f = await fire('lookback ' + verb + ' ' + doc.id + '\n\n' + JSON.stringify({ id: doc.id, token: await ticket(doc.id, doc.ends), at, ends: new Date(doc.ends).toISOString(), ...job }));
   Object.assign(doc, f.failed ? { status: 'failed', error: f.failed } : { session: f.session || '', ...(f.unsure ? { unsure: true } : {}) });
   try { await store.write(doc, etag); } catch (e) { /* the run stands as first written */ }
   return doc;
@@ -83,6 +88,7 @@ export async function answer(token, body) {
   const { doc, etag } = got; if (view(doc).status !== 'running') throw new Bad(409, 'This run is already over.');
   let end;
   if (typeof body.failed === 'string' && body.failed.trim()) end = { status: 'failed', error: words(body.failed, 400) };
+  else if (doc.kind === 'doc') end = { status: 'done', items: findings(body.items, doc.job, doc.at) };
   else {
     if (body.version !== VERSION) throw new Bad(425, 'This server runs model version ' + VERSION + ', the answer used ' + String(body.version).slice(0, 8) + '.');
     const said = words(body.answer, 6000); if (!said) throw new Bad(400, 'The answer is empty.');
@@ -107,5 +113,5 @@ export async function read(id) {
 export async function recent(n) {
   if (!store.ready()) return [];
   const docs = await Promise.all((await store.ids()).slice(0, whole(n, 12, 1, 30)).map(id => store.read(id)));
-  return docs.filter(Boolean).map(d => view(d.doc)).sort((a, b) => (a.at < b.at ? 1 : -1)).map(d => ({ id: d.id, at: d.at, status: d.status, title: (d.query || d.asked || {}).title || d.text.slice(0, 90) }));
+  return docs.filter(d => d && d.doc.kind !== 'doc').map(d => view(d.doc)).sort((a, b) => (a.at < b.at ? 1 : -1)).map(d => ({ id: d.id, at: d.at, status: d.status, title: (d.query || d.asked || {}).title || d.text.slice(0, 90) }));
 }

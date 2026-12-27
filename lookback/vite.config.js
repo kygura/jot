@@ -4,8 +4,8 @@ import { defineConfig } from 'vite'
 
 const root = import.meta.dirname
 
-// Every page: the v1 page, the current page in next/, the login page, and the prototypes in explore/.
-const pages = ['index.html', 'next/index.html', 'login/index.html']
+// Every page: the v1 page, the current page in next/, its text in doc/, the login page, and the prototypes in explore/.
+const pages = ['index.html', 'next/index.html', 'doc/index.html', 'login/index.html']
 for (const d of readdirSync(join(root, 'explore'), { withFileTypes: true })) {
   if (d.isDirectory() && existsSync(join(root, 'explore', d.name, 'index.html'))) pages.push(`explore/${d.name}/index.html`)
 }

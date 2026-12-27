@@ -1,12 +1,12 @@
 {
  "nodes": [
   {
-   "title": "Interviews with bands from Bahía Blanca",
+   "title": "Interviews with bands from Valladolid",
    "fields": [
     "writing",
     "music"
    ],
-   "opens": 2018.5,
+   "opens": 2018.9,
    "closes": 2028.9,
    "walked": "no",
    "why": "Talking to the bands you already wrote about would give the letter more to say. It means reaching out to strangers, which your writing shows you do rarely.",
@@ -39,7 +39,7 @@
    "walked": "no",
    "why": "A national outlet pays per piece and sets the price for you, which your last answer says is easier. Pitching still means selling your writing to editors.",
    "quote": "The homework money is easier because the mothers decide it.",
-   "firstStep": "Pitch one piece a month on a regional scene to a site in Buenos Aires.",
+   "firstStep": "Pitch one piece a month on a regional scene to a site in Madrid.",
    "hoursWeek": [
     2,
     5
@@ -57,7 +57,7 @@
    ]
   },
   {
-   "title": "Charge for the newsletter through a local platform",
+   "title": "Charge a few euros for the newsletter",
    "fields": [
     "writing",
     "markets"
@@ -65,9 +65,9 @@
    "opens": 2020,
    "closes": 2028.9,
    "walked": "no",
-   "why": "You stopped because paid subscriptions did not work from Argentina. Local payment tools exist now, but you also say you feared finding out it was worth nothing.",
+   "why": "Payments were one switch away and you never turned them on. You say you feared finding out it was worth nothing.",
    "quote": "I didn't want to find out it was worth nothing.",
-   "firstStep": "Offer ten readers a small monthly fee through a local payment link and see who pays.",
+   "firstStep": "Offer ten readers a small monthly fee and see who pays.",
    "hoursWeek": [
     1,
     3

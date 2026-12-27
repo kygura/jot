@@ -1,4 +1,4 @@
-// Where the routine sends a run back. POST {version, query, data, answer, pr?} or {failed}, with
+// Where the routine sends a run back. POST {version, query, data, answer, pr?} {items} for a refresh of the document, or {failed}, with
 // Authorization: Bearer <the token that run was started with>. The token opens that one run, once.
 import { Bad } from './_lib/sim.js';
 import { answer } from './_lib/runs.js';
