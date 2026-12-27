@@ -34,7 +34,7 @@ textarea:focus-visible,button:focus-visible,select:focus-visible,summary:focus-v
 select{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:5px 8px}
 details>summary{cursor:pointer;font-size:13.5px;color:var(--dim);padding:6px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px 22px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 28px}
+.two{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:18px 28px}
 svg{display:block;width:100%;height:auto;overflow:visible}svg text{font:11px var(--font);fill:var(--dim)}svg .v{fill:var(--ink);font-weight:600}
 .cap{font-size:13.5px;font-weight:500;margin:0 0 4px}
 .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--dim);margin:8px 0 12px}.lg span{display:inline-flex;gap:6px;align-items:center}.lg i{width:14px;height:10px;border-radius:2px;flex:none}.lg i.l{height:2px}.lg svg{width:12px;height:12px}
@@ -71,7 +71,7 @@ const say = q => q ? ' <q>' + esc(q) + '</q>' : '';
 function drawQuery() {
   const chip = (g, id, name, on, tip) => '<button class="chip" data-g="' + g + '" data-id="' + esc(id) + '" aria-pressed="' + !!on + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + esc(name) + '</button>';
   const has = (a, k, v) => a.find(x => x[k] === v), opt = (a, v) => a.map(([x, t]) => '<option value="' + x + '"' + (x === v ? ' selected' : '') + '>' + t + '</option>').join('');
-  const all = laneList(query), extra = [['fields', 'Added fields', x => x.name], ['ranges', 'Changed figures', x => R.PARAMS.find(p => p.id === x.id).what.split(/[:.]/)[0] + ', ' + x.lo + ' to ' + x.hi], ['shocks', 'Added shocks', x => x.name + ', from ' + Math.floor(x.from)]].filter(([k]) => (query[k] || []).length);
+  const all = laneList(query), extra = [['fields', 'Added fields', x => x.name], ['ranges', 'Changed figures', x => R.PARAMS.find(p => p.id === x.id).what.split(/\.(?: |$)/)[0] + ', ' + x.lo + ' to ' + x.hi], ['shocks', 'Added shocks', x => x.name + ', from ' + Math.floor(x.from)]].filter(([k]) => (query[k] || []).length);
   $('query').innerHTML = '<dl class="q">' +
     Object.entries(R.PATHS).filter(([p]) => all.some(l => l.path === p)).map(([p, n]) => '<dt>' + n + '</dt><dd>' + all.filter(l => l.path === p).map(l => { const h = has(query.lanes, 'lane', l.id); return chip('lane', l.id, l.name, h, h && h.quote && '“' + h.quote + '”'); }).join('') + '</dd>').join('') +
     '<dt>Start years</dt><dd>' + Array.from({ length: I.YMAX - I.YMIN }, (_, i) => I.YMIN + i).map(y => chip('start', y, y, query.starts.includes(y))).join('') + '</dd>' +
