@@ -86,7 +86,7 @@
    ]
   },
   {
-   "title": "Ask for a contract and a raise at once",
+   "title": "Ask for a permanent contract and a raise at once",
    "fields": [
     "conventional",
     "markets"
@@ -94,7 +94,7 @@
    "opens": 2025,
    "closes": 2028,
    "walked": "no",
-   "why": "You have worked without a contract for years while building systems they now rely on. Asking means naming a price, which is the part your writing says you avoid.",
+   "why": "You have worked without a permanent contract for years while building systems they now rely on. Asking means naming a price, which is the part your writing says you avoid.",
    "quote": "Now I write the price on the box so I don't have to say it.",
    "firstStep": "Write the ask down as a one-page letter and hand it to your manager.",
    "hoursWeek": [

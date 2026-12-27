@@ -29,16 +29,16 @@
    ]
   },
   {
-   "title": "Dollar savings against inflation",
+   "title": "Treasury bills for a fixed return",
    "fields": [
     "markets"
    ],
-   "opens": 2021.2,
+   "opens": 2023,
    "closes": 2032,
    "walked": "no",
-   "why": "The dollar rate was the news at every dinner, and saving in a harder currency is the common defence. It is careful, not speculative.",
-   "quote": "At dinner the news was always the dollar rate.",
-   "firstStep": "Change a small part of each pay into dollars and log the rate each time.",
+   "why": "Money worries were the talk at every dinner, and a short government bill pays a known amount on a known date. It is careful, not speculative.",
+   "quote": "At dinner the news was always who had lost their job.",
+   "firstStep": "Buy one short Spanish Treasury bill and hold it until it pays out.",
    "hoursWeek": [
     0,
     1
@@ -47,7 +47,7 @@
     3,
     10
    ],
-   "cost": "exchange fees",
+   "cost": "money tied up for months",
    "odds": 0.6,
    "worth": 0.45,
    "leans": [
