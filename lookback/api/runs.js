@@ -1,5 +1,6 @@
 // The owner's side of a run. POST {text, query?} starts one and answers at once with its id; a Claude routine works it out.
-// POST {kind: 'doc', lines, gone} starts a refresh of the document in /doc/ the same way.
+// POST {kind: 'doc', lines, gone} starts a refresh of the document in /doc/ the same way,
+// and POST {kind: 'follow', lines, changes, alone} asks what follows from a change to it.
 // GET lists recent runs and says whether new ones can start. GET ?id=… returns one: running, done or failed.
 import { signedIn } from './_lib/session.js';
 import { Bad } from './_lib/sim.js';

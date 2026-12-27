@@ -14,6 +14,18 @@ export const today = () => { const n = new Date(); return iso(utc(n.getFullYear(
 export const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && iso(new Date(s)) === s;
 export const dayNo = s => Math.round(Date.parse(s) / DAY), noDay = n => iso(new Date(n * DAY));
 
+// A range of days moved by `by` days. Whole months stay whole months.
+export const whole = l => l.from.endsWith('-01') && noDay(dayNo(l.to) + 1).endsWith('-01');
+const months = (d, k) => { const x = new Date(d); x.setUTCMonth(x.getUTCMonth() + k); return iso(x); };
+export function shifted(l, by, part = 'all') {
+  if (whole(l)) {
+    const k = Math.round(by / 30.44), n = noDay(dayNo(l.to) + 1); let from = part === 'end' ? l.from : months(l.from, k), next = part === 'start' ? n : months(n, k);
+    if (next <= from) { if (part === 'start') from = months(next, -1); else next = months(from, 1); }
+    return { from, to: noDay(dayNo(next) - 1) };
+  }
+  const f = dayNo(l.from) + (part === 'end' ? 0 : by), t = dayNo(l.to) + (part === 'start' ? 0 : by); return { from: noDay(part === 'start' ? Math.min(f, t) : f), to: noDay(part === 'end' ? Math.max(f, t) : t) };
+}
+
 // ---- dates in words
 const MON = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const mon = s => MONTHS.findIndex(m => m.slice(0, 3).toLowerCase() === s.slice(0, 3).toLowerCase());
@@ -83,7 +95,20 @@ export function cleanDoc(o) {
   d.gone = (Array.isArray(o.gone) ? o.gone : []).filter(x => typeof x === 'string').slice(-400);
   d.log = (Array.isArray(o.log) ? o.log : []).filter(x => x && +x.at).slice(-60).map(x => ({ at: +x.at, added: +x.added || 0, changed: +x.changed || 0 }));
   d.auto = o.auto !== false; d.asked = +o.asked || 0; d.run = s(o.run, 40);
+  Object.assign(d, cleanChange(o));
   return d;
+}
+// A change still being followed (follow.js): `was` holds the changed lines as they were before it, `alone` the lines
+// the owner said don't follow, `links` what a run said rests on what, `echo` how that run says later lines would read.
+const arr = v => (Array.isArray(v) ? v : []), ID = x => typeof x === 'string' && /^[\w.-]{1,40}$/.test(x);
+function cleanChange(o) {
+  const out = {}, was = arr(o.was).filter(x => x && ID(x.id) && typeof x.text === 'string' && ['nb', 'cal'].includes(x.by)).slice(0, 200).map(x => ({ id: x.id, by: x.by, text: s(x.text, 200000), after: ID(x.after) ? x.after : '', ...(isDay(x.from) && isDay(x.to) ? { from: x.from, to: x.to } : {}), ...(cleanSrc(x.src) ? { src: cleanSrc(x.src) } : {}) }));
+  if (was.length) out.was = was;
+  for (const k of ['alone', 'fixed', 'linked']) { const v = arr(o[k]).filter(ID).slice(-400); if (v.length) out[k] = v; }
+  const links = arr(o.links).filter(x => x && ID(x.from) && ID(x.to)).slice(0, 300).map(x => ({ from: x.from, to: x.to, needs: !!x.needs, on: s(x.on, 80), why: s(x.why, 200) })); if (links.length) out.links = links;
+  if (o.echo && typeof o.echo === 'object' && typeof o.echo.sig === 'string') out.echo = { sig: s(o.echo.sig, 20), at: +o.echo.at || 0, after: arr(o.echo.after).filter(x => x && ID(x.id)).slice(0, 100).map(x => ({ id: x.id, state: s(x.state, 8), text: s(x.text, 700), why: s(x.why, 240), ...(isDay(x.from) && isDay(x.to) ? { from: x.from, to: x.to } : {}) })) };
+  if (typeof o.sig === 'string') out.sig = s(o.sig, 20);
+  return out;
 }
 const mark = x => x.from + '|' + x.to + '|' + x.text;
 export const blocks = text => text.split(/\n[ \t]*\n+/).map(b => b.replace(/^\n+|\s+$/g, '')).filter(b => b.trim());

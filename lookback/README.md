@@ -74,7 +74,7 @@ Setup, once:
 The routine's prompt:
 
 ```text
-You are the Lookback routine. The Lookback site starts you for one of two jobs: answer a question about life paths with its simulation, or look for news that belongs in the owner's document.
+You are the Lookback routine. The Lookback site starts you for one of three jobs: answer a question about life paths with its simulation, look for news that belongs in the owner's document, or work out what follows from a change to it.
 
 Read lookback/prompts/routine.md on the main branch of kygura/jot and follow it. That file is the only copy of your instructions. If it is missing, say so and stop.
 
@@ -95,9 +95,25 @@ A query can add to the model for its own run: `ranges` change a figure, `fields`
 
 ![The example timeline as a text](doc/pictures/text.png)
 
-**One set of lines.** The page keeps no second copy. Notebook paragraphs are saved to the notebook and dated entries to the calendar, so an edit on either page shows on the other. Dragging a bar, or moving it with the arrow keys, rewrites the date in the text and moves a calendar entry to where that date belongs. Lines you type stay where you put them. Clicking an empty year starts a line there. New dated lines go to the calendar, the rest to the notebook. `lookback.doc.v1` holds only what neither has: the order, how a date was worded, and research.
+**One set of lines.** The page keeps no second copy. Notebook paragraphs are saved to the notebook and dated entries to the calendar, so an edit on either page shows on the other. Dragging an event on the timeline, or moving it with the arrow keys, rewrites the date in the text and moves a calendar entry to where that date belongs. Lines you type stay where you put them. Clicking an empty stretch of the line, or **Add** beside a year, starts a line there. New dated lines go to the calendar, the rest to the notebook. `lookback.doc.v1` holds only what neither has: the order, how a date was worded, and research.
 
 **Who owns a line.** Research may add lines, and may update a line of its own that nobody has touched, keeping the old wording. It can't change anything you wrote. **Keep** a found line or edit it and it becomes yours and joins the calendar; newer news on it then arrives as a separate line. **Remove** one and it doesn't come back. The merge happens in the page (`addFindings` in `doc/lines.js`); the server never writes to the document.
+
+**What follows from a change.** Move, edit or take out an early line and the lines that rest on it change with it, while you type or drag. A later line keeps its distance from the last thing it needed. If that thing is gone, the later line is marked as not having happened; if it only helped, as in doubt. A line tied to a public date, such as a lockdown, stays put.
+
+The timeline beside the text has two views, switched at its top. Both show the same lines and take the same edits. It opens on Branch, and remembers the last one used in this browser.
+
+- **Branch** (`doc/branch.js`): the whole life down one line, scrolling, each event level with its words. A change splits off a second line that carries what it moved, and the first places stay marked. Drag a dot to move it.
+- **Chain** (`doc/chain.js`): a list by year. After a change, the change comes first with what it caused nested under it, and lines it leaves alone fold away. Drag a date sideways to move it.
+
+![Branch: one early line moved](doc/pictures/branch.png)
+![Chain: the same change](doc/pictures/chain.png)
+
+- **Your later lines keep your words.** Their new dates are worked out from the change each time and shown over them (`doc/follow.js`). Nothing is written into the notebook or the calendar, which keep the later lines as you wrote them. **Put it back** undoes the change and everything after it. **Change only this** is for a correction. **Leave this line alone** cuts one line loose.
+- **At once, in the browser:** dates, lines that fall away, the paths your last reading tied to those lines, and the run model's odds for the new start year. Without a run, what rests on what is guessed from words two lines share, and the page says so.
+- **After a run, some minutes later:** links worked out from what the lines say, and how a later line would read instead. **Work it out** sends `lookback follow <id>` to the routine. The answer is shown only while the change it was made for stands.
+
+The calendar page and the full reading don't follow a change yet: they show your lines as written.
 
 **How research arrives.** The page sends its lines to the same routine as [runs](#runs), as `lookback refresh <id>`. The routine looks for events that change how a line reads and sends back at most eight, each with its date, a link and a quote. Its tool checks that every quote is on its page, and the server refuses a finding without a source. This happens when you press **Look for news**, or by itself when you open the page and a week has passed. It counts as one run, and does nothing until the routine is set up.
 

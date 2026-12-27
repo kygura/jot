@@ -1,6 +1,8 @@
 // A refresh of the document in /doc/: what is sent out to be researched, and the check on what comes back.
 // Nothing here writes to the document. The page adds findings itself, under the rules in doc/lines.js.
+// Also what follows from a change to it (doc/follow.js), which goes out and comes back the same way.
 import { isDay } from '../../doc/lines.js';
+import { checkFollow } from '../../doc/follow.js';
 import { Bad } from './sim.js';
 
 const MOST = 8, ID = /^[\w.-]{1,40}$/;
@@ -38,3 +40,15 @@ export function findings(items, job, at) {
     return f;
   });
 }
+
+// A change to one line, sent to be followed. `lines` is the document before the change.
+export function change(body) {
+  const line = l => ({ id: l.id, ...(isDay(l.from) && isDay(l.to) && l.from <= l.to ? { from: l.from, to: l.to } : {}), text: l.text.slice(0, 700), ...(l.found ? { found: true } : {}) }), ok = l => l && ID.test(l.id) && typeof l.text === 'string' && l.text.trim();
+  const lines = (Array.isArray(body.lines) ? body.lines : []).slice(0, 200).filter(ok).map(line), mine = new Set(lines.filter(l => !l.found).map(l => l.id));
+  const changes = (Array.isArray(body.changes) ? body.changes : []).slice(0, 20).filter(c => c && mine.has(c.id) && (c.now === null || ok(c.now))).map(c => ({ id: c.id, now: c.now && line({ ...c.now, id: c.id, found: false }) }));
+  if (!changes.length) throw new Bad(400, 'No line was changed.');
+  const job = { lines, changes, alone: (Array.isArray(body.alone) ? body.alone : []).filter(id => mine.has(id)).slice(0, 200) };
+  if (JSON.stringify(job).length > 45000) throw new Bad(413, 'The document is too long to send in one go.');
+  return job;
+}
+export const followed = (body, job) => checkFollow(body, job, m => { throw new Bad(400, m[0].toUpperCase() + m.slice(1)); });

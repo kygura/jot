@@ -3,7 +3,7 @@
 import { get, put, list } from '@vercel/blob';
 import { same } from './session.js';
 import { Bad, TEXT, VERSION, whole, check, figures, simulate } from './sim.js';
-import { outgoing, findings } from './doc.js';
+import { outgoing, findings, change, followed } from './doc.js';
 
 const ID = /^\d{8}-[a-z0-9]{10}$/, MINUTES = 45;
 const enc = new TextEncoder();
@@ -67,6 +67,7 @@ const view = d => (d.status === 'running' && Date.now() > d.ends ? { ...d, statu
 export async function start(body) {
   const why = missing(); if (why) throw new Bad(503, why);
   if (body.kind === 'doc') { const job = outgoing(body); return launch({ kind: 'doc', text: '', job }, 'refresh', job); }
+  if (body.kind === 'follow') { const job = change(body); return launch({ kind: 'follow', text: '', job }, 'follow', job); }
   const text = typeof body.text === 'string' ? body.text.trim().slice(0, TEXT) : '';
   const asked = body.query ? check(body.query, text).query : null; // a query the owner set by hand is run as it stands
   if (!text && !asked) throw new Bad(400, 'Write a question first.');
@@ -89,6 +90,7 @@ export async function answer(token, body) {
   let end;
   if (typeof body.failed === 'string' && body.failed.trim()) end = { status: 'failed', error: words(body.failed, 400) };
   else if (doc.kind === 'doc') end = { status: 'done', items: findings(body.items, doc.job, doc.at) };
+  else if (doc.kind === 'follow') end = { status: 'done', ...followed(body, doc.job) };
   else {
     if (body.version !== VERSION) throw new Bad(425, 'This server runs model version ' + VERSION + ', the answer used ' + String(body.version).slice(0, 8) + '.');
     const said = words(body.answer, 6000); if (!said) throw new Bad(400, 'The answer is empty.');
@@ -113,5 +115,5 @@ export async function read(id) {
 export async function recent(n) {
   if (!store.ready()) return [];
   const docs = await Promise.all((await store.ids()).slice(0, whole(n, 12, 1, 30)).map(id => store.read(id)));
-  return docs.filter(d => d && d.doc.kind !== 'doc').map(d => view(d.doc)).sort((a, b) => (a.at < b.at ? 1 : -1)).map(d => ({ id: d.id, at: d.at, status: d.status, title: (d.query || d.asked || {}).title || d.text.slice(0, 90) }));
+  return docs.filter(d => d && !d.doc.kind).map(d => view(d.doc)).sort((a, b) => (a.at < b.at ? 1 : -1)).map(d => ({ id: d.id, at: d.at, status: d.status, title: (d.query || d.asked || {}).title || d.text.slice(0, 90) }));
 }

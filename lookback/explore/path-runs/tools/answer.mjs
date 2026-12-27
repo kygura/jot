@@ -4,6 +4,7 @@
 //   node answer.mjs run <dir>           query.json -> run.json, and a summary to write from
 //   node answer.mjs send <dir> [pr]     answer.txt and run.json -> the server
 //   node answer.mjs found <dir>         items.json -> the server, for a refresh, after checking each quote is on its page
+//   node answer.mjs follows <dir>       follows.json -> the server, for a change to the document
 //   node answer.mjs fail <dir>          reason.txt -> the server
 // <dir> holds job.json, the JSON from the run's text. The token in it goes to BASE and nowhere else.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -47,5 +48,6 @@ else if (what === 'found') {
   }
   if (bad.length) stop(bad.join('\n'));
   if (pr === 'check') console.log('Every quote is on its page.'); else await post({ items });
-} else if (what === 'fail') await post({ failed: text('reason.txt') });
-else stop('read, model, run, send, found or fail');
+} else if (what === 'follows') { const { links, fixed, after } = json('follows.json'); await post({ links, fixed, after }); }
+else if (what === 'fail') await post({ failed: text('reason.txt') });
+else stop('read, model, run, send, found, follows or fail');

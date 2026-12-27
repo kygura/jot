@@ -16,15 +16,26 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #tabs{display:none;flex:none;border-bottom:1px solid var(--faint)}
 #tabs button{flex:1;height:44px;font-size:14px;color:var(--dim);border-bottom:2px solid transparent}#tabs [aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:500}
 main{flex:1;min-height:0;display:flex}
-#line{flex:none;width:340px;border-right:1px solid var(--faint);position:relative;overflow:hidden}
-#line svg{display:block;position:absolute;inset:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-#line text{font:11.5px var(--font);fill:var(--dim)}#line .yr{font-variant-numeric:tabular-nums}
-#line .grid{stroke:var(--faint)}#line .b{cursor:grab;outline:0}#line .b.f{cursor:pointer}
-#line .b rect.v{fill:var(--bar)}#line .b.nb rect.v{fill:var(--ink)}#line .b.f rect.v{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
-#line .b rect.h{fill:transparent}#line .b:hover text,#line .b.on text{fill:var(--ink)}#line .b.on text{font-weight:600}
-#line .b.on rect.v{fill:var(--accent)}#line .b:focus-visible rect.h{stroke:var(--accent);stroke-width:2}
-#line .lead{stroke:var(--rule)}#line .add{pointer-events:none}#line .add line{stroke:var(--accent)}#line .add text{fill:var(--accent)}
-#text{flex:1;min-width:0;overflow-y:auto;padding:30px 40px 40vh}
+#line{flex:none;width:clamp(340px,33vw,460px);border-right:1px solid var(--faint);display:flex;flex-direction:column;min-height:0}
+#pick{flex:none;display:flex;gap:16px;align-items:center;padding:0 16px;font-size:13px;color:var(--dim);border-bottom:1px solid var(--faint)}#pick button{min-height:36px}#pick [aria-pressed=true]{color:var(--ink);font-weight:600}
+#draw{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;overscroll-behavior:contain}
+#draw svg{position:absolute;left:0;top:0;pointer-events:none}#draw .when{font-variant-numeric:tabular-nums}#draw .why{color:var(--dim);font-size:13px;line-height:1.45}#draw s{color:var(--dim)}
+#draw .dot{fill:var(--bar)}#draw .dot.f{fill:var(--bg);stroke:var(--bar);stroke-width:1.5}#draw .dot.changed,#draw .dot.moved,#draw .dot.on{fill:var(--accent)}#draw .dot.gone,#draw .dot.late{fill:var(--bg);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:2.5 2.5}#draw .dot.doubt,#draw .dot.same{fill:var(--bg);stroke:var(--accent);stroke-width:2}#draw .dot.ghost{fill:var(--bg);stroke:var(--bar);stroke-width:1.5}#draw .dot.f.on{fill:var(--bg);stroke:var(--accent)}
+.branch{position:relative;user-select:none;-webkit-user-select:none}.branch .grid{stroke:var(--faint)}.branch .yr{font:600 12.5px var(--font);fill:var(--dim);font-variant-numeric:tabular-nums}.branch .trunk{stroke:var(--rule);stroke-width:2}
+.branch .split{fill:none;stroke:var(--accent);stroke-width:2.5}.branch .split.maybe{stroke-width:1.5;stroke-dasharray:3 3}
+.branch .b{position:absolute;left:var(--x);right:14px;line-height:1.4;cursor:pointer;border-radius:3px}.branch .when{font-size:12.5px;color:var(--dim)}.branch .say{color:var(--ink)}
+.branch .small{font-size:13.5px}.branch .small .when,.branch .ghost .when{margin-right:5px}.branch .f .say{color:var(--dim)}.branch .on .say,.branch .f:hover .say{color:var(--ink)}.branch .mid{font-size:14.5px}.branch .big{font-size:16px}.branch .mid .when,.branch .big .when,.branch .mid .say,.branch .big .say,.branch .why{display:block}.branch .big .say{font-weight:600}
+.branch .ghost{font-size:13px;color:var(--dim);cursor:default}.branch .changed .when,.branch .moved .when{color:var(--accent);font-weight:600}.branch .gone .say,.branch .late .say{color:var(--dim);font-weight:400;text-decoration:line-through}.branch .doubt .say{font-weight:500}
+.branch .grip{position:absolute;width:40px;cursor:grab;touch-action:none}.branch .grip:active{cursor:grabbing}.branch .add{position:absolute;left:var(--x);font-size:12.5px;line-height:20px;color:var(--accent);pointer-events:none}
+.chain{padding:6px 18px 40px}.chain h2{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--dim);margin:0;border-top:1px solid var(--faint);font-variant-numeric:tabular-nums}.chain section:first-child h2{border:0}.chain h2 button{font-weight:500;min-height:36px;padding:0 4px}
+.chain .b{position:relative;padding:0 0 16px;line-height:1.4}.chain .b>*{margin:0}.chain .dates{display:flex;flex-wrap:wrap;gap:0 9px;font-size:13px;color:var(--dim)}.chain button.when{touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.chain .say{display:block;text-align:left;font-size:14.5px;white-space:pre-line}.chain .f .say{color:var(--dim);font-size:13.5px}.chain .big .say{font-size:16.5px;font-weight:600}.chain .on .say{color:var(--accent)}
+.chain .tree{position:relative;margin:12px 0 6px}.chain .hit{padding:0 0 20px 26px}.chain .hit .say{font-size:16px;font-weight:500}.chain .changed .say{font-size:18.5px;font-weight:600}.chain .hit .when{color:var(--accent);font-weight:600}.chain .hit .why{margin-top:3px}.chain .hit.on .say{color:inherit}
+.chain .gone .say,.chain .late .say{color:var(--dim);text-decoration:line-through}.chain .doubt .when,.chain .gone .when,.chain .late .when{color:var(--dim)}
+.chain .tie{fill:none;stroke:var(--accent);stroke-width:2}.chain .tie.doubt,.chain .tie.gone,.chain .tie.late{stroke-width:1.5;stroke-dasharray:3 3}
+.chain .tools{display:flex;flex-wrap:wrap;gap:0 16px}.chain .tools button{font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:36px}
+.chain .fold{display:flex;gap:9px;align-items:center;width:100%;text-align:left;min-height:44px;font-size:14px;color:var(--dim);border-top:1px solid var(--faint)}.chain .fold:first-child{border-top:0}.chain .fold .n{width:14px;text-align:center;font-size:17px}
+#side{flex:1;min-width:0;display:flex;flex-direction:column}#text{flex:1;min-width:0;min-height:0;overflow-y:auto;padding:30px 40px 40vh}
 .col{max-width:660px;margin:0 auto}
 #news{font-size:13.5px;line-height:1.5;color:var(--dim);border-bottom:1px solid var(--faint);padding:0 0 14px;margin:0 0 20px}
 #news p{margin:0}#news .r{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin-top:4px}
@@ -40,10 +51,17 @@ main{flex:1;min-height:0;display:flex}
 .src~br,.src~img{display:none}
 .src .r{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}.src .more{display:block;padding:4px 0 6px}.src .more>span{display:block;margin-bottom:4px}
 .src .n{color:var(--accent);font-weight:600}
-@media(max-width:860px){#tabs{display:flex}#line{width:100%;border:0}main[data-tab=text] #line,main[data-tab=line] #text{display:none}#text{padding:22px 20px 40vh}.top{padding:0 16px}.src button,#news button,#news label{min-height:44px}}
+#fx{flex:none;border-bottom:1px solid var(--faint);padding:10px 20px;font-size:14px;line-height:1.5;max-height:38vh;overflow-y:auto}
+#fx p{margin:0}#fx b{font-weight:600}#fx .r{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center}#fx .r p{margin-right:auto}
+#fx button{font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:32px}#fx button:disabled{opacity:.5;cursor:default}
+#fx .hint,#fx .v{color:var(--dim);font-size:13px}#fx summary{cursor:pointer;min-height:28px;font-weight:500;padding:3px 0}
+#fx ul{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:4px 28px}#fx li{display:flex;flex-direction:column;line-height:1.4;padding:2px 0}#fx .v{font-variant-numeric:tabular-nums}
+.tiptap .d.old{font-weight:400;color:var(--dim);text-decoration:line-through}.tiptap .to{font-weight:600;color:var(--accent);user-select:none;-webkit-user-select:none}
+.tiptap p.gone,.tiptap p.late{color:var(--dim)}.src .alt{display:block;color:var(--ink);font-size:15px;padding:4px 0 2px}
+@media(max-width:860px){#fx{padding:10px 16px;font-size:13.5px}#fx button,#fx summary{min-height:40px}#fx summary{padding:9px 0}#fx ul{grid-template-columns:1fr}#tabs{display:flex}main{flex-direction:column}#side{display:contents}#fx{order:-1}#line{flex:1;min-height:0;width:100%;border:0}#pick button,.chain h2 button,.chain .tools button{min-height:44px}main[data-tab=line] #fx{padding:8px 16px 2px}main[data-tab=line] #fx .hint,main[data-tab=line] #fx details{display:none}main[data-tab=text] #line,main[data-tab=line] #text{display:none}#text{padding:22px 20px 40vh}.top{padding:0 16px}.src button,#news button,#news label{min-height:44px}}
 </style></head><body>
 <div class="top"><a href="../next/">Lookback</a><b id="what">As a text</b><span id="saved" role="status"></span></div>
 <div id="tabs" role="tablist"><button role="tab" data-t="text" aria-selected="true">Text</button><button role="tab" data-t="line" aria-selected="false">Timeline</button></div>
-<main data-tab="text"><div id="line" aria-label="Timeline"></div><div id="text"><div class="col"><div id="news"></div><div id="ed"></div></div></div></main>
-<script src="../sync.js" data-app="calendar"></script><script src="../next/example.js"></script>
+<main data-tab="text"><div id="line" aria-label="Timeline"><div id="pick" role="group" aria-label="Show the timeline as"><button type="button" data-v="branch">Branch</button><button type="button" data-v="chain">Chain</button></div><div id="draw"></div></div><div id="side"><section id="fx" aria-label="What changed" hidden></section><div id="text"><div class="col"><div id="news"></div><div id="ed"></div></div></div></div></main>
+<script src="../sync.js" data-app="calendar"></script><script src="../next/example.js"></script><script src="../next/domains.js"></script>
 <script type="module" src="./doc.js"></script></body></html>
