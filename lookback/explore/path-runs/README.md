@@ -1,0 +1,37 @@
+# Path runs
+
+Compares life paths by running many made-up lives through each one. Open `index.html`: it shows a stored run of the arts against the sciences, 2018 to 2026, and runs new queries in the browser.
+
+![Odds of a living by start year](pictures/start.png)
+
+## From words to a run
+
+1. **Read.** Your text becomes a structured query: lanes, start years, made-up people, when AI arrives, claims to test, what was left out, and what was unclear. A quote is kept only if it appears word for word in your text.
+2. **Edit.** Change any part, or paste the query as JSON. `index.html#q=<url-encoded JSON>` opens with a query loaded.
+3. **Run.** The page draws the results and gives each claim a verdict.
+
+Three readers return the same shape, and the page takes the first it can reach:
+
+- Claude through a claude.ai artifact's `sample` capability, with no key.
+- Claude through `/api/node` with `kind: "intent"`. It needs `ANTHROPIC_API_KEY`, like the rest of that endpoint.
+- Plain word matching. It finds what is named and misses what is implied.
+
+## The model (`model.js`)
+
+One person walks one lane, quarter by quarter. In the audience lanes (music, following, writing, own software, athletics) they keep trying until a living arrives or they stop. In the job lanes they learn, look, then work. The same person meets the same luck with and without AI, so the gap between the two is AI alone.
+
+Every number is a low to high range in `PARAMS`, marked as sourced, a judgement a source points towards (`leaning`), or a guess (`assumption`). Most are not sourced. Each batch draws many versions from those ranges, so results come out as a spread.
+
+Verdicts: **holds** (true in 80% of versions or more), **disagrees** (20% or fewer), **open** (between), **built in** (the answer mostly follows from a range the model was given) and **not tested**.
+
+What to keep in mind:
+
+- It compares paths. It isn't fitted to anyone and can't predict a life.
+- Starts from 2021 run past today, on guesses.
+- Leaving a degree counts as leaving the path, even if the next thing goes well.
+- Hiring data is American and before 2020 it is taken as level.
+
+## Tools
+
+- `node tools/run.mjs runs/two-paths.json` reruns the stored batch (about 30 seconds) and writes `runs/two-paths.js`.
+- `node tools/pictures.mjs` retakes `pictures/` from the page. Needs Playwright.

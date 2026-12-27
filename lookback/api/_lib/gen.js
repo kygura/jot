@@ -2,6 +2,10 @@
 // (answers, notebook), their sheet and the trail of nodes they opened; every prompt is built here,
 // so the endpoint can't be used to send arbitrary prompts.
 import { z } from 'zod';
+import '../../explore/path-runs/model.js'; // both set a global, the page loads the same files
+import '../../explore/path-runs/intent.js';
+
+const INTENT = globalThis.LOOKBACK_INTENT;
 
 export const DOMAINS = ['music', 'writing', 'markets', 'athletics', 'ai', 'crypto', 'conventional'];
 // each trait as a scale between two plain poles (same list as explore/vertical-paths/scene.js)
@@ -30,6 +34,7 @@ const flat = s => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(
 // clean what the browser sent; returns null when unusable
 export function readInput(body) {
   if (!body || typeof body !== 'object') return null;
+  if (body.kind === 'intent') { const text = str(body.text, INTENT.LIM.text); return text ? { kind: 'intent', text } : null; }
   const kind = ['sheet', 'roots', 'children'].includes(body.kind) ? body.kind : null;
   if (!kind) return null;
   const qa = (Array.isArray(body.qa) ? body.qa : []).slice(0, LIM.qa).map(x => ({ q: str(x && x.q, LIM.q), a: str(x && x.a, LIM.a) })).filter(x => x.a);
@@ -167,13 +172,25 @@ function normNode(n, inp, hay, minA, maxA, used) {
   };
 }
 
+// ---- intent: someone's own words into a query for the run model (explore/path-runs); prompt and checks live there
+const quoted = (key, ids) => z.array(z.object({ [key]: z.enum(ids), quote: z.string() }));
+const IntentSchema = z.object({
+  title: z.string(), lanes: quoted('lane', INTENT.LANES), yearsFrom: z.number(), yearsTo: z.number(), yearsQuote: z.string(),
+  starts: z.array(z.number()), length: z.number(), people: quoted('person', INTENT.PEOPLE),
+  ai: z.object({ on: z.boolean(), shift: z.number(), quote: z.string() }), views: z.array(z.enum(Object.keys(INTENT.VIEWS))),
+  claims: quoted('test', INTENT.TESTS), leftOut: z.array(z.object({ what: z.string(), quote: z.string(), why: z.string() })),
+  unsure: z.array(z.object({ what: z.string(), took: z.string() }))
+});
+
 export function request(inp) {
+  if (inp.kind === 'intent') return { schema: IntentSchema, prompt: INTENT.prompt(inp.text) };
   if (inp.kind === 'sheet') return { schema: SheetSchema, prompt: sheetPrompt(inp) };
   if (inp.kind === 'roots') return { schema: RootsSchema, prompt: rootsPrompt(inp) };
   return { schema: ChildrenSchema, prompt: childrenPrompt(inp) };
 }
 // validate the model's parsed answer against what the person actually wrote
 export function finish(inp, parsed) {
+  if (inp.kind === 'intent') return { query: INTENT.norm(parsed, inp.text) };
   if (inp.kind === 'sheet') return normSheet(parsed, inp);
   const hay = flat(inp.qa.map(x => x.a).join('\n') + '\n' + inp.notebook);
   const used = new Set();

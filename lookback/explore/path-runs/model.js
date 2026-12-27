@@ -1,0 +1,446 @@
+// The run model: one made-up person walks one lane, quarter by quarter, from one start year. Thousands of
+// such lives make a batch. Nothing here is fitted to a person. Every number the model leans on is in PARAMS
+// as a low-high range with its source, or marked as an assumption. A batch draws many "worlds" from those
+// ranges, so results come out as a spread: luck inside a world, and what nobody knows across worlds.
+// Plain script: the page loads it with <script>, node imports it for its globals.
+(function () {
+  'use strict';
+  const NOW = 2026.95, LIVING = 44000, SHOCK = 2022.9;
+
+  // ---- sources (read December 2026)
+  const SRC = {
+    fred: ['Indeed software postings, via FRED', 'https://fred.stlouisfed.org/series/IHLIDXUSTPSOFTDEVE'],
+    canaries: ['Stanford, Canaries, Aug 2026', 'https://digitaleconomy.stanford.edu/news/canariesaug26/'],
+    canariesTiming: ['Stanford on timing, Feb 2026', 'https://digitaleconomy.stanford.edu/news/canaries-interest-rates-and-timinga-more-on-recent-drivers-of-employment-changes-for-young-workers'],
+    fed: ['NY Fed, outcomes by major', 'https://www.newyorkfed.org/research/college-labor-market'],
+    nces: ['NCES, STEM attrition 2003-09', 'https://nces.ed.gov/pubs2014/2014001rev.pdf'],
+    nsb: ['NSF, STEM persistence 2021', 'https://ncses.nsf.gov/pubs/nsb20261/table/TAL-14'],
+    ditto: ['Ditto, 5,039 independent artists, 2026', 'https://dittomusic.com/en/independent-music-report-2026'],
+    spotify: ['Spotify payouts 2025, via MBW', 'https://musicbusinessworldwide.com/80-artists-generated-10m-each-from-spotify-last-year-1500-generated-1m-heres-the-full-breakdown'],
+    authors: ['Authors Guild income survey 2023', 'https://authorsguild.org/news/key-takeaways-from-2023-author-income-survey/'],
+    creators: ['NeoReach creator earnings 2025', 'https://www.netinfluencer.com/over-half-of-full-time-creators-earn-below-us-living-wage-despite-250b-industry-neoreach-finds/'],
+    apps: ['RevenueCat subscription apps 2026', 'https://www.revenuecat.com/state-of-subscription-apps-2026/'],
+    deezer: ['Deezer AI uploads, via TechCrunch, Jul 2026', 'https://techcrunch.com/2026/07/21/music-streamer-deezer-says-more-than-50-of-daily-uploads-are-ai-generated/'],
+    cisac: ['CISAC forecast to 2028', 'https://www.cisac.org/Newsroom/news-releases/global-economic-study-shows-human-creators-future-risk-generative-ai'],
+    freelance: ['Demirci, Hannane & Zhu, 2025', 'https://pubsonline.informs.org/doi/10.1287/mnsc.2024.05420'],
+    upwork: ['Hui, Reshef & Zhou, Upwork', 'https://www.cesifo.org/DocDL/cesifo1_wp10601.pdf'],
+    metr: ['METR, Feb 2026', 'https://metr.org/blog/2026-02-24-uplift-update/'],
+    slop: ['Kapwing, AI video in new feeds', 'https://kapwing.com/blog/ai-slop-report-the-global-rise-of-low-quality-ai-videos/'],
+    luck: ['Janosov et al., luck in creative careers', 'https://ar5iv.labs.arxiv.org/html/1909.07956'],
+    happy: ['Steiner & Schneider, The happy artist', 'https://ideas.repec.org/a/kap/jculte/v37y2013i2p225-246.html'],
+    poropat: ['Poropat 2009, personality and grades', 'https://research-repository.griffith.edu.au/items/6bf37c65-b7fa-5f87-9046-89ba519cf530'],
+    feist: ['Feist 1998, personality in art and science', 'https://journals.sagepub.com/doi/10.1207/s15327957pspr0204_5'],
+    track: ['USATF Foundation survey, via CNN, 2012', 'https://money.cnn.com/2012/07/10/news/economy/olympic-athletes-financial/'],
+    waves: ['Lookback wave curves (estimates)', '']
+  };
+
+  // ---- the ranges. basis: 'sourced' (the range is the source's own figures), 'leaning' (a source points
+  // the way, the range is a judgement) or 'assumption' (no figure found)
+  const P = (id, group, lo, hi, what, basis, src, log) => ({ id, group, lo, hi, what, basis, src: src || [], log: !!log });
+  const PARAMS = [
+    // chance of a living (44k a year from the lane) by year six for an average starter who never quits
+    P('liveArtist', 'Making a living', 0.01, 0.06, 'Recording artist: makes a living by year six if they never quit. 4% of independents earn $15k or more; 22% call music a full-time job.', 'leaning', ['ditto', 'spotify'], true),
+    P('liveProducer', 'Making a living', 0.012, 0.08, 'Producer: the same. No separate figure found, so a wider range than the artist’s.', 'assumption', ['ditto'], true),
+    P('liveWriter', 'Making a living', 0.015, 0.09, 'Writer: the same. Full-time authors’ median from all writing work is about $20k, and only 35% are full-time.', 'leaning', ['authors'], true),
+    P('liveCreator', 'Making a living', 0.015, 0.08, 'Online following: the same. 43% of full-time creators clear $44k, but that counts only those who lasted.', 'leaning', ['creators'], true),
+    P('liveBuilder', 'Making a living', 0.04, 0.14, 'Own software: the same. In two years 17.3% of new apps reach $1k a month and 4.6% reach $10k.', 'leaning', ['apps'], true),
+    P('liveAthlete', 'Making a living', 0.0005, 0.008, 'Athlete: the same. Half of US top-ten track athletes earned under $15k.', 'leaning', ['track'], true),
+    P('signArtist', 'First money', 0.10, 0.30, 'Artist: $1k a year or more within two years. 26% of independents earn that.', 'leaning', ['ditto']),
+    P('signProducer', 'First money', 0.12, 0.38, 'Producer: the same.', 'assumption', []),
+    P('signWriter', 'First money', 0.15, 0.40, 'Writer: the same.', 'assumption', []),
+    P('signCreator', 'First money', 0.15, 0.45, 'Online following: the same.', 'assumption', []),
+    P('signBuilder', 'First money', 0.14, 0.24, 'Own software: the same, set near the 17.3% who reach $1k a month.', 'leaning', ['apps']),
+    P('signAthlete', 'First money', 0.02, 0.08, 'Athlete: the same.', 'assumption', []),
+    P('ability', 'Luck and ability', 0.6, 1.2, 'How far apart people’s ability puts their odds. Set so luck and ability weigh about the same, as measured across creative careers.', 'leaning', ['luck']),
+    P('tailMusic', 'Luck and ability', 0.8, 1.3, 'How top-heavy music income is above a living. Spotify’s tiers give 0.8 to 0.95 (lower is more top-heavy).', 'leaning', ['spotify']),
+    P('tailMedia', 'Luck and ability', 0.9, 1.4, 'The same for writing and online followings.', 'assumption', []),
+    P('tailBuilder', 'Luck and ability', 0.6, 1.1, 'The same for own software. RevenueCat’s tiers give about 0.6.', 'leaning', ['apps']),
+    P('loseLiving', 'Luck and ability', 0.02, 0.07, 'Chance per quarter that a living from an audience slips back to side money.', 'assumption', []),
+    // staying
+    P('quit', 'Staying with it', 0.10, 0.40, 'Audience lanes: yearly chance an average person stops. No measured rate found; 32% of independents considered quitting last year.', 'assumption', ['ditto']),
+    P('drought', 'Staying with it', 0.2, 1.5, 'How much a year and a half with no money raises the chance of stopping, more for the impatient.', 'assumption', []),
+    P('temper', 'Staying with it', 0.2, 1.0, 'How strongly a fitting temperament lowers stopping, in every lane.', 'assumption', []),
+    P('consArts', 'Staying with it', -0.2, 0.5, 'What conscientiousness does to the odds in audience lanes. The evidence points both ways, so the range crosses zero.', 'leaning', ['feist']),
+    P('consStudy', 'Staying with it', 0.15, 0.45, 'What conscientiousness does to finishing a course (correlation with grades about 0.22).', 'leaning', ['poropat']),
+    P('openArts', 'Staying with it', 0, 0.5, 'What openness does to the odds in audience lanes.', 'leaning', ['feist']),
+    // study and hiring
+    P('dropCs', 'Study and hiring', 0.40, 0.59, 'Computer science degree: leave the major or the college. 59% in the 2003-09 cohort; 45% across STEM more recently.', 'sourced', ['nces', 'nsb']),
+    P('dropMaths', 'Study and hiring', 0.30, 0.45, 'Maths degree: the same. 38% in the 2003-09 cohort.', 'leaning', ['nces', 'nsb']),
+    P('dropSelf', 'Study and hiring', 0.30, 0.85, 'Self-taught or bootcamp: never finish.', 'assumption', []),
+    P('hireCs', 'Study and hiring', 0.28, 0.42, 'Computer science graduate: chance per quarter of a degree-level job at early-2020 demand. Set against 7.0% unemployed and 19.1% underemployed in 2024.', 'leaning', ['fed']),
+    P('hireMaths', 'Study and hiring', 0.22, 0.34, 'Maths graduate: the same. 5.8% unemployed, 26.2% underemployed.', 'leaning', ['fed']),
+    P('hireSelf', 'Study and hiring', 0.08, 0.24, 'Self-taught: the same.', 'assumption', []),
+    P('swing', 'Study and hiring', 0.3, 0.7, 'How much junior software hiring follows the swing in job postings (225 in early 2022, 64 in 2025, 81 now; early 2020 is 100).', 'leaning', ['fred']),
+    P('swingMaths', 'Study and hiring', 0.1, 0.4, 'The same for maths graduates, who spread over more fields.', 'assumption', ['fred']),
+    P('giveUp', 'Study and hiring', 0.05, 0.12, 'Chance per quarter of giving up a job search.', 'assumption', []),
+    P('layoff', 'Study and hiring', 0.01, 0.03, 'Chance per quarter of losing the job.', 'assumption', []),
+    P('leaveJob', 'Study and hiring', 0.004, 0.018, 'Chance per quarter that an average person walks away from the job.', 'assumption', []),
+    // the AI shock: size at mid-2026
+    P('aiJunior', 'The AI shock', 0.10, 0.50, 'Cut in junior software hiring from AI by mid-2026, on top of the postings swing. Employment of exposed 22-25s is 19% short; new hires must have fallen further than the headcount.', 'leaning', ['canaries']),
+    P('aiStart', 'The AI shock', 2022.9, 2024.2, 'When that cut starts: at ChatGPT, or in 2024 as the stricter comparison finds.', 'sourced', ['canaries', 'canariesTiming']),
+    P('aiMaths', 'The AI shock', 0.2, 0.9, 'Maths graduates’ share of that cut.', 'assumption', []),
+    P('aiArtist', 'The AI shock', 0.76, 1.0, 'Artist: what is left of the odds. The 24% loss is a trade body’s forecast for 2028; AI is 1 to 3% of Deezer streams today.', 'leaning', ['cisac', 'deezer']),
+    P('aiProducer', 'The AI shock', 0.6, 1.0, 'Producer: the same, wider because beats are easier to replace.', 'assumption', ['cisac']),
+    P('aiWriter', 'The AI shock', 0.67, 0.98, 'Writer: the same. Freelance studies run from 2% fewer jobs to 21% fewer posts, and one count says 33%.', 'leaning', ['upwork', 'freelance']),
+    P('aiCreator', 'The AI shock', 0.75, 1.15, 'Online following: the same. 21% of a new YouTube feed was AI-made; no income figure found.', 'assumption', ['slop']),
+    P('aiSpeed', 'The AI shock', 0.85, 1.8, 'Own software: how much faster one person ships. Trials run from 19% slower to 18% faster; the high end is an assumption.', 'leaning', ['metr']),
+    P('aiCrowd', 'The AI shock', 0.5, 0.95, 'Own software: what crowding leaves. Launches went from 2,000 to 15,000 a month in three years.', 'leaning', ['apps']),
+    P('volume', 'The AI shock', 5, 50, 'Going for volume with AI: how many times more pieces.', 'assumption', [], true),
+    P('volumePay', 'The AI shock', 0.005, 0.035, 'What one AI-made track draws next to a human one. Half of uploads, 1 to 3% of streams.', 'sourced', ['deezer'], true),
+    P('volumePayText', 'The AI shock', 0.01, 0.2, 'The same for writing and online video.', 'assumption', [], true),
+    // timing and what comes next
+    P('wave', 'Timing', 0, 0.6, 'How much a field’s wave moves the odds (Lookback’s own curves for TikTok and newsletters).', 'assumption', ['waves']),
+    P('aiNext', 'Timing', -0.3, 0.6, 'After 2026: how the AI effect changes per year (eases or grows).', 'assumption', []),
+    P('hireNext', 'Timing', -0.08, 0.15, 'After 2026: how software postings change per year.', 'assumption', []),
+    // money and meaning
+    P('dayJob', 'Money and meaning', 18000, 38000, 'Yearly pay from the day job while trying (64% of independents have one).', 'assumption', ['ditto']),
+    P('fallback', 'Money and meaning', 35000, 50000, 'Yearly pay after leaving the lane.', 'assumption', []),
+    P('study', 'Money and meaning', -14000, 6000, 'Yearly balance while on a degree: part-time pay minus fees.', 'assumption', []),
+    P('meanFit', 'Money and meaning', 0.1, 0.35, 'How much a fitting temperament adds to how worthwhile the days feel.', 'assumption', []),
+    P('meanArts', 'Money and meaning', 0.03, 0.12, 'Extra for artistic work. Artists are measurably more satisfied, and pay and hours don’t explain it.', 'leaning', ['happy']),
+    P('meanBroke', 'Money and meaning', 0, 0.2, 'What it costs while there is no money from it.', 'assumption', [])
+  ];
+  const PID = Object.fromEntries(PARAMS.map((p, i) => [p.id, i]));
+
+  // ---- lanes. kind 'job': learn, look, work. kind 'crowd': an audience decides.
+  const LANES = [
+    { id: 'producer', path: 'arts', name: 'Music producer', kind: 'crowd', live: 'liveProducer', sign: 'signProducer', tail: 'tailMusic', ai: 'aiProducer', aiFrom: 2023.9, wave: 'tiktok', vol: 'volumePay' },
+    { id: 'artist', path: 'arts', name: 'Rapper or musician', kind: 'crowd', live: 'liveArtist', sign: 'signArtist', tail: 'tailMusic', ai: 'aiArtist', aiFrom: 2023.9, wave: 'tiktok', vol: 'volumePay' },
+    { id: 'creator', path: 'arts', name: 'Online following', kind: 'crowd', live: 'liveCreator', sign: 'signCreator', tail: 'tailMedia', ai: 'aiCreator', aiFrom: 2023.2, wave: 'tiktok', vol: 'volumePayText' },
+    { id: 'writer', path: 'arts', name: 'Writer', kind: 'crowd', live: 'liveWriter', sign: 'signWriter', tail: 'tailMedia', ai: 'aiWriter', aiFrom: 2022.9, wave: 'newsletters', vol: 'volumePayText' },
+    { id: 'cs', path: 'science', name: 'Computer science degree', kind: 'job', learn: 15, drop: 'dropCs', hire: 'hireCs', pay: 87000, swing: 'swing', degree: true },
+    { id: 'maths', path: 'science', name: 'Maths degree', kind: 'job', learn: 15, drop: 'dropMaths', hire: 'hireMaths', pay: 70000, swing: 'swingMaths', aiShare: 'aiMaths', degree: true },
+    { id: 'selftaught', path: 'science', name: 'Self-taught developer', kind: 'job', learn: 4, drop: 'dropSelf', hire: 'hireSelf', pay: 65000, swing: 'swing' },
+    { id: 'builder', path: 'science', name: 'Own software', kind: 'crowd', live: 'liveBuilder', sign: 'signBuilder', tail: 'tailBuilder', ai: 'builder', aiFrom: 2023.2, plain: true },
+    { id: 'athlete', path: 'athletics', name: 'Athlete', kind: 'crowd', live: 'liveAthlete', sign: 'signAthlete', tail: 'tailMedia', ai: null, plain: true }
+  ];
+  const LANE = Object.fromEntries(LANES.map(l => [l.id, l]));
+  const PATHS = { arts: 'The arts', science: 'The sciences', athletics: 'Athletics' };
+
+  // ---- made-up people, on the same trait scales as the character sheet
+  const T = (obscurity, patience, steadiness, risk, conscientiousness, novelty, openness) => ({ obscurity, patience, steadiness, risk, conscientiousness, novelty, openness });
+  const PEOPLE = [
+    { id: 'free', name: 'Free spirit', note: 'curious, restless, bold, loose with routine', t: T(0.6, 0.4, 0.5, 0.75, 0.3, 0.8, 0.85) },
+    { id: 'middle', name: 'In between', note: 'the middle of every scale', t: T(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5) },
+    { id: 'method', name: 'Methodical', note: 'patient, steady, likes structure', t: T(0.5, 0.75, 0.65, 0.3, 0.85, 0.3, 0.45) },
+    { id: 'speculator', name: 'Speculator', note: 'the sheet of the first stored run', t: T(0.9, 0.88, 0.76, 0.52, 0.9, 0.36, 0.65) },
+    { id: 'polymath', name: 'Polymath', note: 'the sheet of the second stored run', t: T(0.8, 0.64, 0.6, 0.2, 0.64, 0.72, 0.72) }
+  ];
+  const PERSON = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
+
+  // ---- time series
+  // Indeed's US software development postings, quarter averages, 1 Feb 2020 = 100 (FRED, to Nov 2026)
+  const POSTINGS = [99, 70, 70, 84, 103, 130, 159, 201, 225, 223, 188, 148, 114, 94, 80, 74, 71, 70, 69, 68, 65, 64, 65, 66, 70, 74, 76, 81];
+  // from next/domains.js: TikTok breakouts, independent newsletters
+  const WAVES = {
+    tiktok: [[2018, 0.2], [2019, 0.6], [2020, 0.9], [2021, 0.95], [2022, 0.9], [2023, 0.85], [2024, 0.8], [2025, 0.75], [2026, 0.72], [2027, 0.7]],
+    newsletters: [[2018, 0.03], [2019, 0.08], [2020, 0.15], [2021, 0.23], [2022, 0.47], [2023, 0.61], [2024, 0.76], [2025, 0.94], [2026, 0.99], [2027, 0.98]]
+  };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  function lerp(pts, t) {
+    if (t <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const a = pts[i - 1], b = pts[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); }
+    return pts[pts.length - 1][1];
+  }
+  const WMEAN = Object.fromEntries(Object.entries(WAVES).map(([k, p]) => [k, p.reduce((s, x) => s + x[1], 0) / p.length]));
+  // no series before 2020: taken as level at 100 (assumption)
+  function postings(t, next) {
+    if (t < 2020) return 100;
+    const i = Math.floor((t - 2020) * 4 + 1e-6);
+    return i < POSTINGS.length ? POSTINGS[i] : POSTINGS[POSTINGS.length - 1] * clamp(1 + next * (t - NOW), 0.4, 2.2);
+  }
+  // 0 before the shock, 1 at mid-2026, then easing or growing
+  function ramp(t, from, next) {
+    if (t <= from) return 0;
+    if (t <= 2026.5) return (t - from) / (2026.5 - from);
+    return clamp(1 + next * (t - 2026.5), 0.2, 2);
+  }
+
+  // ---- repeatable chance: the same person meets the same luck with and without AI
+  function u(seed, q, c) {
+    let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(q + 1, 0xc2b2ae35) ^ Math.imul(c + 17, 0x27d4eb2f);
+    h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+    return ((h >>> 0) + 0.5) / 4294967296;
+  }
+  const gauss = (s, q, c) => Math.sqrt(-2 * Math.log(u(s, q, c))) * Math.cos(6.283185307 * u(s, q, c + 101));
+
+  function world(seed, w) {
+    const v = {};
+    PARAMS.forEach((p, i) => { const x = u(seed * 7919 + w, i, 900); v[p.id] = p.log ? Math.exp(Math.log(p.lo) + (Math.log(p.hi) - Math.log(p.lo)) * x) : p.lo + (p.hi - p.lo) * x; });
+    return v;
+  }
+  // one made-up person of a type: the type's sheet with some scatter, plus an ability nobody can see
+  function person(type, seed) {
+    const t = {}; let i = 0;
+    for (const k in type.t) t[k] = clamp(type.t[k] + 0.1 * gauss(seed, i++, 700), 0.02, 0.98);
+    t.ability = gauss(seed, i, 700);
+    t.fitArts = (t.openness + t.novelty + t.obscurity + t.patience + t.risk) / 5;
+    t.fitJob = (t.conscientiousness + (1 - t.novelty) + t.patience + t.steadiness) / 4;
+    return t;
+  }
+
+  // ---- states of a quarter
+  const S = { learn: 0, look: 1, trying: 2, side: 3, living: 4, left: 5 };
+  // One life. opt: { ai, stay (never quits), volume (goes for volume with AI), trace }
+  function life(lane, start, who, v, seed, years, opt) {
+    const n = Math.round(years * 4), t0 = start + 0.7, late = opt.shift || 0; // everyone starts in September; late moves the AI shock
+    const r = { living: false, first: -1, sign: -1, leftAt: -1, state: S.trying, money: 0, laneMoney: 0, last: 0, mean: 0, onPath: 0, finished: -1, hired: -1 };
+    const trace = opt.trace ? [] : null;
+    const temper = f => Math.exp(-v.temper * (f - 0.5) * 2);
+    let st, annual = 0;
+    const next = v.aiNext;
+    if (lane.kind === 'job') {
+      const drop = 1 - Math.pow(1 - v[lane.drop], 1 / lane.learn), consS = Math.exp(-v.consStudy * (who.conscientiousness - 0.5) * 2 * 1.4), tm = temper(who.fitJob);
+      let learned = 0, worked = false; st = S.learn;
+      for (let q = 0; q < n; q++) {
+        const t = t0 + q / 4;
+        if (st === S.learn) {
+          if (!opt.stay && u(seed, q, 1) < drop * consS * tm) { st = S.left; r.leftAt = q; }
+          else if (++learned > lane.learn) { st = S.look; r.finished = q; }
+        }
+        if (st === S.look) {
+          let h = v[lane.hire] * Math.pow(postings(t, v.hireNext) / 100, v[lane.swing]) * Math.exp(0.35 * v.ability * who.ability);
+          if (worked) h *= 1.3; // experienced workers show no AI gap in the payroll data
+          else if (opt.ai) h *= Math.max(0.1, 1 - v.aiJunior * (lane.aiShare ? v[lane.aiShare] : 1) * ramp(t - late, v.aiStart, next));
+          if (u(seed, q, 2) < h) {
+            st = S.living; if (!worked) { r.hired = q - r.finished; annual = lane.pay * Math.exp(0.35 * (0.5 * who.ability + 0.87 * gauss(seed, 0, 3))); worked = true; }
+          } else if (!opt.stay && u(seed, q, 4) < v.giveUp * tm * (1.5 - who.patience)) { st = S.left; r.leftAt = q; }
+        } else if (st === S.living || st === S.side) {
+          annual *= 1.008;
+          if (u(seed, q, 5) < v.layoff) st = S.look;
+          else if (!opt.stay && u(seed, q, 6) < v.leaveJob * tm) { st = S.left; r.leftAt = q; }
+        }
+        if (st === S.living || st === S.side) st = annual >= LIVING ? S.living : S.side;
+        const earned = st === S.living || st === S.side ? annual : 0;
+        r.laneMoney += earned / 4;
+        const inc = (st === S.left ? v.fallback : earned || (st === S.learn && lane.degree ? v.study : v.dayJob)) / 4; r.money += inc; if (q >= n - 4) r.last += inc;
+        if (earned && r.sign < 0) r.sign = q;
+        if (st === S.living && r.first < 0) r.first = q;
+        if (st !== S.left) r.onPath++;
+        r.mean += (st === S.left ? 0.4 : 0.5 + v.meanFit * (who.fitJob - 0.5) * 2 - (earned || st === S.learn ? 0 : v.meanBroke)) / 4;
+        if (trace) trace.push(st);
+      }
+    } else {
+      const grow = n0 => { let s = 0; for (let q = 0; q < n0; q++) s += Math.min(1, (q + 1) / 8); return s; };
+      const hLive = -Math.log(1 - v[lane.live]) / grow(24), hSign = -Math.log(1 - v[lane.sign]) / grow(8);
+      const quitQ = 1 - Math.pow(1 - v.quit, 0.25), fit = lane.plain ? (who.fitArts + who.fitJob) / 2 : who.fitArts, tm = temper(fit);
+      const able = Math.exp(v.ability * who.ability - v.ability * v.ability / 2) * Math.exp((v.consArts * (who.conscientiousness - 0.5) + v.openArts * (who.openness - 0.5)) * 2);
+      let dry = 0, last = S.trying; st = S.trying;
+      for (let q = 0; q < n; q++) {
+        const t = t0 + q / 4;
+        if (st !== S.left) {
+          let m = able * Math.min(1, (q + 1) / 8);
+          if (lane.wave) m *= Math.max(0.1, 1 + v.wave * (lerp(WAVES[lane.wave], t) / WMEAN[lane.wave] - 1));
+          if (opt.ai && lane.ai) {
+            const k = ramp(t - late, lane.aiFrom, next), full = lane.ai === 'builder' ? v.aiSpeed * v.aiCrowd : v[lane.ai];
+            m *= Math.max(0.1, 1 + (full - 1) * k);
+            if (opt.volume && lane.vol) m *= Math.max(0.02, 1 + (v.volume * v[lane.vol] - 1) * Math.min(1, k));
+          }
+          if (st !== S.living && u(seed, q, 11) < hLive * m) {
+            st = S.living; annual = Math.min(3e6, LIVING * Math.pow(1 - u(seed, q, 12), -1 / v[lane.tail]));
+          } else if (st === S.trying && u(seed, q, 13) < hSign * m) {
+            st = S.side; annual = clamp(4000 * Math.exp(gauss(seed, q, 14)), 1000, 30000);
+          } else if (st === S.living && u(seed, q, 15) < v.loseLiving) { st = S.side; annual = clamp(8000 * Math.exp(gauss(seed, q, 16)), 1000, 30000); }
+          dry = st === S.trying ? dry + 1 : 0;
+          let h = quitQ * tm * (st === S.living ? 0.15 : st === S.side ? 0.6 : 1);
+          if (dry > 6) h *= 1 + v.drought * (1.5 - who.patience);
+          if (!opt.stay && st === last && u(seed, q, 17) < h) { st = S.left; r.leftAt = q; }
+          last = st;
+        }
+        const earned = st === S.side || st === S.living ? annual : 0;
+        r.laneMoney += earned / 4;
+        const inc = (st === S.left ? v.fallback : st === S.living ? earned : v.dayJob + earned) / 4; r.money += inc; if (q >= n - 4) r.last += inc;
+        if (earned && r.sign < 0) r.sign = q;
+        if (st === S.living && r.first < 0) r.first = q;
+        if (st !== S.left) r.onPath++;
+        r.mean += (st === S.left ? 0.4 : 0.5 + v.meanFit * (fit - 0.5) * 2 + (lane.path === 'arts' ? v.meanArts * (opt.volume ? 0 : 1) : 0) - (earned ? 0 : v.meanBroke)) / 4;
+        if (trace) trace.push(st);
+      }
+    }
+    r.state = st; r.living = st === S.living; if (trace) r.trace = trace;
+    return r;
+  }
+
+  // where someone who started in `start` stood when the AI shock arrived (ChatGPT, November 2022)
+  function shockAt(lane, start, shift) {
+    const y = SHOCK + (shift || 0) - (start + 0.7);
+    if (y < 0) return 'started after it';
+    if (lane.kind === 'job') {
+      const l = (lane.learn + 1) / 4;
+      if (y < l) return lane.degree ? 'year ' + (Math.floor(y) + 1) + ' of the degree' : 'still learning';
+      return y - l < 1 ? 'first year on the job market' : 'year ' + (Math.floor(y - l) + 1) + ' after learning';
+    }
+    return 'year ' + (Math.floor(y) + 1) + ' of trying';
+  }
+
+  // ---- a batch
+  const quant = (a, p) => { if (!a.length) return NaN; const s = Float64Array.from(a).sort(), i = (s.length - 1) * p, l = Math.floor(i); return s[l] + (s[Math.min(l + 1, s.length - 1)] - s[l]) * (i - l); };
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const band = a => [quant(a, 0.1), quant(a, 0.5), quant(a, 0.9)];
+
+  // Runs the query lane by lane so a page can show progress: call step() until it returns null, then result().
+  function batch(query, size) {
+    const W = (size && size.worlds) || 100, K = (size && size.people) || 30, seed = query.seed || 1, N = query.years, shift = query.shift || 0;
+    const lanes = query.lanes.map(id => LANE[id]).filter(Boolean), starts = query.starts, people = query.people.map(id => PERSON[id]).filter(Boolean);
+    const worlds = Array.from({ length: W }, (_, w) => world(seed, w));
+    const cells = {}, spare = {};
+    const M = ['live', 'liveOff', 'ever', 'stay', 'lost', 'fin', 'h1', 'h1Off', 'vol', 'left'];
+    let li = 0, lives = 0;
+    function step() {
+      if (li >= lanes.length) return null;
+      const lane = lanes[li++], big = []; // money of lives on this lane
+      starts.forEach((start, si) => people.forEach((type, ti) => {
+        const c = { w: Object.fromEntries(M.map(k => [k, new Float32Array(W)])), money: [], mean: new Float32Array(W), cash: new Float32Array(W), last: new Float32Array(W), end: new Int32Array(6), sign: [] };
+        for (let w = 0; w < W; w++) for (let k = 0; k < K; k++) {
+          const ps = seed * 1000003 + w * 1009 + k * 9176 + ti * 77, who = person(type, ps), ls = ps * 31 + LANES.indexOf(lane) * 131 + 7;
+          const on = life(lane, start, who, worlds[w], ls, N, { ai: query.ai, shift }), off = query.ai ? life(lane, start, who, worlds[w], ls, N, { ai: false }) : on;
+          const stay = life(lane, start, who, worlds[w], ls, N, { ai: query.ai, shift, stay: true });
+          const m = c.w; lives += 3;
+          m.live[w] += on.living; m.liveOff[w] += off.living; m.ever[w] += on.first >= 0; m.stay[w] += stay.first >= 0; m.left[w] += on.leftAt >= 0;
+          m.lost[w] += stay.first >= 0 && on.first < 0;
+          if (on.finished >= 0 && on.finished + 4 <= N * 4) { m.fin[w]++; m.h1[w] += on.hired >= 0 && on.hired <= 4; m.h1Off[w] += off.hired >= 0 && off.hired <= 4; }
+          if (lane.vol && query.ai) { m.vol[w] += life(lane, start, who, worlds[w], ls, N, { ai: true, shift, volume: true }).living; lives++; }
+          c.end[on.state]++; c.mean[w] += on.mean / K; c.cash[w] += on.money / K; c.last[w] += on.last / K;
+          if (k < 6) c.money.push(on.money); if (on.sign >= 0) c.sign.push(on.sign);
+          big.push(on.laneMoney);
+        }
+        cells[lane.id + '|' + si + '|' + ti] = c;
+      }));
+      big.sort((a, b) => b - a); const tot = sum(big);
+      spare[lane.id] = { top1: tot ? sum(big.slice(0, Math.ceil(big.length / 100))) / tot : 0 };
+      return li / lanes.length;
+    }
+
+    // mean over chosen cells, one value per world
+    const pick = (ls, sis, tis) => { const o = []; ls.forEach(l => sis.forEach(s => tis.forEach(t => o.push(cells[l.id + '|' + s + '|' + t])))); return o; };
+    const SI = starts.map((_, i) => i), TI = people.map((_, i) => i);
+    const rate = (cs, k) => Array.from({ length: W }, (_, w) => sum(cs.map(c => c.w[k][w])) / (cs.length * K));
+    const ratio = (cs, a, b) => Array.from({ length: W }, (_, w) => { const d = sum(cs.map(c => c.w[b][w])); return d ? sum(cs.map(c => c.w[a][w])) / d : NaN; });
+    const mean = (cs, k) => Array.from({ length: W }, (_, w) => sum(cs.map(c => c[k][w])) / cs.length);
+    const pooled = (cs, k) => sum(rate(cs, k)) / W;
+    const share = (a, f) => { const b = a.filter(x => !Number.isNaN(x)); return b.length ? b.filter(f).length / b.length : NaN; };
+
+    function result() {
+      const paths = [...new Set(lanes.map(l => l.path))], of = p => lanes.filter(l => l.path === p);
+      // the 10-90% band across worlds, with the scatter that comes only from running a limited number of people taken off
+      const calm = (a, n) => { const m = sum(a) / a.length, vr = sum(a.map(x => (x - m) ** 2)) / a.length, f = vr ? Math.sqrt(Math.max(0, 1 - m * (1 - m) / n / vr)) : 0; return band(a.map(x => m + (x - m) * f)); };
+      const row = cs => { const on = pooled(cs, 'live'), off = pooled(cs, 'liveOff'); return { live: calm(rate(cs, 'live'), cs.length * K), mid: on, off, ai: off ? on / off - 1 : 0 }; };
+      const entry = cs => { const f = sum(cs.map(c => sum(c.w.fin))); return f ? { on: sum(cs.map(c => sum(c.w.h1))) / f, off: sum(cs.map(c => sum(c.w.h1Off))) / f } : null; };
+      const res = {
+        lives, worlds: W, people: K, years: N, starts, living: LIVING,
+        paths: paths.map(p => ({ id: p, name: PATHS[p], byStart: SI.map(s => row(pick(of(p), [s], TI))), all: row(pick(of(p), SI, TI)) })),
+        lanes: lanes.map(l => {
+          const all = pick([l], SI, TI), money = [].concat(...all.map(c => c.money)), end = [0, 0, 0, 0, 0, 0]; all.forEach(c => c.end.forEach((x, i) => { end[i] += x; }));
+          const n = sum(end), signs = [].concat(...all.map(c => c.sign));
+          return {
+            id: l.id, name: l.name, path: l.path, kind: l.kind, all: row(all), byStart: SI.map(s => Object.assign(row(pick([l], [s], TI)), { at: shockAt(l, starts[s], shift), entry: l.kind === 'job' ? entry(pick([l], [s], TI)) : null })),
+            byPerson: TI.map(t => row(pick([l], SI, [t]))), end: end.map(x => x / n), top1: spare[l.id].top1,
+            money: [0.1, 0.25, 0.5, 0.75, 0.9, 0.99].map(p => Math.round(quant(money, p))), signShare: signs.length / n, sign: signs.length ? quant(signs, 0.5) / 4 : null
+          };
+        }),
+        people: people.map(p => ({ id: p.id, name: p.name, note: p.note }))
+      };
+      res.tests = tests({ ai: query.ai, res, lanes, of, paths, starts, people, SI, TI, pick, rate, ratio, mean, pooled, share, W, K, N, worlds });
+      return res;
+    }
+    return { step, result, total: lanes.length };
+  }
+
+  // ---- what each claim is tested on. holds = share of worlds in which it comes out true.
+  const pc = x => (x < 0.095 ? (x * 100).toFixed(1) : Math.round(x * 100)) + '%';
+  const usd = x => '$' + Math.round(x / 1000).toLocaleString('en-US') + 'k';
+  const TESTS = {
+    timing: 'Start year matters more than temperament',
+    slow: 'The arts pay back slower and less often',
+    discipline: 'The arts need more discipline than the sciences',
+    luck: 'Luck and slow feedback push out people who would have made it',
+    meaning: 'The arts are more worthwhile for a free spirit',
+    leverage: 'AI favours artists who care less about the craft',
+    entry: 'AI closed the way into software jobs',
+    ship: 'AI helps people who build their own software',
+    keys: 'The gains go mostly to a few',
+    capture: 'AI took structured work and spared creative work'
+  };
+  const verdict = h => (Number.isNaN(h) ? 'untested' : h >= 0.8 ? 'holds' : h <= 0.2 ? 'disagrees' : 'open');
+  function tests(x) {
+    const { lanes, of, SI, TI, pick, rate, ratio, mean, pooled, share, people, W, K, res } = x, out = {};
+    const arts = of('arts'), sci = of('science'), A = pick(arts, SI, TI), C = pick(sci, SI, TI), jobs = sci.filter(l => l.kind === 'job');
+    const put = (id, h, text, rests, built) => { out[id] = { id, title: TESTS[id], holds: Number.isNaN(h) ? null : h, verdict: built ? 'built' : verdict(h), text, rests }; };
+    const none = (id, why) => { out[id] = { id, title: TESTS[id], holds: null, verdict: 'untested', text: why, rests: '' }; };
+    // timing: how much of the spread in "makes a living" each choice explains, noise taken off
+    const part = (groups) => { // variance between groups per world, averaged
+      const rs = groups.map(g => rate(g, 'live')), n = groups[0].length * K;
+      return Array.from({ length: W }, (_, w) => { const v = rs.map(r => r[w]), m = sum(v) / v.length; return m ? Math.max(0, sum(v.map(y => (y - m) ** 2)) / v.length - m * (1 - m) / n * (1 - 1 / v.length)) / (m * (1 - m)) : 0; });
+    };
+    if (SI.length > 1 && TI.length > 1) {
+      const by = ['arts', 'science'].filter(p => of(p).length).map(p => {
+        const ls = of(p), s = part(SI.map(i => pick(ls, [i], TI))), t = part(TI.map(i => pick(ls, SI, [i]))), l = ls.length > 1 ? part(ls.map(z => pick([z], SI, TI))) : null;
+        return { p, s, t, l, h: share(s.map((y, w) => y - t[w]), d => d > 0) };
+      });
+      res.split = by.map(b => ({ path: b.p, start: sum(b.s) / W, temper: sum(b.t) / W, lane: b.l ? sum(b.l) / W : null }));
+      const swing = gs => { const v = gs.map(g => pooled(g, 'live')); return Math.max(...v) / Math.max(1e-9, Math.min(...v)); }, tx = z => z.toFixed(1) + '×';
+      by.forEach((b, i) => { const ls = of(b.p); Object.assign(res.split[i], { startX: swing(SI.map(j => pick(ls, [j], TI))), temperX: swing(TI.map(j => pick(ls, SI, [j]))), laneX: ls.length > 1 ? swing(ls.map(z => pick([z], SI, TI))) : null }); });
+      const j0 = res.lanes.filter(l => l.kind === 'job').map(l => ({ l, e: l.byStart.map((s, i) => [x.starts[i], s.entry]).filter(z => z[1]) })).filter(z => z.e.length > 1)[0];
+      const jobText = j0 ? ' Timing shows most in the job hunt: after a ' + j0.l.name.toLowerCase().replace('self-taught developer', 'self-taught start') + ' begun in ' + j0.e[0][0] + ', ' + pc(j0.e[0][1].on) + ' of finishers have a job within a year; begun in ' + j0.e[j0.e.length - 1][0] + ', ' + pc(j0.e[j0.e.length - 1][1].on) + '.' : '';
+      const say = b => (b.path === 'arts' ? 'in the arts ' : 'in the sciences ') + tx(b.startX) + ' by start year, ' + tx(b.temperX) + ' by temperament' + (b.laneX ? ', ' + tx(b.laneX) + ' by which lane' : '');
+      put('timing', sum(by.map(b => b.h)) / by.length, 'How far the odds of a living move from the worst choice to the best: ' + res.split.map(say).join('; ') + '.' + jobText, 'The hiring swing is sourced. How far waves and temperament move the odds is assumed.');
+    } else none('timing', 'Needs at least two start years and two kinds of people.');
+    if (arts.length && sci.length) {
+      const a = rate(A, 'live'), c = rate(C, 'live');
+      put('slow', share(a.map((y, w) => c[w] - y), d => d > 0), pc(pooled(A, 'live')) + ' of arts runs make a living after ' + x.N + ' years, against ' + pc(pooled(C, 'live')) + ' in the sciences.', 'Hiring is set near sourced figures. The arts odds are judgements drawn from income surveys. Leaving a degree counts as leaving the path, even if the next thing goes well.');
+      // discipline: the lift from in-between to methodical-level conscientiousness alone
+      const study = lanes.filter(l => l.kind === 'job');
+      const la = x.worlds.map(v => Math.exp(v.consArts * 0.7));
+      const ls = x.worlds.map(v => (study.length ? sum(study.map(l => Math.pow(1 - v[l.drop], Math.exp(-0.98 * v.consStudy - 0.175 * v.temper) - 1))) / study.length : 1));
+      const mm = a => band(a).filter((_, i) => i !== 1).map(y => y.toFixed(2) + '×').join(' to ');
+      put('discipline', share(la.map((y, w) => y - ls[w]), d => d > 0), 'Moving conscientiousness from middling to high multiplies the chance of a living in the arts by ' + mm(la) + ', and of finishing a course by ' + mm(ls) + '. The measured link is with study; in the arts the evidence points both ways.', 'Set by two ranges the studies only loosely pin down.');
+      const free = people.findIndex(p => p.id === 'free');
+      if (free >= 0) {
+        const ma = mean(pick(arts, SI, [free]), 'mean'), ms = mean(pick(sci, SI, [free]), 'mean'), ca = mean(pick(arts, SI, [free]), 'cash'), cs = mean(pick(sci, SI, [free]), 'cash');
+        const price = band(ma.map((y, w) => (cs[w] - ca[w]) / x.N))[1], la = mean(pick(arts, SI, [free]), 'last'), lc = mean(pick(sci, SI, [free]), 'last'), gap = band(la.map((y, w) => lc[w] - y))[1];
+        put('meaning', share(ma.map((y, w) => y - ms[w]), d => d > 0), 'A free spirit’s years come out ' + (sum(ma) >= sum(ms) ? 'more' : 'less') + ' worthwhile in the arts, and ' + (price >= 0 ? 'cost about ' + usd(price) + ' a year in income' : 'even bring in about ' + usd(-price) + ' a year more') + ' over the whole stretch, because studying pays nothing. In the last year the sciences are ' + (gap >= 0 ? usd(gap) + ' ahead' : usd(-gap) + ' behind') + '. Whether that is a good price is yours to say.', 'Artists’ higher satisfaction is sourced. How much temperament adds is assumed, so this mostly restates the claim.', true);
+      } else none('meaning', 'Add the free spirit to the people to test this.');
+    } else ['slow', 'discipline', 'meaning'].forEach(k => none(k, 'Needs both the arts and the sciences.'));
+    if (arts.length) {
+      const l = ratio(A, 'lost', 'stay'), lc = sci.length ? ratio(C, 'lost', 'stay') : null;
+      put('luck', share(l, d => d > 0.5), 'Of the arts starters who would have reached a living by staying, ' + pc(band(l)[1]) + ' had quit first' + (lc ? ' (sciences: ' + pc(band(lc)[1]) + ', mostly by leaving the course)' : '') + '. Holds means more than half.', 'No measured quitting rate was found, so this leans on an assumption.');
+      if (res.lanes && A.some(c => sum(c.w.vol))) {
+        const v = rate(A, 'vol'), a = rate(A, 'live'), g = band(v.map((y, w) => y / a[w]).filter(isFinite));
+        put('leverage', share(v.map((y, w) => y - a[w]), d => d > 0), 'Going for volume with AI gives ' + pc(pooled(A, 'vol')) + ' a living, against ' + pc(pooled(A, 'live')) + ' for people who keep making their own work. ' + (share(v.map((y, w) => y - a[w]), d => d > 0) < 0.5 ? 'In most worlds the extra pieces don’t make up for how little each one draws; it pays only if a listener treats them nearly like human work.' : 'The extra pieces make up for how little each one draws.'), 'What an AI track draws is sourced for music (half of uploads, 1 to 3% of streams), assumed for writing and video.');
+      } else none('leverage', 'Turn the AI shock on to test this.');
+    } else ['luck', 'leverage'].forEach(k => none(k, 'Needs an arts lane.'));
+    const dev = jobs.filter(l => l.id !== 'maths'), late = SI.filter(i => dev.every(l => x.starts[i] + 0.7 + (l.learn + 1) / 4 >= SHOCK));
+    if (x.ai && dev.length && late.length && x.res.paths && pooled(pick(dev, late, TI), 'fin')) {
+      const cs = pick(dev, late, TI), on = ratio(cs, 'h1', 'fin'), off = ratio(cs, 'h1Off', 'fin'), cut = on.map((y, w) => 1 - y / off[w]);
+      put('entry', share(cut, d => d > 0.5), 'Of people who finished learning after ChatGPT, ' + pc(band(on)[1]) + ' had a software job within a year. Without AI it would be ' + pc(band(off)[1]) + '. Harder, not closed. Holds means AI cut it by more than half.', 'The hiring swing is sourced. AI’s own share of it is disputed, so the range is wide (a 10 to 50% cut by 2026). That range all but rules out “closed” from the start.', true);
+    } else none('entry', 'Needs a software lane and a start late enough to finish after 2022.');
+    const b = lanes.find(l => l.id === 'builder');
+    if (x.ai && b && pooled(pick([b], SI, TI), 'liveOff')) {
+      const cs = pick([b], SI, TI), on = rate(cs, 'live'), off = rate(cs, 'liveOff');
+      put('ship', share(x.worlds.map(v => v.aiSpeed * v.aiCrowd), d => d > 1), pc(pooled(cs, 'live')) + ' make a living from their own software, against ' + pc(pooled(cs, 'liveOff')) + ' without AI. One person ships faster, and so does everyone else: launches are up about sevenfold.', 'Both the speed-up and the crowding are loosely sourced.');
+    } else none('ship', 'Needs the own-software lane.');
+    const crowd = lanes.filter(l => l.kind === 'crowd' && l.path !== 'athletics');
+    if (crowd.length) {
+      const t = crowd.map(l => res.lanes.find(z => z.id === l.id)).sort((p, q) => q.top1 - p.top1);
+      none('keys', 'The top 1% of runs take ' + pc(t[t.length - 1].top1) + ' to ' + pc(t[0].top1) + ' of the money in the audience lanes, before and after AI alike. The model has no figure for whether AI made that worse, so it can’t test that part.');
+    } else none('keys', 'Needs a lane where an audience decides.');
+    if (x.ai && arts.length && jobs.length && pooled(A, 'liveOff')) {
+      const J = pick(jobs, SI, TI), rel = cs => { const on = rate(cs, 'live'), off = rate(cs, 'liveOff'); return on.map((y, w) => (off[w] ? 1 - y / off[w] : NaN)); };
+      const a = rel(A), j = rel(J), wr = lanes.find(l => l.id === 'writer');
+      put('capture', share(j.map((y, w) => y - a[w]), d => d > 0), 'AI takes ' + pc(Math.max(0, 1 - pooled(J, 'live') / pooled(J, 'liveOff'))) + ' off the odds of a living in the study-then-job lanes and ' + pc(Math.max(0, 1 - pooled(A, 'live') / pooled(A, 'liveOff'))) + ' off the arts' + (wr ? '; writing alone loses ' + pc(Math.max(0, 1 - pooled(pick([wr], SI, TI), 'live') / pooled(pick([wr], SI, TI), 'liveOff'))) : '') + '.', 'Loosely sourced on both sides.');
+    } else none('capture', 'Needs an arts lane, a job lane and the AI shock.');
+    return out;
+  }
+
+  // a handful of single lives, to look at one by one
+  function singles(query, laneId, start, count) {
+    const lane = LANE[laneId], out = [];
+    for (let i = 0; i < count; i++) {
+      const type = PERSON[query.people[i % query.people.length]], ps = (query.seed || 1) * 1000003 + i * 1009 + (i % query.people.length) * 77 + 5, v = world(query.seed || 1, i);
+      out.push(Object.assign({ who: type.name }, life(lane, start, person(type, ps), v, ps * 31 + LANES.indexOf(lane) * 131 + 7, query.years, { ai: query.ai, shift: query.shift || 0, trace: true })));
+    }
+    return out;
+  }
+
+  globalThis.LOOKBACK_RUNS = { NOW, SHOCK, LIVING, SRC, PARAMS, LANES, LANE, PATHS, PEOPLE, PERSON, TESTS, POSTINGS, S, batch, singles, life, person, world, postings, shockAt, verdict };
+})();
